@@ -12,7 +12,6 @@ LINK = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 REQUIRED = (
     "README.md",
     "PRODUCT.md",
-    "AGENTS.md",
     "docs/UA_ONBOARDING.md",
     "docs/architecture.md",
     "docs/repository-map.md",

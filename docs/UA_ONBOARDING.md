@@ -84,7 +84,7 @@ The committed Understand Anything graph organizes 97 analyzed first-party files 
 
 ### 10. Project contract and configuration
 
-`pyproject.toml`, `AGENTS.md`, and `CLAUDE.md` preserve local commands, validation expectations, and architecture-refresh obligations.
+`pyproject.toml`, `README.md`, and `docs/troubleshooting.md` preserve local commands, validation expectations, and architecture-refresh obligations.
 
 ## Trace one request through UI, API, and data
 

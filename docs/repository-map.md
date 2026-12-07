@@ -24,7 +24,6 @@
 ├── .ua/                 # Understand Anything graph, metadata, fingerprints
 ├── .archify/            # Archify candidates and receipts
 ├── PRODUCT.md           # Durable product and design contract
-├── AGENTS.md            # Project-intrinsic agent memory
 ├── pyproject.toml       # Runtime and validation dependencies
 └── run.py               # Loopback development entry point
 ```
@@ -56,4 +55,4 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |
 | Validate the team handoff | `docs/handoff.md` | producer manifest, payments projection, handoff tests |
 | Reset a scenario | `scripts/reset_db.py` | `app/seed.py` |
-| Refresh architecture evidence | `AGENTS.md` | `.ua/`, `.archify/`, onboarding guide |
+| Refresh architecture evidence | `docs/troubleshooting.md` | `.ua/`, `.archify/`, onboarding guide |
