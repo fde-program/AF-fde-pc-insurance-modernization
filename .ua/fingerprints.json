@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "9e06b3598166a0ebafc910d737bbf0571c339d34",
+  "gitCommitHash": "bd148e6111149ba77d5a646166a5cfb689eda64d",
   "generatedAt": "2026-10-31T16:33:49.150Z",
   "files": {
     "AGENTS.md": {
@@ -2253,16 +2253,6 @@
       "totalLines": 16,
       "hasStructuralAnalysis": false
     },
-    "docs/curriculum-map.md": {
-      "filePath": "docs/curriculum-map.md",
-      "contentHash": "2c3d51dcdf16efdac9922f0b601db1691e69a8e1834ff93cac89c1004d2caf29",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 20,
-      "hasStructuralAnalysis": false
-    },
     "docs/handoff.md": {
       "filePath": "docs/handoff.md",
       "contentHash": "2ac00c188cc366addd88d855d6843b36cae025a7eb619ceb28cc3e3ab7e1f18f",
@@ -2311,26 +2301,6 @@
       "imports": [],
       "exports": [],
       "totalLines": 30,
-      "hasStructuralAnalysis": false
-    },
-    "docs/source-alignment.md": {
-      "filePath": "docs/source-alignment.md",
-      "contentHash": "15d0e8ce94f317fe755c693eced895816284c058c01583a38e34f4ccc9348b13",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 33,
-      "hasStructuralAnalysis": false
-    },
-    "docs/teaching-debt.md": {
-      "filePath": "docs/teaching-debt.md",
-      "contentHash": "8776604188c4371390b3383c475ea8efca0a505668baf1d7832d71c38a191853",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 21,
       "hasStructuralAnalysis": false
     },
     "docs/troubleshooting.md": {

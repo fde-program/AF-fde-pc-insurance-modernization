@@ -20,9 +20,9 @@
       "Pytest",
       "Uvicorn"
     ],
-    "description": "Synthetic local P&C policy, claim, evidence, legacy-contract, and operational-pressure brownfield for LTIM Weeks 1\u20135.",
+    "description": "Synthetic local P&C policy, claim, evidence, legacy-contract, and operational-pressure brownfield for Weeks 1–5.",
     "analyzedAt": "2026-10-31T16:33:48.867170Z",
-    "gitCommitHash": "9e06b3598166a0ebafc910d737bbf0571c339d34"
+    "gitCommitHash": "bd148e6111149ba77d5a646166a5cfb689eda64d"
   },
   "nodes": [
     {
@@ -1275,7 +1275,7 @@
         43,
         50
       ],
-      "summary": "Loads the current synthetic actor and rejects actions outside that role\u2019s permission set.",
+      "summary": "Loads the current synthetic actor and rejects actions outside that role’s permission set.",
       "tags": [
         "function",
         "application-logic",
@@ -2153,7 +2153,7 @@
         269,
         289
       ],
-      "summary": "Authorizes and records the adjuster\u2019s human approval or denial rationale.",
+      "summary": "Authorizes and records the adjuster’s human approval or denial rationale.",
       "tags": [
         "function",
         "application-logic",
@@ -2281,7 +2281,7 @@
         12,
         36
       ],
-      "summary": "Appends normalized mutation evidence to the audit log inside the caller\u2019s transaction.",
+      "summary": "Appends normalized mutation evidence to the audit log inside the caller’s transaction.",
       "tags": [
         "function",
         "application-logic",
@@ -2341,7 +2341,7 @@
       "type": "file",
       "name": "contracts.py",
       "filePath": "app/modernization/contracts.py",
-      "summary": "Typed Weeks 1\u20135 extension contracts for model gateways, evidence retrieval, tool schemas, and workflow checkpoints.",
+      "summary": "Typed Weeks 1–5 extension contracts for model gateways, evidence retrieval, tool schemas, and workflow checkpoints.",
       "tags": [
         "type-definition",
         "modernization",
@@ -3070,19 +3070,6 @@
       "complexity": "simple"
     },
     {
-      "id": "document:docs/curriculum-map.md",
-      "type": "document",
-      "name": "curriculum-map.md",
-      "filePath": "docs/curriculum-map.md",
-      "summary": "Maps implemented baselines and unsolved requests to the verified Week 1 through Week 5 objective clusters and excludes later-week placement.",
-      "tags": [
-        "documentation",
-        "onboarding",
-        "project-evidence"
-      ],
-      "complexity": "simple"
-    },
-    {
       "id": "document:docs/handoff.md",
       "type": "document",
       "name": "handoff.md",
@@ -3140,32 +3127,6 @@
       "name": "roles-and-security.md",
       "filePath": "docs/roles-and-security.md",
       "summary": "Documents the role matrix, local session model, CSRF and response controls, untrusted-content handling, and browser boundary.",
-      "tags": [
-        "documentation",
-        "onboarding",
-        "project-evidence"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:docs/source-alignment.md",
-      "type": "document",
-      "name": "source-alignment.md",
-      "filePath": "docs/source-alignment.md",
-      "summary": "Records private curriculum identity, bounded official LTM source checks, modernization alignment, and the strict fictional-product boundary.",
-      "tags": [
-        "documentation",
-        "onboarding",
-        "project-evidence"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:docs/teaching-debt.md",
-      "type": "document",
-      "name": "teaching-debt.md",
-      "filePath": "docs/teaching-debt.md",
-      "summary": "Names each intentional limitation, its current behavior, learning purpose, and owning change request.",
       "tags": [
         "documentation",
         "onboarding",
@@ -6455,20 +6416,6 @@
       "weight": 0.5
     },
     {
-      "source": "document:docs/curriculum-map.md",
-      "target": "file:app/modernization/contracts.py",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:docs/teaching-debt.md",
-      "target": "file:app/modernization/local_baseline.py",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
       "source": "document:docs/handoff.md",
       "target": "config:handoff/engineering-evidence-v1.schema.json",
       "type": "documents",
@@ -6777,13 +6724,6 @@
       "weight": 0.5
     },
     {
-      "source": "document:docs/cloud-paths.md",
-      "target": "document:docs/curriculum-map.md",
-      "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
       "source": "document:docs/product-direction.md",
       "target": "file:app/static/css/app.css",
       "type": "documents",
@@ -6794,13 +6734,6 @@
       "source": "document:docs/repository-map.md",
       "target": "document:docs/architecture.md",
       "type": "related",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:docs/source-alignment.md",
-      "target": "document:PRODUCT.md",
-      "type": "documents",
       "direction": "forward",
       "weight": 0.5
     },
@@ -7017,14 +6950,11 @@
         "document:docs/adr/0005-transactional-payment-outbox.md",
         "document:docs/architecture.md",
         "document:docs/cloud-paths.md",
-        "document:docs/curriculum-map.md",
         "document:docs/handoff.md",
         "document:docs/operations.md",
         "document:docs/product-direction.md",
         "document:docs/repository-map.md",
         "document:docs/roles-and-security.md",
-        "document:docs/source-alignment.md",
-        "document:docs/teaching-debt.md",
         "document:docs/troubleshooting.md",
         "document:docs/validation/browser-boundary-incident.md",
         "document:docs/validation/browser-matrix.md",
@@ -7053,8 +6983,7 @@
         "document:README.md",
         "document:PRODUCT.md",
         "document:docs/architecture.md",
-        "document:docs/roles-and-security.md",
-        "document:docs/teaching-debt.md"
+        "document:docs/roles-and-security.md"
       ]
     },
     {
@@ -7119,8 +7048,7 @@
         "file:app/modernization/contracts.py",
         "file:app/modernization/local_baseline.py",
         "config:training/change_requests.json",
-        "config:training/evaluation/rag_cases.json",
-        "document:docs/curriculum-map.md"
+        "config:training/evaluation/rag_cases.json"
       ]
     },
     {
