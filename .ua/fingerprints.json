@@ -1,28 +1,8 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "bd148e6111149ba77d5a646166a5cfb689eda64d",
+  "gitCommitHash": "1652a46f16be2841d111231e32318aaf2179c9ff",
   "generatedAt": "2026-10-31T16:33:49.150Z",
   "files": {
-    "AGENTS.md": {
-      "filePath": "AGENTS.md",
-      "contentHash": "289015286448052ae73d6fbfd14f2b256430f6ecda0c5d1a3afb83ddf9c5886b",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 18,
-      "hasStructuralAnalysis": false
-    },
-    "CLAUDE.md": {
-      "filePath": "CLAUDE.md",
-      "contentHash": "71e896252aba5d0b619a26f0a5889420982741550c48d680f17e41f1867b4ff8",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 3,
-      "hasStructuralAnalysis": false
-    },
     "PRODUCT.md": {
       "filePath": "PRODUCT.md",
       "contentHash": "8977230341e3441c898ee5442e376064720cfc1a57a3540bd5411e40cc918223",
