@@ -4,6 +4,15 @@ A fictional local property-and-casualty policy, claim, and evidence application 
 
 Loss Desk is a functioning inherited modular monolith, not a blank AI demo. A service representative can confirm coverage and record first notice of loss. Evidence can be appended and reviewed. An adjuster can move a claim through guarded states and record a human decision with a settlement amount. A technical lead can inspect explicit modernization seams, unsolved learner requests, and the operational posture of three inherited integrations: a sequenced Polaris policy mirror, a frozen 2019 FNOL partner bridge contract, and a transactional payment outbox. Claims decided before the fictional 2026-01 migration still carry their AS400-generation coverage snapshots, and the code must accept both generations forever.
 
+## Set up your fork
+
+A fork does not copy the starter repository's branch rules, so add them once before you start work.
+
+1. In your fork, create a `dev` branch from `main`.
+2. Open **Settings** › **Rules** › **Rulesets** › **New ruleset** › **New branch ruleset**. Name it `main`, set Enforcement to **Active**, and under target branches choose **Include default branch**.
+3. Turn on **Restrict deletions**, **Block force pushes** and **Require a pull request before merging** with 0 required approvals. Leave status checks and code-owner review off until the course adds CI. Press **Create**.
+4. Make a second ruleset the same way, named `dev`, targeting **Include by pattern** `dev`.
+
 ## Run locally
 
 Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). Docker, Node, cloud credentials, model credentials, email, and global installs are not required. The app and its tests run without a model key; a short-lived Amazon Bedrock key in an environment variable is needed only to try a live summary path (JVM-101).
