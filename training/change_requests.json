@@ -16,7 +16,8 @@
         "Return validated structured output with a prompt version and explicit fallback signal.",
         "Summaries of generation-1 claims must state the unmigrated-limit gap, never a fabricated amount.",
         "Enforce a per-request output ceiling, retry/backoff policy, and a feature budget record.",
-        "Document AWS, GCP, and parity-check mappings without making live provider calls.",
+        "Call Amazon Bedrock only when a short-lived key is set in the environment; document the GCP and parity-check mappings without calling them.",
+        "Read the key from the environment only: never commit, log, or print it, and keep every test free of keys and network calls.",
         "Do not expose policyholder fields or AS400 case references beyond the minimum synthetic context required."
       ],
       "coaching_prompts": [

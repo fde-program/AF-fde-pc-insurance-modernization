@@ -6,7 +6,7 @@ Loss Desk is a functioning inherited modular monolith, not a blank AI demo. A se
 
 ## Run locally
 
-Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). Docker, Node, cloud credentials, model credentials, email, and global installs are not required.
+Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). Docker, Node, cloud credentials, model credentials, email, and global installs are not required. The app and its tests run without a model key; a short-lived Amazon Bedrock key in an environment variable is needed only to try a live summary path (JVM-101).
 
 ```bash
 uv sync --locked --group dev
