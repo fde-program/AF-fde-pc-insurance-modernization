@@ -34,8 +34,8 @@ The same `submissionId` was already accepted with different content. The origina
 - Refresh `.ua/knowledge-graph.json` with `UNDERSTAND_NO_WORKTREE_REDIRECT=1` and keep auto-update disabled.
 - Regenerate or update affected Archify candidates and HTML.
 - Run the documentation drift tests.
-- Update the ADR or teaching-debt row that explains the change.
+- Update the ADR or the limit in `docs/architecture.md` that explains the change.
 
 ## Ownership
 
-Use `docs/architecture.md` for code ownership, `docs/roles-and-security.md` for authority, `docs/curriculum-map.md` for objective placement, and `docs/teaching-debt.md` before changing a seam. New learners should start with `docs/UA_ONBOARDING.md`.
+Use `docs/architecture.md` for code ownership, `docs/roles-and-security.md` for authority, and the honest limits in `docs/architecture.md` before changing a seam. New learners should start with `docs/UA_ONBOARDING.md`.

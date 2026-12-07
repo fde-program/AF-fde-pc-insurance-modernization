@@ -49,7 +49,6 @@ Learners inherit a coherent modular application rather than a service fleet. The
 ## Evidence on Hand
 
 - Authoritative curriculum source was privately verified by SHA-256 and is not committed.
-- Current first-party LTM insurance and digital-engineering pages support the fictional domain choice and modernization themes; source URLs and checked dates live in `docs/source-alignment.md`.
 - No real client code, customer data, learner submission, testimonial, logo, or production metric is available or permitted.
 
 ## Product Principles
@@ -57,7 +56,7 @@ Learners inherit a coherent modular application rather than a service fleet. The
 1. Local first, with deterministic behavior before optional providers.
 2. Human authority is explicit and enforced on the server.
 3. Evidence is traceable from screen to API to SQLite and audit log.
-4. Teaching debt is documented and bounded, never accidental insecurity.
+4. Known limits are documented and bounded, never accidental insecurity.
 5. The next project receives only a small engineering-evidence fixture, never insurance records.
 
 ## Accessibility & Inclusion
