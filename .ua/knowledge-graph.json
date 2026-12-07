@@ -22,7 +22,7 @@
     ],
     "description": "Synthetic local P&C policy, claim, evidence, legacy-contract, and operational-pressure brownfield for Weeks 1–5.",
     "analyzedAt": "2026-10-31T16:33:48.867170Z",
-    "gitCommitHash": "bd148e6111149ba77d5a646166a5cfb689eda64d"
+    "gitCommitHash": "1652a46f16be2841d111231e32318aaf2179c9ff"
   },
   "nodes": [
     {
@@ -2819,32 +2819,6 @@
         "test",
         "executable-evidence",
         "behavior"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:AGENTS.md",
-      "type": "document",
-      "name": "AGENTS.md",
-      "filePath": "AGENTS.md",
-      "summary": "Documentation for project agent memory in the Loss Desk starter.",
-      "tags": [
-        "documentation",
-        "onboarding",
-        "project-evidence"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:CLAUDE.md",
-      "type": "document",
-      "name": "CLAUDE.md",
-      "filePath": "CLAUDE.md",
-      "summary": "Documentation for claude.md in the Loss Desk starter.",
-      "tags": [
-        "documentation",
-        "onboarding",
-        "project-evidence"
       ],
       "complexity": "simple"
     },
@@ -6703,13 +6677,6 @@
       "weight": 0.5
     },
     {
-      "source": "document:CLAUDE.md",
-      "target": "document:AGENTS.md",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
       "source": "document:PRODUCT.md",
       "target": "file:app/main.py",
       "type": "documents",
@@ -6967,8 +6934,6 @@
       "name": "Project contract and configuration",
       "description": "Pinned Python project intent and repository-level agent/runtime guidance.",
       "nodeIds": [
-        "document:AGENTS.md",
-        "document:CLAUDE.md",
         "file:app/__init__.py",
         "config:pyproject.toml"
       ]
@@ -7072,8 +7037,7 @@
       "nodeIds": [
         "config:training/change_requests.json",
         "document:docs/repository-map.md",
-        "document:docs/troubleshooting.md",
-        "document:AGENTS.md"
+        "document:docs/troubleshooting.md"
       ]
     },
     {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "analyzedCommit": "bd148e6111149ba77d5a646166a5cfb689eda64d",
+  "analyzedCommit": "1652a46f16be2841d111231e32318aaf2179c9ff",
   "sourceContentDigest": "72b97639e63e12c5b40ee6a8307323e7936cb66835268e50f99f4a1322152be8",
   "analyzedAt": "2026-10-31T16:33:48.867170Z",
   "coverage": {
@@ -29,8 +29,6 @@
       "Uvicorn"
     ],
     "fileInventory": [
-      "AGENTS.md",
-      "CLAUDE.md",
       "PRODUCT.md",
       "README.md",
       "app/__init__.py",
