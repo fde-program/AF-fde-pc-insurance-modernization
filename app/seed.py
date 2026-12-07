@@ -64,7 +64,7 @@ POLICIES = [
     ),
     (
         "JVM-HO-17254",
-        "Dana Whitfield",
+        "Rowan Ellery",
         "15 Grey Saddle Court, Alder Fork, OR",
         "2024-11-01",
         "2025-10-31",
