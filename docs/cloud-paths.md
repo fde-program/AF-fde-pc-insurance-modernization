@@ -12,4 +12,4 @@ Local execution is the only baseline. These mappings preserve the curriculum’s
 
 ## Safety
 
-No Terraform, Ansible, cloud CLI, hosted service, credential, provider SDK, model endpoint, or email sender is required by this repository. A learner may add optional profiles only when their task calls for them. Instructions must stop at plan, configuration, or mock/evaluation boundaries unless a separately authorized environment exists.
+No Terraform, Ansible, cloud CLI, hosted service, credential, provider SDK, model endpoint, or email sender is required by this repository. The one live call it allows is an Amazon Bedrock summary behind `ModelGateway`, made only when a short-lived key is set in the environment. A learner may add optional profiles only when their task calls for them. Instructions must stop at plan, configuration, or mock/evaluation boundaries unless a separately authorized environment exists.

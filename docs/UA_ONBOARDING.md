@@ -18,7 +18,7 @@ Learners add provider, retrieval, agent, orchestration, and graph capabilities t
 - **State:** SQLite with deterministic mixed-generation synthetic seed data
 - **Interface:** server-rendered HTML, local CSS, and a small progressive JavaScript layer
 - **Verification:** Pytest, Ruff, JSON Schema, composed-page Hallmark checks, and contained real-browser acceptance
-- **Hard boundary:** no production data, cloud credentials, outbound messaging, external model calls, or live insurance/payments systems
+- **Hard boundary:** no production data, committed credentials, outbound messaging, or live insurance/payments systems; a live model call only behind `ModelGateway` with a short-lived key from the environment
 
 ## First 30 minutes
 
