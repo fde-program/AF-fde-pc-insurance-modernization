@@ -34,7 +34,7 @@
       "business_pressure": "Evidence reviewers are repeating document searches when terms differ between the caller and the estimate.",
       "inherited_constraint": "Evidence is synthetic plain text, metadata scopes every search to one claim, and SQLite is the system of record. Rows migrated from the AS400 document store carry a '[AS400 DMS migration 2026-01-15]' prefix and, where the paused evidence-sha256-backfill never ran, an empty checksum; ingestion must carry that provenance instead of treating migrated noise as content.",
       "service_seam": "app.modernization.contracts.EvidenceRetriever",
-      "local_evidence": "Run the committed evaluation cases and report context recall, answer relevance, faithfulness, and known misses, including the migrated-prefix cases on JVM-CL-250871.",
+      "local_evidence": "Run the committed evaluation cases and report context recall, answer relevance, faithfulness, and known misses; then add migrated-prefix cases on JVM-CL-250871, which the committed set does not cover yet.",
       "acceptance_boundaries": [
         "Build a reproducible ingestion and chunking path over the synthetic corpus, preserving migration provenance and the missing-checksum flag as metadata.",
         "Use Chroma locally with persistent and ephemeral modes documented honestly.",
