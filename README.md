@@ -82,11 +82,11 @@ The tests exercise business behavior, direct authorization failures, CSRF, escap
 | --- | --- |
 | Implemented baseline | policy/claim/evidence journey, role authorization, CSRF, audit log, deterministic mixed-generation seed, same-origin UI/API, sequenced Polaris mirror import, pinned FNOL v1 bridge with dedupe/drift conflicts, transactional payment outbox with at-least-once dispatcher |
 | Deterministic simulation | extractive summary fallback, keyword evidence retrieval, delayed stakeholder messages, recorded surge replay, extract fixtures, file-ledger dispatch |
-| Deliberately legacy | generation-1 coverage snapshots and the unmigrated-limit sentinel, paused evidence-checksum backfill, AS400 case references, the v1 wire dialect |
-| Learner task | provider gateway, Chroma RAG and evaluation, one bounded agent, durable orchestration, Neo4j/GraphRAG, plus every open decision named in `docs/teaching-debt.md` |
+| Inherited legacy | generation-1 coverage snapshots and the unmigrated-limit sentinel, paused evidence-checksum backfill, AS400 case references, the v1 wire dialect |
+| Learner task | provider gateway, Chroma RAG and evaluation, one bounded agent, durable orchestration, Neo4j/GraphRAG |
 | Optional future integration | AWS, GCP, or Both mappings in `docs/cloud-paths.md`; no active cloud resources |
 
-SQLite is not PostgreSQL. The keyword retriever is not Chroma. The relationship export is not Neo4j. The outbox ledger file is not Kafka. The mirror import reads committed fixtures, not a live feed. The role picker is not production authentication. See `docs/teaching-debt.md`.
+SQLite is not PostgreSQL. The keyword retriever is not Chroma. The relationship export is not Neo4j. The outbox ledger file is not Kafka. The mirror import reads committed fixtures, not a live feed. The role picker is not production authentication. See `docs/architecture.md`.
 
 ## First-days map
 
@@ -95,9 +95,6 @@ Start with the [Understand Anything onboarding guide](docs/UA_ONBOARDING.md), th
 - [Architecture and limits](docs/architecture.md)
 - [Operations runbook](docs/operations.md)
 - [Roles and security](docs/roles-and-security.md)
-- [Curriculum map](docs/curriculum-map.md)
-- [Source alignment](docs/source-alignment.md)
-- [Teaching debt](docs/teaching-debt.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Repository map](docs/repository-map.md)
 - [Architecture views](docs/visualizations/README.md)
@@ -107,4 +104,4 @@ The committed `.ua/knowledge-graph.json` and Archify HTML are generated learning
 
 ## Safety and provenance
 
-No private curriculum PDF, learner submission, real-client code, sanitizer material, production URL, credential, model response, or customer record is committed. Current official LTM alignment and the browser-boundary correction record are documented under `docs/`.
+No private curriculum PDF, learner submission, real-client code, sanitizer material, production URL, credential, model response, or customer record is committed. The browser-boundary correction record is documented under `docs/validation/`.

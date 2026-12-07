@@ -50,7 +50,7 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Run the product | `README.md` | `run.py`, `app/main.py` |
 | Change a workflow rule | `app/domain.py` | relevant service and journey test |
 | Change a page | relevant route | template, CSS, page/security tests |
-| Work a learner request | `training/change_requests.json` | `app/modernization/`, `app/legacy/`, teaching debt |
+| Work a learner request | `training/change_requests.json` | `app/modernization/`, `app/legacy/`, `docs/architecture.md` limits |
 | Reproduce an operational pressure | `docs/operations.md` | `scripts/pressure.py`, `scripts/mirror_import.py`, `scripts/dispatch_outbox.py` |
 | Touch a legacy contract | `docs/adr/0004-fnol-v1-compatibility.md` | `app/legacy/`, `tests/test_fnol_v1.py`, `tests/test_mirror_import.py` |
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |

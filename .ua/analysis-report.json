@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "analyzedCommit": "9e06b3598166a0ebafc910d737bbf0571c339d34",
+  "analyzedCommit": "bd148e6111149ba77d5a646166a5cfb689eda64d",
   "sourceContentDigest": "72b97639e63e12c5b40ee6a8307323e7936cb66835268e50f99f4a1322152be8",
   "analyzedAt": "2026-10-31T16:33:48.867170Z",
   "coverage": {
@@ -80,14 +80,11 @@
       "docs/adr/0005-transactional-payment-outbox.md",
       "docs/architecture.md",
       "docs/cloud-paths.md",
-      "docs/curriculum-map.md",
       "docs/handoff.md",
       "docs/operations.md",
       "docs/product-direction.md",
       "docs/repository-map.md",
       "docs/roles-and-security.md",
-      "docs/source-alignment.md",
-      "docs/teaching-debt.md",
       "docs/troubleshooting.md",
       "docs/validation/browser-boundary-incident.md",
       "docs/validation/browser-matrix.md",

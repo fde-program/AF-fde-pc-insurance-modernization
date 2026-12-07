@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Juniper Vale Mutual Loss Desk is a fictional, local-only P&C operations brownfield for LTIM Weeks 1–5. It is a working inherited modular monolith, not a blank AI demo: policy service can confirm mirrored coverage and record first notice, evidence reviewers can append review outcomes, and adjusters retain the only authority to change claim state or record a decision.
+Juniper Vale Mutual Loss Desk is a fictional, local-only P&C operations brownfield for Weeks 1–5. It is a working inherited modular monolith, not a blank AI demo: policy service can confirm mirrored coverage and record first notice, evidence reviewers can append review outcomes, and adjusters retain the only authority to change claim state or record a decision.
 
 The depth baseline also makes inherited modernization pressure executable:
 
@@ -80,7 +80,7 @@ The committed Understand Anything graph organizes 97 analyzed first-party files 
 
 ### 9. Documentation and decisions
 
-`docs/architecture.md`, `docs/operations.md`, `docs/roles-and-security.md`, `docs/curriculum-map.md`, `docs/teaching-debt.md`, and `docs/adr/` define the operating envelope and the decisions learners must not erase accidentally.
+`docs/architecture.md`, `docs/operations.md`, `docs/roles-and-security.md`, and `docs/adr/` define the operating envelope and the decisions learners must not erase accidentally.
 
 ### 10. Project contract and configuration
 
@@ -128,9 +128,9 @@ Open **System Evidence** as Theo Martin between commands. The local file ledger 
 3. **Complete one user journey:** policy → first notice → evidence → human decision.
 4. **Compare old and current records:** `JVM-CL-250871`, `JVM-CL-250902`, and `JVM-CL-260014`.
 5. **Reproduce one pressure:** use `docs/operations.md`; identify trigger, mask, symptom, and recovery before proposing architecture.
-6. **Locate learner work:** compare `training/change_requests.json` with `app/modernization/` and `docs/teaching-debt.md`.
+6. **Locate learner work:** compare `training/change_requests.json` with `app/modernization/` and the honest limits in `docs/architecture.md`.
 7. **Run executable contracts:** lint, format, tests, docs checks, and the focused suite for the boundary you will change.
-8. **Make one bounded change:** add a failing acceptance test, change the owning seam, preserve human authority and legacy compatibility, update teaching debt, and refresh the graph/diagrams if architecture meaning changed.
+8. **Make one bounded change:** add a failing acceptance test, change the owning seam, preserve human authority and legacy compatibility, update the documented limits, and refresh the graph/diagrams if architecture meaning changed.
 9. **Validate handoff impact:** if evidence or decisions changed, regenerate the payments projection digests and report its exact hash to the consumer owner.
 
 ## Complexity hotspots
