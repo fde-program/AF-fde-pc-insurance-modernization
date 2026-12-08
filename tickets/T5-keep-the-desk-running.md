@@ -9,7 +9,7 @@ off, claims work carries on as if it weren't there.
       without changes.
 - [ ] One setting switches the AI off.
 - [ ] Whenever the AI is switched off, slow, down or over budget, the supervisor sees, within 10
-      seconds (or whatever wait Dana picks):
+      seconds (or whatever wait Dana picks, question 8 in the README):
   - [ ] the claim's original evidence notes, in full, exactly as they'd see them without AI
   - [ ] one plain message above them: "AI summary unavailable right now. The evidence notes below
         are complete."

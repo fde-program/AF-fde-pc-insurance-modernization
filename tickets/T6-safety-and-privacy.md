@@ -11,8 +11,8 @@ details private and stays in its lane.
 - [ ] A test proves it: it adds a note containing a policyholder's name and address from the
       sample data, and checks neither reaches the model.
 - [ ] Claim descriptions and old case references never go to the model or into a log.
-- [ ] Evidence notes go to the model only if Dana has said yes (question 1 in the README), and only
-      with personal details removed.
+- [ ] Evidence notes go to the model only if Dana has said yes (question 1 for the made-up demo
+      claims, question 9 for real claims), and only with personal details removed.
 - [ ] Logs record what happened (claim number, model, cost, how long it took) and nothing about
       the policyholder. There's a test that checks this.
 - [ ] Summaries and answers with decision wording (approve, deny, pay, settle and so on) get
@@ -21,22 +21,26 @@ details private and stays in its lane.
       button isn't enough. (The desk has no real sign-in yet, so this is a permission check, not
       proof of who the person is.)
 - [ ] The AI service key is handled as T7 describes.
-- [ ] There's a daily spending cap. Once it's hit, AI summaries pause and supervisors see the
-      "AI summary unavailable" message from T5.
+- [ ] There's a daily spending cap, agreed with Dana (question 2). Once it's hit, AI summaries
+      pause and supervisors see the "AI summary unavailable" message from T5.
 - [ ] We have a short "what it can and can't do" note ready for Dana.
 
-## Question for Dana (needed by Wednesday 9 December)
+## Questions for Dana
 
-Our privacy rules already keep claim descriptions away from the AI model. But answering questions
-depends on the evidence notes, which are written as descriptions too ("the vehicle was stationary
-at the sign..."). May evidence notes be sent to the model once names, addresses and contact
-details are removed?
+To be safe, we started from a strict rule: no policyholder details or claim descriptions go to
+the AI service. But answering questions depends on the evidence notes, which read like
+descriptions too ("the vehicle was stationary at the sign..."). So we need two decisions:
 
-The demo uses made-up claims, but we treat them as if they were real, so your answer sets the
-rule for real notes too. If the answer is no, Friday shows the evidence search with its links,
-the "Dwelling limit not found" message on claim 250902's coverage, and the "AI summary
-unavailable" message. There are no written summaries or answers, and the reading-time check
-moves to the following week.
+- **Question 1, by Wednesday 9 December:** for Friday only, may the made-up claims' evidence
+  notes go to the AI service, with names, addresses and contact details removed? Nothing real is
+  involved.
+- **Question 9, no deadline before Friday:** should the same apply to real evidence notes? This
+  may need your compliance team. Nothing real is sent until you say yes.
+
+If the answer to question 1 is no, Friday shows the evidence search with its links, the answer
+"Dwelling limit not found: it was not migrated from the old system." when you ask about claim
+250902's dwelling limit, and the "AI summary unavailable" message. There are no AI-written
+summaries or answers, and we'll agree with you what the reading-time check should test instead.
 
 ## Not in this ticket
 

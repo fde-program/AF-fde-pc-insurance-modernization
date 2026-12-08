@@ -8,7 +8,7 @@ to end.
 ## Done when
 
 - [ ] Anyone whose role is allowed to use it can open a claim, open or decided, see its summary
-      and type a question about it. (Which roles is question 5 in the README.)
+      and type a question about it. (Which roles is question 7 in the README.)
 - [ ] The summary and answers come only from that claim's evidence notes and the coverage copied
       onto the claim when it was opened, not the policy's current coverage, which can change.
       Nothing leaks in from other claims.
@@ -33,8 +33,10 @@ to end.
       benefits from already knowing the claim, so any time saved is, if anything, understated.)
   - [ ] Same call on at least four of the five claims.
   - [ ] The summary route takes no more than half the full-read time in total.
-  - [ ] Dana has confirmed both targets beforehand (question 2 in the README), and we write down
+  - [ ] Dana has confirmed both targets beforehand (question 3 in the README), and we write down
         both times and every miss.
+  - [ ] We present the result as a first sign, not proof. A fair trial needs several supervisors
+        on real claims after a wind event, which we'd propose after Friday.
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
 
 ## Not in this ticket
@@ -45,7 +47,8 @@ Summaries across many claims at once, ranking the queue, or any buttons that tak
 ## Pointers
 
 Build on `ModelGateway` and `EvidenceRetriever` in `app/modernization/` instead of working around
-them. Don't connect the live model until T5 to T8 are done and Dana has said yes to question 1.
+them. Don't connect the live model until T5 to T8 are done and Dana has said yes to questions 1
+and 2; real claims also need a yes to question 9.
 Read coverage from the claim's `coverage_snapshot_json` through `coverage_view`; a line with
 `amount_usd is None` is the "not found" case. The storm claims go in a new fixture file, are
 fictional, and don't change the existing seed. If no role is chosen, gate on the adjuster role.

@@ -9,10 +9,11 @@ answers with links to the evidence (T3, T4). All claims in the demo are made up:
 copy of the desk we were given, plus five storm claims we're writing to look like a typical
 morning after a wind event. No real policyholder data is used.
 
-T5 to T8 are the safety work that has to be in place before the demo uses a real AI model; each
+T5 to T8 are the safety work that has to be in place before the demo uses a real AI service; each
 is small. T1, the honest read of the system, is written and waiting to go through with you. T2
 runs alongside. If time runs short, T2's report comes the week after; the safety work in T5 to
-T8 doesn't slip. Anything beyond the demo waits until you've seen it.
+T8 doesn't slip. If the reading-time check can't run on Thursday, Friday shows everything else
+and the timing follows the next week. Anything beyond the demo waits until you've seen it.
 
 - [T1](T1-system-read.md): Honest read of the system
 - [T2](T2-data-reality-check.md): How complete is the migrated data?
@@ -26,25 +27,40 @@ T8 doesn't slip. Anything beyond the demo waits until you've seen it.
 
 ## What we need from you
 
-1. **By Wednesday 9 December:** may evidence notes, with names, addresses and contact details
-   removed, be sent to the AI model? The demo uses made-up claims, but we treat them as if they
-   were real so Friday shows exactly what would happen with your data. Your answer sets the rule
-   for real evidence notes too. (Details in T6.)
-2. **By Wednesday 9 December:** are the reading-time targets right? Same call on at least four of
-   five claims, in no more than half the time. (Details in T3.)
-3. **One supervisor for one hour on Thursday 10 December**, for the reading-time check. We'll
-   suggest a slot.
-4. **30 minutes with you this week** to go through the honest read (T1).
-5. **Which desk role your supervisors use**, so the tool shows only to the right people: service
+**This week**
+
+1. **By Wednesday 9 December:** for Friday only, may we send the made-up claims' evidence notes
+   to the AI service, with names, addresses and contact details removed? Nothing real is
+   involved.
+2. **By Wednesday 9 December:** the AI service costs money. Tomorrow we'll send you the expected
+   cost of the demo and a daily spending cap. Nothing is spent until you agree.
+3. **By Wednesday 9 December:** are these the right targets? A supervisor decides what each claim
+   needs next and how urgent it is, once from the summary and once from reading every note. We'd
+   call it a success if both agree on at least four of five claims and the summary route takes
+   no more than half the time.
+4. **One supervisor for one hour on Thursday 10 December**, for that check. We suggest 2 to 3 pm,
+   after the morning hand-out; any time works.
+5. **Who runs your live desk**, so we can check this week whether the risks in the honest read
+   (T1) apply to it.
+6. **30 minutes with you this week** to go through the honest read.
+7. **Which desk role your supervisors use**, so the tool shows only to the right people: service
    rep, adjuster, evidence reviewer or technical lead. If you're not sure, we'll use adjuster for
    the demo.
-6. **The wait before "AI summary unavailable" appears.** Tell us by Thursday if you want
-   something other than 10 seconds.
+8. **By Thursday, if you want a change:** how long to wait before "AI summary unavailable"
+   appears. Otherwise we'll use 10 seconds.
+
+**Later, no deadline before Friday**
+
+9. Should real evidence notes be allowed to go to the AI service in the same way? This may need
+   your compliance team. Nothing real is sent until you say yes.
+10. After Friday: someone with read-only access to your live desk, for a few hours, to run the
+    migration checks from T2. We'll hand over the steps.
 
 **If the answer to question 1 is no**, Friday shows the evidence search with its links, the
-"Dwelling limit not found" message on claim 250902's coverage, and the "AI summary unavailable"
-message. There are no written summaries or answers, and the reading-time check moves to the
-following week.
+answer "Dwelling limit not found: it was not migrated from the old system." when you ask about
+claim 250902's dwelling limit, and the "AI summary unavailable" message. There are no
+AI-written summaries or answers, and we'll agree with you what the reading-time check should
+test instead.
 
 ## Your feedback on the first draft
 
@@ -64,9 +80,9 @@ following week.
   says approve, deny or pay.
 - Every summary and answer shows links to what it was based on.
 - When something is missing, the tool says so plainly. It never guesses.
-- These privacy rules apply to the AI and to logs: policyholder names, addresses, contact
-  details, claim descriptions and old case references are never sent. (Whether evidence notes
-  may go is question 1 above.)
+- To be safe, we started from a strict privacy rule: policyholder names, addresses, contact
+  details, claim descriptions and old case references never go to the AI service or into logs.
+  Evidence notes go only as questions 1 and 9 allow.
 - We don't edit or delete existing claims, evidence or history.
 - A ticket isn't done until all its boxes are ticked and all of our automated checks pass.
 

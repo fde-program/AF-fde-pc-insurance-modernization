@@ -6,8 +6,8 @@ one deductible never came over, and some notes are missing their tamper-check fi
 
 We only have five made-up claims, two of them from before the migration. So this report shows
 which kinds of gaps the migration can leave and how the desk handles each one. To count how many
-of your real claims are affected, someone on your side would run the same checks on the live
-system. We'll hand over the steps.
+of your real claims are affected, someone on your side with read-only access would run the same
+checks on the live system after Friday (question 10 in the README). We'll hand over the steps.
 
 ## Done when
 
