@@ -2,7 +2,7 @@
 
 For Dana Whitfield. Written December 2026 after reading the code, docs and tests and running the
 system. Every risk below was checked in the code, and the two high risks plus the assignment,
-reference and late-evidence ones were also reproduced by running the desk.
+reference, late-evidence and role-picker ones were also reproduced by running the desk.
 
 ## The short version
 
@@ -30,8 +30,10 @@ real money.
    that stands in for the payments system; there's no live connection yet. It may send the same
    instruction twice after a crash, and payments is expected to ignore the repeat.
 
-Steps 1 to 6 are recorded in the claim history and in an audit log that is never rewritten.
-Sending the payment instruction is only tracked on the instruction itself.
+Opening the claim, every status change, every evidence note and review, and the decision are
+recorded in the claim history and in an audit log that is never rewritten. The automatic
+assignment and the sending of payment instructions are not; they're only stored on the claim and
+the instruction themselves.
 
 ## What's in good shape
 
@@ -62,9 +64,9 @@ There are 41 automated tests across these areas, and all of them pass.
 **Medium**
 
 - **There's no way to hand out work.** Every new claim is assigned to the same adjuster, and
-  nothing in the desk can reassign it. The home screen shows counts and the five newest claims,
-  not a queue. This is the job your supervisors do every morning, and today it happens outside the
-  desk.
+  nothing in the desk can reassign it. The home screen's "Claims needing attention" list is just
+  the five newest claims, including ones already decided, not a queue. This is the job your
+  supervisors do every morning, and today it happens outside the desk.
 - **New claims get made-up legacy case references that repeat.** They're built from the last
   three digits of the claim number, and they can clash with the references existing claims
   already have. In a test run the first repeat came after about 200 new claims: claim 260219 got
