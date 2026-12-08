@@ -75,6 +75,9 @@ All 41 automated tests pass.
   reference as claim 260014, and two more clashes followed within 15 claims. After about 1,000,
   every new claim repeats an earlier one. These references go out on payment instructions, and
   downstream reconciliation relies on them.
+- **Claims with no usable limit skip the limit check.** Today that's only one old, decided claim.
+  But the Polaris feed accepts a policy with no limits listed, and any new claim on it could be
+  approved for any amount; the audit log just notes it wasn't checked.
 - **A claim that's ready for decision can't go back.** If a gap turns up then, the only options
   are approve or deny.
 - **Changed partner resends are thrown away.** If a partner resends a claim with different
@@ -86,8 +89,6 @@ All 41 automated tests pass.
 - **Evidence can be added to a decided claim.** _(seen)_ A note was added to an approved claim and
   verified afterwards. The audit log shows when, but at a glance it can look like the decision
   relied on it.
-- **Old claims with unmigrated limits skip the limit check.** No open claim can hit this today;
-  the only affected claim is already decided.
 - **Payment instructions only go out when someone runs the send job.** Nothing schedules it.
 
 ## The data isn't as clean as we were told
@@ -99,8 +100,8 @@ them was paused. One (the denied water claim) also has a limit that never came o
 
 None of the five claims already in the desk has audit-log entries. The two old ones show only
 their opening and decision; the three open ones show only their opening, not how they reached
-their current status. Each note still names who verified it, but no history entry backs that
-up. These records can't be changed, so anything new has to handle them for good. Ticket T2 will
+their current status. Each note still names who added it and, if reviewed, who verified it, but
+no history entry backs either up. These records can't be changed, so anything new has to handle them for good. Ticket T2 will
 count the full extent.
 
 ## Where AI would plug in
