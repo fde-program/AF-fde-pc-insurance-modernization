@@ -6,13 +6,15 @@ numbers, we should find out how much is missing and tell her straight.
 
 ## Done when
 
-- [ ] We have counts of open claims with:
+- [ ] We have counts of claims (open and decided) with:
   - [ ] coverage still in the old format (amounts in cents, not dollars)
   - [ ] coverage limits that never got migrated (stored as `0`)
   - [ ] `AS400-000000` as the old case reference, which means "unknown", not a real case
   - [ ] evidence notes with no checksum, because the backfill job was paused
-- [ ] For each of those, we've written down what a supervisor sees today and what they should
-      see instead.
+- [ ] For each of those, we've written down what someone looking at the claim sees today and what
+      they should see instead.
+- [ ] The report says which of these sit on decided claims. Those records are locked, so we have
+      to work around them for good, not wait for a fix.
 - [ ] An unmigrated limit shows as "not migrated" everywhere, never `$0`, and there's a test for
       it.
 - [ ] `AS400-000000` never gets matched up as if it were a real reference, and there's a test for

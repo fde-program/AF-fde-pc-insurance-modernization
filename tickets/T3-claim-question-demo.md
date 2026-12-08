@@ -6,7 +6,7 @@ the morning queue without reading every note end to end.
 
 ## Done when
 
-- [ ] A supervisor can pick an open claim and type a question about it.
+- [ ] Anyone allowed to view a claim can pick one, open or decided, and type a question about it.
 - [ ] Answers come only from that claim's evidence and its policy coverage. Nothing leaks in from
       other claims.
 - [ ] Each answer lists the evidence notes it used, so the supervisor can check.
@@ -16,7 +16,13 @@ the morning queue without reading every note end to end.
 - [ ] Each answer shows which model answered and roughly what it cost, including when it fell
       back to the free local version.
 - [ ] Asking questions never changes the claim, its evidence or its status.
-- [ ] We've shown it to Dana live on at least three claims, one of them an older migrated claim.
+- [ ] We've shown it to Dana live on at least three claims: two open ones from the morning queue
+      and one older claim that came over in the migration.
+
+## Question for Dana
+
+The desk has no "supervisor" role today, only service rep, adjuster, evidence reviewer and
+technical lead. Which of these do her supervisors use, or do they need a role of their own?
 
 ## Not in this ticket
 

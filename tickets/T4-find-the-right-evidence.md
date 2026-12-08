@@ -15,7 +15,8 @@ the notes are written, so plain keyword matching isn't going to cut it.
 - [ ] One command runs the evaluation and prints pass or fail for each case.
 - [ ] We compare the results against today's keyword search, so we can show it's better, not just
       say it.
-- [ ] Notes without a checksum still turn up in results, marked as unverified.
+- [ ] Notes without a checksum still turn up in results, flagged as "no checksum". (Don't call them
+      "unverified"; in the desk, verified means a reviewer has checked the evidence.)
 
 ## Not in this ticket
 

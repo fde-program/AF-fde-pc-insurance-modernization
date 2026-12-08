@@ -12,8 +12,9 @@ able to show it keeps customer details private and stays in its lane.
       the policyholder. There's a test that checks this.
 - [ ] Answers with decision wording (approve, deny, pay, settle and so on) get blocked or
       reworded, and a test covers it.
-- [ ] Only signed-in users with the right role can use it, and the server checks that. Hiding the
-      button isn't enough.
+- [ ] Only someone whose role can view claims can use it, and the server checks that. Hiding the
+      button isn't enough. (The desk uses a local role picker, not a real sign-in, so this is a
+      permission check, not proper identity.)
 - [ ] The model API key comes from the environment and is never shown, logged or committed.
 - [ ] There's a daily spending cap, and once it's hit the tool switches to the free local
       fallback.
