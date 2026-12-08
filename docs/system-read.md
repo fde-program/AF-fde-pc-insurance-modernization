@@ -1,115 +1,113 @@
 # The Loss Desk: an honest read
 
-For Dana Whitfield. Written December 2026 after reading the code, docs and tests and running the
-system. Every risk below was checked in the code, and the two high risks plus the assignment,
-reference, late-evidence and role-picker ones were also reproduced by running the desk.
+For Dana Whitfield, December 2026. Every risk below was checked in the code. Those marked
+_(seen)_ were also reproduced by running the desk.
 
 ## The short version
 
-The last contractor left a careful, well-tested system. The parts that talk to other systems
-(the partner intake feed, the Polaris policy feed, payment instructions) are the strongest. The
-weak spots are in the everyday claim rules: how much can be approved, who can sign off evidence,
-and how work gets handed out. Two of those are worth fixing before anyone relies on the desk for
-real money.
+The last contractor left a careful, well-tested system. The links to other systems (the partner
+intake feed, the Polaris policy feed, payment instructions) are the strongest part. The weak
+spots are in the everyday rules: how much can be approved, who can sign off evidence, and how
+work gets handed out. Fix the two high risks before relying on it for real money. Separately, the
+desk has no real sign-in and has built-in default keys. That's fine on a laptop, but both must be
+replaced before it runs anywhere else.
 
 ## How a claim moves through the desk
 
-1. **Opened.** A service rep records the first notice, or a partner sends it in through the 2019
-   intake feed. The policy's coverage at that moment is copied onto the claim and never changes
-   after that, even if Polaris updates the policy later.
-2. **Assigned.** Every new claim goes to the same adjuster automatically (see risks).
-3. **Reviewed.** The adjuster moves it to "under review", and can ask for more evidence and come
-   back to it.
-4. **Evidence added and checked.** Anyone except the technical lead can add evidence notes. Only
-   an evidence reviewer can mark a note verified or rejected. Notes are never edited afterwards.
-5. **Ready for decision.** Needs at least two verified evidence notes.
-6. **Decided.** Only an adjuster can approve or deny, with a written reason. An approval needs a
-   dollar amount, which is checked against the coverage copied onto the claim.
-7. **Paid.** An approval creates a payment instruction in the same step, so you can't get one
-   without the other. A separate job sends it on. Today that means writing it to a local file
-   that stands in for the payments system; there's no live connection yet. It may send the same
-   instruction twice after a crash, and payments is expected to ignore the repeat.
+1. **Opened** by a service rep or through the 2019 partner feed. The policy's coverage at that
+   moment is copied onto the claim and never changes, even if Polaris updates the policy.
+2. **Assigned** automatically, always to the same adjuster.
+3. **Reviewed.** The adjuster can ask for more evidence, then resume once at least one note is
+   verified.
+4. **Evidence.** Anyone but the technical lead can add notes. Only an evidence reviewer can verify
+   or reject them. Note text is never edited.
+5. **Ready for decision** once two notes are verified.
+6. **Decided** by an adjuster only, with a written reason. An approval needs an amount, checked
+   against the coverage copied onto the claim.
+7. **Paid.** The approval and its payment instruction are saved together. A separate job sends
+   the instruction on. Today that means writing it to a local file standing in for the payments
+   system, and after a crash it may send the same instruction twice, which payments must ignore.
 
-Opening the claim, every status change, every evidence note and review, and the decision are
-recorded in the claim history and in an audit log that is never rewritten. The automatic
-assignment and the sending of payment instructions are not; they're only stored on the claim and
-the instruction themselves.
+For claims opened in the desk, the claim history and a never-rewritten audit log record the
+opening, each status change, each evidence note and review, and the decision. They don't record
+the automatic assignment or the sending of payment instructions.
 
 ## What's in good shape
 
 | Area | Why we can trust it |
 | --- | --- |
-| Permissions | The server checks every action, not just the screen. Tests try forbidden actions directly and they're refused. |
-| Partner intake (2019 feed) | The old format is pinned by tests. Repeat sends don't create duplicate claims, and changed resends are caught and logged. |
-| Polaris policy feed | Late, out-of-order or damaged files are refused whole. Bad rows are set aside without blocking good ones. Loading the same file twice does nothing. |
-| Payment instructions | Created in the same step as the approval. A crash mid-send is recovered by re-running the job. |
-| History | Evidence text is never edited and the audit log is never rewritten. A decided claim's status and decision can't be changed. |
-| Old migrated data | Coverage from before the migration is read correctly, and limits that never came over show as "Not migrated", not $0. |
+| Permissions | The server checks every action against the user's role, not just the screen. One test tries a forbidden action directly; other role combinations are enforced in code but not each tested. |
+| Partner feed | The 2019 format is pinned by tests. Repeat sends don't create duplicate claims. |
+| Polaris feed | Late, out-of-order or damaged files are refused whole. Bad rows are set aside. Reloading a file does nothing. |
+| Payment instructions | Saved with the approval. A crash mid-send is recovered by re-running the job. |
+| History | Evidence text and the audit log are never changed. A decided claim's status and decision are fixed. |
+| Old data | Pre-migration coverage reads correctly, and limits that never came over show as "Not migrated", not $0. |
 
-There are 41 automated tests across these areas, and all of them pass.
+All 41 automated tests pass.
 
 ## Risks
 
 **High**
 
 - **Approvals are checked against the wrong limit.** The desk doesn't record which coverage a
-  loss falls under, so it can only compare the amount to the largest limit on the policy. In a
-  test run, a $100,000 approval for a garage roof went through even though the policy's limit for
-  other structures, garages included, is $42,000; it was checked against the $420,000 dwelling
-  limit instead.
-- **One person can sign off all the evidence a decision needs.** An evidence reviewer can add two
-  notes and verify both themselves, and the claim then qualifies for a decision. There's no
-  second pair of eyes.
+  loss falls under, so it checks the amount against the policy's largest limit. _(seen)_ A
+  $100,000 garage roof approval went through, although the limit for other structures, garages
+  included, is $42,000. It was checked against the $420,000 dwelling limit.
+- **One person can sign off all the evidence a decision needs.** _(seen)_ An evidence reviewer
+  added two notes and verified both, and the claim qualified for a decision. The adjuster then
+  decides on evidence nobody else has checked.
 
 **Medium**
 
-- **There's no way to hand out work.** Every new claim is assigned to the same adjuster, and
-  nothing in the desk can reassign it. The home screen's "Claims needing attention" list is just
-  the five newest claims, including ones already decided, not a queue. This is the job your
-  supervisors do every morning, and today it happens outside the desk.
+- **There's no way to hand out work.** _(seen)_ Every new claim goes to the same adjuster and
+  can't be reassigned. The home screen's "Claims needing attention" is just the five newest
+  claims, decided ones included. Your supervisors' morning job happens outside the desk.
 - **New claims get made-up legacy case references that repeat.** They're built from the last
-  three digits of the claim number, and they can clash with the references existing claims
-  already have. In a test run the first repeat came after about 200 new claims: claim 260219 got
-  the same reference as claim 260014. After that, they repeat every 1,000 claims. These references
-  go out on payment instructions, and downstream reconciliation still relies on them.
-- **A claim that's ready for decision can't go back.** If the adjuster finds a gap at that point,
-  the only options are approve or deny.
-- **Changed partner resends are logged, but nobody owns them.** When a partner resends a claim
-  with different details (for example, worse damage), the original stands and the change is only
-  written to the audit log. Who reviews it is still an open decision.
-- **Built-in default passwords.** The session secret and the partner feed key have fallback values
-  written into the code. That's fine on a laptop, but dangerous if the desk is ever deployed
-  without setting real ones.
+  three digits of the claim number. _(seen)_ After about 200 new claims, claim 260219 got the same
+  reference as claim 260014, and two more clashes followed within 15 claims. After about 1,000,
+  every new claim repeats an earlier one. These references go out on payment instructions, and
+  downstream reconciliation relies on them.
+- **A claim that's ready for decision can't go back.** If a gap turns up then, the only options
+  are approve or deny.
+- **Changed partner resends are thrown away.** If a partner resends a claim with different
+  details (say, worse damage), the original stands and the partner gets a conflict reply. The
+  desk keeps only a counter and an audit entry, not the new details, so nobody can see what
+  changed. Who should follow these up is still undecided.
+- **Built-in default keys.** The session secret and partner feed key have fallback values in the
+  code, which is dangerous if the desk is deployed without real ones.
 
 **Low**
 
-- **Evidence can still be added to a decided claim.** In a test run, a new note was added to an
-  approved claim and verified afterwards, and the page still offers the button. The audit log
-  shows when it happened, but at a glance it can look like the decision relied on it.
-- **The role picker isn't a sign-in.** Anyone can pick any role, and a hand-crafted request can
-  even pick the partner feed's system account. This is documented as a local-only convenience.
-- **Old claims with unmigrated limits skip the limit check.** The approval goes through and the
-  audit log notes it couldn't be checked. Today only already-decided claims are affected.
-- **Payments only go out when someone runs the send job.** Nothing runs it on a schedule.
+- **Evidence can be added to a decided claim.** _(seen)_ A note was added to an approved claim and
+  verified afterwards. The audit log shows when, but at a glance it can look like the decision
+  relied on it.
+- **The role picker isn't a sign-in.** _(seen)_ Anyone can pick any role, including adjuster,
+  and a crafted request can pick the partner feed's system account. It's low risk only while the
+  desk stays on a laptop. Anywhere else, anyone who can reach it could approve payments.
+- **Old claims with unmigrated limits skip the limit check.** The audit log notes the gap. Only
+  already-decided claims are affected today.
+- **Payment instructions only go out when someone runs the send job.** Nothing schedules it.
 
 ## The data isn't as clean as we were told
 
-The two claims decided before the January migration still carry the old coverage format, an
-unmigrated limit, an "unknown" legacy reference, and evidence notes whose checksums were never
-filled in because the backfill job was paused. Decided claims and their history can't be
-changed, so these never go away, and anything new has to handle them. Ticket T2 counts exactly
-how much is affected.
+Two claims were decided before the January migration. Both use the old coverage format, and each
+has an evidence note with no checksum because the backfill job was paused. One (the denied water
+claim) also has a limit that never came over and an "unknown" legacy reference. Neither has
+audit-log entries or step-by-step history; only the opening and the decision came over. These
+records can't be changed, so anything new has to handle them for good. Ticket T2 counts the full
+extent.
 
 ## Where AI would plug in
 
-The desk already has placeholders for this: a stand-in "model" that just trims text, a keyword
-evidence search (available read-only at `/api/claims/<claim>/retrieval`), and descriptions of
-read-only tools. Nothing calls the model placeholder yet. A question-and-answer tool can sit
-there and only read.
+The desk has placeholders ready: a stand-in "model" that just trims text, a read-only keyword
+evidence search, and descriptions of read-only tools. Nothing calls the model yet. A
+question-and-answer tool can sit there and only read.
 
-It must not touch the claim decision, status change and evidence review steps, payment
-instructions, the partner feed or the Polaris feed. It should never see policyholder names,
-addresses, contact details or old case references.
+It must not touch decisions, status changes, evidence reviews, payment instructions or either
+feed. It must never see policyholder names, addresses, contact details or old case references.
+Whether it may see claim descriptions and evidence text is an open question (ticket T6), since
+answering questions depends on them. The placeholders return some of this data today, so it needs
+filtering before a model is connected.
 
 ## Questions from Dana
 
