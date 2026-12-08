@@ -119,5 +119,6 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Repository map](docs/repository-map.md)
 - [Engineering evidence handoff](docs/handoff.md)
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
+- [An honest read of the system (for the client)](docs/system-read.md)
 
 No credential, production URL, model response, or customer record is committed.
