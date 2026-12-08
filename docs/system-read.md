@@ -8,8 +8,8 @@ _(seen)_ were also reproduced by running the desk.
 The last contractor left a careful, well-tested system. The links to other systems (the partner
 intake feed, the Polaris policy feed, payment instructions) are the strongest part. The weak
 spots are in the everyday rules: how much can be approved, who can sign off evidence, and how
-work gets handed out. Fix the two high risks before relying on it for real money. And the desk
-has no real sign-in, which is fine on a laptop but must be fixed before it runs anywhere else.
+work gets handed out. Fix the two high risks before relying on it for real money, and the three
+"before it leaves a laptop" risks before it runs anywhere else.
 
 ## How a claim moves through the desk
 
@@ -28,19 +28,19 @@ has no real sign-in, which is fine on a laptop but must be fixed before it runs 
    separate job sends the instruction to a local file standing in for payments; nothing is
    actually paid yet. After a crash it may send an instruction twice, which payments must ignore.
 
-For claims opened while we use the desk, the claim history and a never-rewritten audit log record
-the opening, each status change, each evidence note and review, and the decision. They don't
-record the automatic assignment or the sending of payment instructions.
+For claims opened while we use the desk, the claim history and audit log record the opening, each
+status change, each evidence note and review, and the decision, but not the assignment or the
+sending of payment instructions.
 
 ## What's in good shape
 
 | Area | Why we can trust it |
 | --- | --- |
-| Permissions | The server checks every action against the user's role, not just the screen. But users choose their own role (see sign-in below). One test tries a forbidden action directly; other role combinations are enforced in code but not each tested. |
+| Permissions | The server checks every action against the user's role, not just the screen, but users choose their own role (see risks). Only one test tries a forbidden action directly. |
 | Partner feed | The 2019 format is pinned by tests. Repeat sends don't create duplicate claims. |
 | Polaris feed | Late, out-of-order or damaged files are refused whole. Bad rows are set aside. Reloading a file does nothing. |
 | Payment instructions | Saved with the approval. A crash mid-send is recovered by re-running the job. |
-| History | Evidence text and the audit log are never changed. A decided claim's status and decision are fixed. |
+| History | No screen edits evidence text or the audit log, and a decided claim's status and decision are fixed. (Start-up can still erase them; see risks.) |
 | Old data | Pre-migration coverage reads correctly, and limits that never came over show as "Not migrated", not $0. |
 
 All 41 automated tests pass.
@@ -53,6 +53,9 @@ All 41 automated tests pass.
   payments, with no password. A crafted request can even pick the partner feed's system account.
 - **Built-in default passwords.** The passwords the desk uses to protect its forms and to recognise
   the partner feed have fallback values written into the code.
+- **Start-up can wipe every record.** The desk reloads its sample data when it starts. If that
+  sample data is ever updated, the reload erases every claim, note and audit entry. This must be
+  switched off before real data goes in.
 
 **High**
 
@@ -70,19 +73,18 @@ All 41 automated tests pass.
 - **There's no way to hand out work.** _(seen)_ Every new claim goes to the same adjuster and
   can't be reassigned. The home screen's "Claims needing attention" is just the five newest
   claims, decided ones included. So the morning hand-out you described happens outside the desk.
-- **New claims get made-up legacy case references that repeat.** They're built from the last
-  three digits of the claim number. _(seen)_ After about 200 new claims, claim 260219 got the same
-  reference as claim 260014, and two more clashes followed within 15 claims. After about 1,000,
-  every new claim repeats an earlier one. These references go out on payment instructions, and
-  downstream reconciliation relies on them.
+- **New claims get made-up legacy case references that repeat.** _(seen)_ After about 200 new
+  claims, claim 260219 got the same reference as claim 260014, and two more clashes followed
+  soon after. After about 1,000, every new claim repeats an earlier one. These references go out
+  on payment instructions, and downstream reconciliation relies on them.
 - **Claims with no usable limit skip the limit check.** Today that's only one old, decided claim.
   But the Polaris feed accepts a policy with no limits listed, and any new claim on it could be
   approved for any amount; the audit log just notes it wasn't checked.
 - **A claim that's ready for decision can't go back.** If a gap turns up then, the only options
   are approve or deny.
 - **Changed partner resends are thrown away.** If a partner resends a claim with different
-  details (say, worse damage), the original stands and the partner gets a conflict reply. The
-  desk keeps a counter and an audit entry but not the new details. Nobody owns following these up.
+  details (say, worse damage), the original stands. The desk keeps a counter and an audit entry
+  but not the new details, and nobody owns following these up.
 
 **Low**
 
@@ -98,24 +100,23 @@ an evidence note without the tamper-check fingerprint newer notes get, because t
 them was paused. One (the denied water claim) also has a limit that never came over and an
 "unknown" legacy reference.
 
-None of the five claims already in the desk has audit-log entries. The two old ones show only
-their opening and decision; the three open ones show only their opening, not how they reached
-their current status. Each note still names who added it and, if reviewed, who verified it, but
-no history entry backs either up. These records can't be changed, so anything new has to handle
+None of the five claims already in the desk has audit-log entries, and their histories show
+only the opening (plus the decision, for the old two). Notes still name who added them and, if
+reviewed, who verified them, but no history backs that up. These gaps can't be filled in, so anything new has to handle
 them for good. Ticket T2 will count the full extent.
 
 ## Where AI would plug in
 
-The desk has placeholders ready: a stand-in "model" that just trims text, a read-only keyword
-evidence search, a claim-relationship export, and descriptions of read-only tools. Nothing calls
-the model yet. A question-and-answer tool can sit there and only read.
+The desk has placeholders ready: a stand-in "model" that just trims text, a keyword evidence
+search, a claim-relationship export, and descriptions of read-only tools. Nothing calls the
+model yet. A question-and-answer tool can sit there and only read.
 
 It must not touch decisions, status changes, evidence reviews, payment instructions or either
-feed. It must never see policyholder names, addresses, contact details or old case references.
-Whether it may see claim descriptions and evidence text is an open question (ticket T6), since
-answering questions depends on them. Today the placeholders already hand out evidence text, and
-the relationship export lists policyholder names, so they need filtering before a model is
-connected.
+feed. It must never see policyholder names, addresses, contact details or old case references,
+and today's project rules also forbid sending claim descriptions to a model. Whether evidence
+text may go, and whether that rule should change, is an open question (ticket T6), since
+answering questions depends on them. The placeholders already hand out evidence text, and the
+relationship export lists policyholder names, so they need filtering first.
 
 ## Questions from Dana
 
