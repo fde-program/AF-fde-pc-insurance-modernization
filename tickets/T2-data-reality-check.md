@@ -1,0 +1,31 @@
+# T2: Is the migrated data actually clean?
+
+Dana said the older claims all came over to Polaris in January, "so the data's clean." From a
+first look at the seed data, it isn't quite. Before supervisors or an AI tool lean on these
+numbers, we should find out how much is missing and tell her straight.
+
+## Done when
+
+- [ ] We have counts of open claims with:
+  - [ ] coverage still in the old format (amounts in cents, not dollars)
+  - [ ] coverage limits that never got migrated (stored as `0`)
+  - [ ] `AS400-000000` as the old case reference, which means "unknown", not a real case
+  - [ ] evidence notes with no checksum, because the backfill job was paused
+- [ ] For each of those, we've written down what a supervisor sees today and what they should
+      see instead.
+- [ ] An unmigrated limit shows as "not migrated" everywhere, never `$0`, and there's a test for
+      it.
+- [ ] `AS400-000000` never gets matched up as if it were a real reference, and there's a test for
+      that too.
+- [ ] Old records keep their original values. We flag problems; we don't quietly clean them up.
+- [ ] Dana gets a plain answer to "is the data clean?" with the numbers behind it.
+
+## Not in this ticket
+
+Restarting the checksum backfill or re-migrating anything.
+
+## Pointers
+
+Read coverage through `coverage_view` in `app/legacy/coverage.py`, never by parsing the JSON
+yourself. Counts and claim numbers are fine in the report, but leave out policyholder details and
+AS400 references.
