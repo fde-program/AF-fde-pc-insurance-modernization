@@ -102,8 +102,8 @@ them was paused. One (the denied water claim) also has a limit that never came o
 
 None of the five claims already in the desk has audit-log entries, and their histories show
 only the opening (plus the decision, for the old two). Notes still name who added them and, if
-reviewed, who verified them, but no history backs that up. These gaps can't be filled in, so anything new has to handle
-them for good. Ticket T2 will count the full extent.
+reviewed, who verified them, but no history backs that up. These gaps can't be filled in, so
+anything new has to handle them for good. Ticket T2 will count the full extent.
 
 ## Where AI would plug in
 
