@@ -9,11 +9,14 @@ off, claims work carries on as if it weren't there.
       without changes.
 - [ ] One setting switches the AI off.
 - [ ] Whenever the AI is switched off, slow, down or over budget, the supervisor sees, within 10
-      seconds (or whatever limit Dana picks):
+      seconds (or whatever wait Dana picks):
   - [ ] the claim's original evidence notes, in full, exactly as they'd see them without AI
   - [ ] one plain message above them: "AI summary unavailable right now. The evidence notes below
         are complete."
   - [ ] no error page, blank box, spinner that never ends, or technical error code
+- [ ] A question typed while the AI is unavailable gets the same message plus links to the
+      matching evidence notes. Answers about missing limits, such as claim 250902's, come straight
+      from the claim's coverage and still appear.
 - [ ] A failed AI request never stops someone saving their work.
 - [ ] The AI feature never writes to claims, evidence, the history or payment instructions, and a
       test checks this.
