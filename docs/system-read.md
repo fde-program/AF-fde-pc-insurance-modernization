@@ -1,7 +1,8 @@
 # The Loss Desk: an honest read
 
 For Dana Whitfield. Written December 2026 after reading the code, docs and tests and running the
-system. Everything flagged as a risk below was checked by running it, not just by reading the docs.
+system. Every risk below was checked in the code, and the two high risks plus the assignment,
+reference and late-evidence ones were also reproduced by running the desk.
 
 ## The short version
 
@@ -25,10 +26,12 @@ real money.
 6. **Decided.** Only an adjuster can approve or deny, with a written reason. An approval needs a
    dollar amount, which is checked against the coverage copied onto the claim.
 7. **Paid.** An approval creates a payment instruction in the same step, so you can't get one
-   without the other. A separate job sends it to payments. It may send the same instruction twice
-   after a crash, and payments is expected to ignore the repeat.
+   without the other. A separate job sends it on. Today that means writing it to a local file
+   that stands in for the payments system; there's no live connection yet. It may send the same
+   instruction twice after a crash, and payments is expected to ignore the repeat.
 
-Every step is recorded in the claim history and an audit log that is never rewritten.
+Steps 1 to 6 are recorded in the claim history and in an audit log that is never rewritten.
+Sending the payment instruction is only tracked on the instruction itself.
 
 ## What's in good shape
 
@@ -38,7 +41,7 @@ Every step is recorded in the claim history and an audit log that is never rewri
 | Partner intake (2019 feed) | The old format is pinned by tests. Repeat sends don't create duplicate claims, and changed resends are caught and logged. |
 | Polaris policy feed | Late, out-of-order or damaged files are refused whole. Bad rows are set aside without blocking good ones. Loading the same file twice does nothing. |
 | Payment instructions | Created in the same step as the approval. A crash mid-send is recovered by re-running the job. |
-| History | Claims, evidence and the audit log are append-only. Decided claims are locked. |
+| History | Evidence text is never edited and the audit log is never rewritten. A decided claim's status and decision can't be changed. |
 | Old migrated data | Coverage from before the migration is read correctly, and limits that never came over show as "Not migrated", not $0. |
 
 There are 41 automated tests across these areas, and all of them pass.
@@ -47,8 +50,8 @@ There are 41 automated tests across these areas, and all of them pass.
 
 **High**
 
-- **Approvals are checked against the wrong limit.** The amount is compared to the largest limit
-  on the policy, not the one that applies to the loss, and the deductible isn't taken off. In a
+- **Approvals are checked against the wrong limit.** The desk doesn't record which coverage a
+  loss falls under, so it can only compare the amount to the largest limit on the policy. In a
   test run, a $100,000 approval for a garage roof went through even though the policy's limit for
   other structures, garages included, is $42,000; it was checked against the $420,000 dwelling
   limit instead.
@@ -76,6 +79,9 @@ There are 41 automated tests across these areas, and all of them pass.
 
 **Low**
 
+- **Evidence can still be added to a decided claim.** In a test run, a new note was added to an
+  approved claim and verified afterwards, and the page still offers the button. The audit log
+  shows when it happened, but at a glance it can look like the decision relied on it.
 - **The role picker isn't a sign-in.** Anyone can pick any role, and a hand-crafted request can
   even pick the partner feed's system account. This is documented as a local-only convenience.
 - **Old claims with unmigrated limits skip the limit check.** The approval goes through and the
@@ -86,8 +92,8 @@ There are 41 automated tests across these areas, and all of them pass.
 
 The two claims decided before the January migration still carry the old coverage format, an
 unmigrated limit, an "unknown" legacy reference, and evidence notes whose checksums were never
-filled in because the backfill job was paused. Because decided claims are locked, these never go
-away, and anything new has to handle them. Ticket T2 counts exactly how much is affected.
+filled in because the backfill job was paused. Decided claims and their history can't be
+changed, so these never go away, and anything new has to handle them. Ticket T2 counts exactly how much is affected.
 
 ## Where AI would plug in
 
@@ -98,7 +104,7 @@ there and only read.
 
 It must not touch the claim decision, status change and evidence review steps, payment
 instructions, the partner feed or the Polaris feed. It should never see policyholder names,
-addresses or contact details.
+addresses, contact details or old case references.
 
 ## Questions from Dana
 
