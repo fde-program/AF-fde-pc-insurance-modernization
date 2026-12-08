@@ -15,8 +15,9 @@ numbers, we should find out how much is missing and tell her straight.
       they should see instead.
 - [ ] The report says which of these sit on decided claims. Those records are locked, so we have
       to work around them for good, not wait for a fix.
-- [ ] An unmigrated limit shows as "not migrated" everywhere, never `$0`, and there's a test for
-      it.
+- [ ] An unmigrated limit shows as "not migrated", never `$0`. The claim and policy pages already
+      do this (see `tests/test_legacy_data.py`); anything new we add, like this report or T3's
+      answers, does too, with its own test.
 - [ ] `AS400-000000` never gets matched up as if it were a real reference, and there's a test for
       that too.
 - [ ] Old records keep their original values. We flag problems; we don't quietly clean them up.

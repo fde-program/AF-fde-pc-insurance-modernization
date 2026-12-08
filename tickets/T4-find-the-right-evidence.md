@@ -27,3 +27,6 @@ Searching across all claims or the policy documents library.
 Swap in a new retriever behind the `EvidenceRetriever` protocol and keep
 `KeywordEvidenceRetriever` around as the baseline. rag-001 is expected to fail on the keyword
 version today, which is the point.
+
+Put new tests in new files. `tests/test_handoff.py` checks fixed hashes of
+`tests/test_modernization_baseline.py` and a few others, so editing those files breaks it.

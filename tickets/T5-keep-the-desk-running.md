@@ -24,3 +24,7 @@ Production monitoring and alerting.
 
 The deterministic gateway in `app/modernization/local_baseline.py` is the fallback. Test the
 timeout and service-down paths, not just the happy path.
+
+"Existing tests pass without changes" is literal: `tests/test_handoff.py` checks fixed hashes of
+`test_modernization_baseline.py`, `test_security.py`, `test_fnol_v1.py`, `test_outbox.py` and the
+ADRs, so new tests go in new files.

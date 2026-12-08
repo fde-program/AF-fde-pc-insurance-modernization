@@ -28,7 +28,7 @@ A few things hold for all of them:
 - The tool only gives information. Adjusters still make and record every decision, so it never
   says approve, deny or pay.
 - Policyholder names, addresses, contact details, claim narratives and AS400 case references
-  stay out of model calls and logs.
+  stay out of model calls and logs. (What counts as a narrative is an open question; see T6.)
 - We don't edit or delete existing claims, evidence or audit history.
 - A ticket isn't done until all its boxes are ticked and `ruff check`, `ruff format --check`,
   `pytest` and `scripts.check_docs` all pass.

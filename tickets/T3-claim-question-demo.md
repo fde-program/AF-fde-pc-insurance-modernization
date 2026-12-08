@@ -7,8 +7,9 @@ the morning queue without reading every note end to end.
 ## Done when
 
 - [ ] Anyone allowed to view a claim can pick one, open or decided, and type a question about it.
-- [ ] Answers come only from that claim's evidence and its policy coverage. Nothing leaks in from
-      other claims.
+- [ ] Answers come only from that claim's evidence and the coverage frozen on the claim when it
+      was opened, not the policy's current coverage, which can change. Nothing leaks in from other
+      claims.
 - [ ] Each answer lists the evidence notes it used, so the supervisor can check.
 - [ ] If the evidence doesn't cover the question, it says so instead of making something up.
 - [ ] Unmigrated coverage shows as "not migrated", not `$0`.
@@ -32,5 +33,6 @@ Questions across many claims at once, ranking the queue, or any buttons that tak
 ## Pointers
 
 Build on `ModelGateway` and `EvidenceRetriever` in `app/modernization/` instead of working around
-them. Don't hook up the live model until T6 is done; the deterministic gateway is fine for demos
-until then.
+them. Don't hook up the live model until T6 is done, including its question about narratives; the
+deterministic gateway is fine for demos until then. Read coverage from the claim's
+`coverage_snapshot_json` through `coverage_view`.
