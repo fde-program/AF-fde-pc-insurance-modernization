@@ -99,7 +99,7 @@ them was paused. One (the denied water claim) also has a limit that never came o
 
 None of the five claims already in the desk has audit-log entries. The two old ones show only
 their opening and decision; the three open ones show only their opening, not how they reached
-their current status or who verified their notes. These records can't be changed, so anything
+their current status. Each note still names who verified it, but no history entry backs that up. These records can't be changed, so anything
 new has to handle them for good. Ticket T2 will count the full extent.
 
 ## Where AI would plug in
