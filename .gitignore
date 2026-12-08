@@ -7,15 +7,6 @@ __pycache__/
 *.pyc
 coverage.xml
 htmlcov/
-.archify/**/browser-check/
-.archify/**/review-*/
-.archify/**/candidate.before-*.json
-docs/visualizations/*.json
-.ua/intermediate/
-.ua/tmp/
-.local-tools/
-.impeccable/review/
-
 # Secrets and personal Claude Code files
 .env
 .env.*
