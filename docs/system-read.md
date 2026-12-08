@@ -5,9 +5,9 @@ _(seen)_ were also reproduced by running the desk.
 
 ## The short version
 
-- **Where it stands:** the copy of the desk we were handed runs on one machine with sample claims.
-  No real policyholder data or money goes through it, so none of the risks below is hurting
-  anyone today.
+- **Where it stands:** the copy of the desk we were handed runs on one machine with five sample
+  claims. No real policyholder data or money goes through it, so none of the risks below is
+  hurting anyone today.
 - **What's good:** the last contractor left a careful, well-tested system. The links to other
   systems (the partner intake feed, the Polaris policy feed, payment instructions) are the
   strongest part.
@@ -15,7 +15,8 @@ _(seen)_ were also reproduced by running the desk.
   lack of a real sign-in. Two more (approval limits and evidence sign-off) should be fixed before
   relying on it for real money.
 - **What happens next:** none of this blocks Friday's demo, which only reads. After Friday we'll
-  propose fixes for these five, with rough effort, for you to prioritise.
+  propose fixes for these five, plus the work hand-out gap, since that's the morning job you
+  described. Each comes with rough effort so you can prioritise.
 
 ## How a claim moves through the desk
 
@@ -32,7 +33,8 @@ _(seen)_ were also reproduced by running the desk.
    against the coverage copied onto the claim.
 7. **Payment instruction sent.** The approval and its payment instruction are saved together. A
    separate job sends the instruction to a local file standing in for payments; nothing is
-   actually paid yet. After a crash it may send an instruction twice, which payments must ignore.
+   actually paid yet. After a crash it may send the same instruction twice, so your payments
+   team needs to make sure a repeat isn't paid twice. We'll confirm that with them.
 
 The claim history and audit log record the opening, each status change, each evidence note and
 review, and the decision, but not the assignment or the sending of payment instructions.
@@ -45,20 +47,22 @@ review, and the decision, but not the assignment or the sending of payment instr
 | Polaris feed | Late, out-of-order or damaged files are refused whole. Bad rows are set aside. Reloading a file does nothing. |
 | Payment instructions | Saved with the approval. A crash mid-send is recovered by re-running the job. |
 | History | No screen edits evidence text or the audit log, and a decided claim's status and decision are fixed. (Start-up can still erase them; see below.) |
-| Older claims | Coverage from before the migration reads correctly. A limit that never came over shows as "Not migrated", never $0. |
+| Older claims | Coverage from before the migration reads correctly. A figure that never came over shows as "Not migrated", never $0. |
 
-All 41 automated tests pass.
+All 41 automated tests pass. They show the desk does what it was built to do; they don't cover
+the gaps listed below.
 
 ## Risks
 
 **Must fix before real claims go in**
 
 - **There's no real sign-in.** _(seen)_ Anyone can pick any role, including adjuster, and approve
-  payments, with no password. A crafted request can even pick the partner feed's system account.
-  The groundwork is there: the server checks every action against the chosen role. What's
+  payments, with no password. Someone who knows the system can even pretend to be the partner
+  feed. The groundwork is there: the desk checks every action against the chosen role. What's
   missing is proving who the person is.
-- **Built-in default passwords.** The passwords the desk uses to protect its forms and to recognise
-  the partner feed have fallback values written into the code.
+- **Built-in default passwords.** The desk uses passwords to protect its forms and to recognise
+  the partner feed. If none are set, it falls back to ones written in the code, which anyone with
+  a copy of the code can read.
 - **Start-up can wipe every record.** The desk reloads its sample data when it starts. If that
   sample data is ever updated, the reload erases every claim, note and audit entry.
 
@@ -100,28 +104,30 @@ All 41 automated tests pass.
 
 ## What the January migration left behind
 
-Two claims were decided before the migration. Both keep the old coverage format. Each has one
-evidence note without a fingerprint (checksum), the tamper check newer notes get, because the job
-adding fingerprints was paused. One of them, the denied water claim (250902), also has a dwelling
-limit that never came over and an "unknown" placeholder for its legacy case reference.
+Two of the sample claims were decided before the migration. Both keep the old coverage format.
+Each has one evidence note without a fingerprint (checksum), the tamper check newer notes get,
+because the job adding fingerprints was paused. One of them, the denied water claim (250902),
+also has a dwelling limit and a deductible that never came over, and an "unknown" placeholder
+for its legacy case reference.
 
-None of the five claims in the desk has audit-log entries, and their histories show only the
-opening (plus the decision, for the older two). Notes still name who added them and, if
+None of the five sample claims in our copy has audit-log entries, and their histories show only
+the opening (plus the decision, for the older two). Notes still name who added them and, if
 reviewed, who verified them, but no history backs that up. These gaps can't be filled in, so
-anything new has to handle them for good. Ticket T2 will count the full extent.
+anything new has to handle them for good. Ticket T2 looks at what this means for your real
+claims.
 
 ## Where AI would plug in
 
-The desk has placeholders ready: a stand-in "model" that just trims text, a keyword evidence
-search, a claim-relationship export, and descriptions of read-only tools. Nothing calls the
-model yet. A question-and-answer tool can sit there and only read.
+The last contractor left empty slots for AI: a fake model that just shortens text, a simple
+word-matching search, a data export for linking claims, and descriptions of tools that only
+read. Nothing uses the fake model yet. A question-and-answer tool can sit there and only read.
 
 It must not touch decisions, status changes, evidence reviews, payment instructions or either
 feed. It must never see policyholder names, addresses, contact details or old case references,
-and today's project rules also forbid sending claim descriptions (narratives) to a model. Whether
-evidence notes may go, with personal details removed, is the one question we need you to answer
-before Friday (ticket T6), since answering questions depends on them. The placeholders already
-hand out evidence text, and the relationship export lists policyholder names, so they need
+and the privacy rules we've set for this work also keep claim descriptions away from it. Whether
+evidence notes may go, with personal details removed, is the main question we need you to
+answer, by Wednesday 9 December (question 1 in the ticket README, and ticket T6). The existing
+slots already hand out evidence text, and the data export lists policyholder names, so they need
 filtering first.
 
 ## Questions from Dana
