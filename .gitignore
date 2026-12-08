@@ -15,3 +15,10 @@ docs/visualizations/*.json
 .ua/tmp/
 .local-tools/
 .impeccable/review/
+
+# Secrets and personal Claude Code files
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude/settings.local.json
