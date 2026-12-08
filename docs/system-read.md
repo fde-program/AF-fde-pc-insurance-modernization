@@ -5,9 +5,10 @@ _(seen)_ were also reproduced by running the desk.
 
 ## The short version
 
-- **Where it stands:** the copy of the desk we were handed runs on one machine with five sample
-  claims. No real policyholder data or money goes through it, so none of the risks below is
-  hurting anyone today.
+- **Where it stands:** we only examined a copy of the desk, on one machine with five sample
+  claims, so nothing we did touched real data or money. If your live desk runs the same code, the
+  first three risks below may apply to it today. Please tell us who runs the live desk so we can
+  confirm this week.
 - **What's good:** the last contractor left a careful, well-tested system. The links to other
   systems (the partner intake feed, the Polaris policy feed, payment instructions) are the
   strongest part.
@@ -60,9 +61,9 @@ the gaps listed below.
   payments, with no password. Someone who knows the system can even pretend to be the partner
   feed. The groundwork is there: the desk checks every action against the chosen role. What's
   missing is proving who the person is.
-- **Built-in default passwords.** The desk uses passwords to protect its forms and to recognise
-  the partner feed. If none are set, it falls back to ones written in the code, which anyone with
-  a copy of the code can read.
+- **Built-in default keys.** The desk uses secret keys to block forged form submissions and to
+  recognise the partner feed. If none are set, it falls back to ones written in the code, which
+  anyone with a copy of the code can read.
 - **Start-up can wipe every record.** The desk reloads its sample data when it starts. If that
   sample data is ever updated, the reload erases every claim, note and audit entry.
 
@@ -85,7 +86,7 @@ the gaps listed below.
 - **New claims get made-up legacy case references that repeat.** _(seen)_ After about 200 new
   claims, claim 260219 got the same reference as claim 260014, and two more clashes followed
   soon after. After about 1,000, every new claim repeats an earlier one. These references go out
-  on payment instructions, and downstream reconciliation relies on them.
+  on payment instructions, and the systems that match payments back to claims rely on them.
 - **Claims with no usable limit skip the limit check.** Today that's only one older, decided
   claim. But the Polaris feed accepts a policy with no limits listed, and any new claim on it
   could be approved for any amount; the audit log just notes it wasn't checked.
@@ -118,17 +119,18 @@ claims.
 
 ## Where AI would plug in
 
-The last contractor left empty slots for AI: a fake model that just shortens text, a simple
-word-matching search, a data export for linking claims, and descriptions of tools that only
-read. Nothing uses the fake model yet. A question-and-answer tool can sit there and only read.
+The last contractor left empty slots for AI: a placeholder that just shortens text, a simple
+word-matching search, a list showing which claims belong to which policyholders, and
+descriptions of tools that only read. Nothing uses the placeholder yet. A question-and-answer
+tool can sit there and only read.
 
 It must not touch decisions, status changes, evidence reviews, payment instructions or either
-feed. It must never see policyholder names, addresses, contact details or old case references,
-and the privacy rules we've set for this work also keep claim descriptions away from it. Whether
-evidence notes may go, with personal details removed, is the main question we need you to
-answer, by Wednesday 9 December (question 1 in the ticket README, and ticket T6). The existing
-slots already hand out evidence text, and the data export lists policyholder names, so they need
-filtering first.
+feed. To be safe, we started from a strict rule: no policyholder names, addresses, contact
+details, claim descriptions or old case references go to the AI. Evidence notes read like
+descriptions, so we need your decision on them: by Wednesday 9 December for the made-up demo
+claims, and later, perhaps with your compliance team, for real ones (questions 1 and 9 in the
+ticket README). The existing slots already hand out evidence text, and that list shows
+policyholder names, so they need filtering first.
 
 ## Questions from Dana
 
