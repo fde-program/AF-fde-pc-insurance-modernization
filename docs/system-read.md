@@ -66,8 +66,10 @@ There are 41 automated tests across these areas, and all of them pass.
   not a queue. This is the job your supervisors do every morning, and today it happens outside the
   desk.
 - **New claims get made-up legacy case references that repeat.** They're built from the last
-  three digits of the claim number, so claim 260017 and claim 261017 would get the same one. These
-  references go out on payment instructions, and downstream reconciliation still relies on them.
+  three digits of the claim number, and they can clash with the references existing claims
+  already have. In a test run the first repeat came after about 200 new claims: claim 260219 got
+  the same reference as claim 260014. After that, they repeat every 1,000 claims. These references
+  go out on payment instructions, and downstream reconciliation still relies on them.
 - **A claim that's ready for decision can't go back.** If the adjuster finds a gap at that point,
   the only options are approve or deny.
 - **Changed partner resends are logged, but nobody owns them.** When a partner resends a claim
@@ -93,7 +95,8 @@ There are 41 automated tests across these areas, and all of them pass.
 The two claims decided before the January migration still carry the old coverage format, an
 unmigrated limit, an "unknown" legacy reference, and evidence notes whose checksums were never
 filled in because the backfill job was paused. Decided claims and their history can't be
-changed, so these never go away, and anything new has to handle them. Ticket T2 counts exactly how much is affected.
+changed, so these never go away, and anything new has to handle them. Ticket T2 counts exactly
+how much is affected.
 
 ## Where AI would plug in
 
