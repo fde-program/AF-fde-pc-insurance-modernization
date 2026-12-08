@@ -24,8 +24,11 @@ Operational pressure scripts (documented in `docs/operations.md`): `scripts.pres
 ## Done means
 
 - All four checks pass: `ruff check`, `ruff format --check`, `pytest`, `scripts.check_docs`.
-- `check_docs` also fails when any non-generated file differs from the commit recorded in
-  `.ua/knowledge-graph.json`, so a code change may need the architecture artifacts regenerated.
+- `check_docs` checks that the required docs exist and that local links in `README.md` and
+  `docs/**/*.md` resolve.
+- `tests/test_handoff.py` pins SHA-256 hashes of the ADRs, `handoff/example-engineering-evidence.json`
+  and `tests/test_{modernization_baseline,security,fnol_v1,outbox}.py`. Editing any of them fails
+  the suite, so put new tests in new files.
 - Always work on a branch, never on `main`.
 
 ## Architecture
@@ -49,13 +52,14 @@ the CSP and security headers. Tests build a fresh app per test against a tempora
   rejected whole if stale or gapped, bad rows quarantined, re-import is a no-op) and the frozen
   2019 FNOL v1 wire contract (`X-Bridge-Key`, MMDDYYYY dates, `submissionId` dedupe, audited
   drift conflicts). Do not change the v1 wire format.
-- `app/modernization/`: deterministic stand-ins (summary gateway, keyword retriever, tool schemas,
-  workflow checkpoint) that learner work replaces. They are seams, not finished features.
+- `app/modernization/`: interfaces in `contracts.py` (model gateway, evidence retriever, workflow
+  checkpoint store) and deterministic stand-ins in `local_baseline.py` (summary gateway, keyword
+  retriever, tool specs) that learner work replaces. They are seams, not finished features.
 - Append-only history: evidence text and checksums are never edited; decided claims are
   immutable; the audit log is never rewritten. Legacy oddities (empty backfill checksums, gen-1
   snapshots) must be handled, not cleaned up.
 - ADRs live in `docs/adr/`; `docs/architecture.md` lists the inherited constraints in full.
-- `.ua/`, `.archify/`, `docs/visualizations/` and `docs/UA_ONBOARDING.md` are generated; do not
+- `docs/visualizations/` holds generated diagram snapshots with no generator in the repo; do not
   hand-edit them.
 
 ## Project rules
