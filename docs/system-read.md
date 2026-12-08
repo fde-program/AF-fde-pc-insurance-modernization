@@ -25,9 +25,8 @@ has no real sign-in, which is fine on a laptop but must be fixed before it runs 
 6. **Decided** by an adjuster only, with a written reason. An approval needs an amount, checked
    against the coverage copied onto the claim.
 7. **Payment instruction sent.** The approval and its payment instruction are saved together. A
-   separate job sends the instruction on. Nothing is actually paid yet: today the job writes to a
-   local file standing in for the payments system. After a crash it may send the same instruction
-   twice, which payments must ignore.
+   separate job sends the instruction to a local file standing in for payments; nothing is
+   actually paid yet. After a crash it may send an instruction twice, which payments must ignore.
 
 For claims opened while we use the desk, the claim history and a never-rewritten audit log record
 the opening, each status change, each evidence note and review, and the decision. They don't
@@ -51,8 +50,7 @@ All 41 automated tests pass.
 **Before the desk leaves a laptop (high anywhere else)**
 
 - **There's no real sign-in.** _(seen)_ Anyone can pick any role, including adjuster, and approve
-  payments. A crafted request can even pick the partner feed's system account. The role choice
-  isn't protected by any password or key.
+  payments, with no password. A crafted request can even pick the partner feed's system account.
 - **Built-in default passwords.** The passwords the desk uses to protect its forms and to recognise
   the partner feed have fallback values written into the code.
 
@@ -81,8 +79,7 @@ All 41 automated tests pass.
   are approve or deny.
 - **Changed partner resends are thrown away.** If a partner resends a claim with different
   details (say, worse damage), the original stands and the partner gets a conflict reply. The
-  desk keeps only a counter and an audit entry, not the new details, so nobody can see what
-  changed. Who should follow these up is still undecided.
+  desk keeps a counter and an audit entry but not the new details. Nobody owns following these up.
 
 **Low**
 
