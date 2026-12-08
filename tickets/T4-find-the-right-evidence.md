@@ -18,6 +18,21 @@ the notes are written, so plain keyword matching isn't going to cut it.
 - [ ] Notes without a checksum still turn up in results, flagged as "no checksum". (Don't call them
       "unverified"; in the desk, verified means a reviewer has checked the evidence.)
 
+## How Dana judges Friday
+
+Friday is a live demo. Dana ticks these off herself:
+
+- [ ] She picks a claim and asks her own questions, not ones we prepared.
+- [ ] Every answer shows evidence links, and when she opens one, the note says what the answer
+      says.
+- [ ] On claim 250902, asking about the dwelling limit gets "Dwelling limit not found", not a
+      number.
+- [ ] No answer sounds like a decision (approve, deny, pay).
+- [ ] With the model switched off, she sees the evidence notes and an "AI summary unavailable"
+      message, and the desk keeps working.
+- [ ] We show the reading-time check from T3: times with and without the summary, and any misses.
+- [ ] We show the three evaluation cases passing on screen.
+
 ## Not in this ticket
 
 Searching across all claims or the policy documents library.
