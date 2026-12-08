@@ -6,10 +6,13 @@ without a code walkthrough.
 
 ## Done when
 
-- [ ] There's a write-up of two pages or less that Dana can read on her own.
-- [ ] It walks through a claim's life: opened, evidence added, reviewed, decided, paid.
+- [ ] There's a write-up Dana can read in about ten minutes, with a short version up front that
+      says where the desk stands, the top risks and what happens next.
+- [ ] It walks through a claim's life: opened, evidence added, reviewed, decided, payment
+      instruction sent.
 - [ ] It says what's in good shape, and how we know (usually a test that covers it).
-- [ ] It lists the risks, each marked high, medium or low with a one-line reason.
+- [ ] It lists the risks, each with a severity and a one-line reason, and checks them by running
+      the desk where possible.
 - [ ] It calls out what we can't break: the 2019 partner intake format, the Polaris policy feed,
       payment instructions that can arrive more than once, and history that's never rewritten.
 - [ ] It shows where an AI feature would plug in and what it shouldn't touch.
@@ -17,9 +20,10 @@ without a code walkthrough.
 
 ## Not in this ticket
 
-Fixing what we find. Anything worth fixing gets its own ticket.
+Fixing what we find. After Friday we'll propose fixes for the serious risks, with rough effort,
+for Dana to prioritise.
 
 ## Pointers
 
-`docs/architecture.md`, `docs/adr/` and `docs/visualizations/` are a good start, but check what
-they say against the code and tests. Don't just repeat the docs back.
+The write-up is `docs/system-read.md`. `docs/architecture.md`, `docs/adr/` and
+`docs/visualizations/` are a good start, but check what they say against the code and tests.
