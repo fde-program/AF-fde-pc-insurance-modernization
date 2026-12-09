@@ -34,9 +34,9 @@ week. Anything beyond the demo waits until you've seen it.
 1. **By 5 pm Wednesday 9 December:** for Friday only, may we send the made-up claims' evidence notes
    to the AI service, with names, addresses and contact details removed? Nothing real is
    involved.
-2. **By 5 pm Wednesday 9 December:** the AI service costs money. We'll send you the expected cost of
-   the demo and a suggested daily spending cap by 10 am that day. Nothing is spent until you
-   agree.
+2. **By 5 pm Wednesday 9 December:** the AI service costs money. The expected cost of the demo and a
+   suggested daily spending cap are in the [cost estimate](../docs/cost-estimate.md): about $20 in
+   total, a $20 daily cap and a hard stop at $50. Nothing is spent until you agree.
 3. **By 5 pm Wednesday 9 December:** are these the right targets? A supervisor decides what each
    claim needs next and how urgent it is, once from the summary and once from reading every note.
    We'd call it a success if both agree on at least four of five claims and the summary route takes
