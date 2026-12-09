@@ -43,8 +43,8 @@ week. Anything beyond the demo waits until you've seen it.
    no more than half the time.
 4. **One supervisor for one hour on Thursday 10 December**, for that check. We suggest 2 to 3 pm,
    after the morning hand-out; any time works.
-5. **Today, Tuesday 8 December, if you can:** who runs your live desk, and who in your payments
-   team we should talk to. The three most urgent risks in the honest read (T1) may apply to the
+5. **As soon as you can:** who runs your live desk, and who in your payments team we should talk
+   to. The three most urgent risks in the honest read (T1) may apply to the
    live desk right now, so we want to check before Friday.
 6. **By Thursday 10 December:** 30 minutes with you to go through the honest read. We suggest
    Wednesday afternoon.
