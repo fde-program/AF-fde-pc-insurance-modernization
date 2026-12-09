@@ -33,22 +33,25 @@ Friday is a live demo. You tick these off yourself:
 - [ ] Every summary and answer shows links, and when you open one, it says what the answer says.
 - [ ] On claim 250902, asking about the dwelling limit gets "Dwelling limit not found", not a
       number.
-- [ ] Nothing sounds like a decision (approve, deny, pay).
+- [ ] Nothing the summaries or answers say sounds like a decision (approve, deny, pay).
 - [ ] With the AI switched off, you see the full evidence notes and an "AI summary unavailable"
       message, and the desk keeps working.
 - [ ] We show the reading-time check from T3: times with and without the summary, and any misses.
 - [ ] We show how often the new search finds the right note on our prepared test questions,
       compared with today's search, including any it misses.
 
-If the answer to question 1 was no, the summary, decision-wording and reading-time boxes don't
-apply; tick the rest.
+If the answer to question 1 or 2 was no, skip "Nothing the summaries or answers say sounds like
+a decision", and judge the reading-time box against the replacement check we agreed with you. If
+the reading-time check or the new search wasn't ready, mark that box "next week".
 
-Also available if you'd like to see them: proof that the AI service key can't be saved into the
-code (T7), and our tests passing with no internet connection (T8).
+Also available if you'd like to see them: a demonstration that a save containing a test key is
+blocked, and that the code history has been scanned and is clean (T7); and our tests passing with
+no internet connection (T8).
 
-**What Friday depends on:** yes to questions 1 and 2 by Wednesday, your OK on the targets
-(question 3), a supervisor for an hour on Thursday (question 4), and T5 to T8 being done. If the
-answer to question 1 is no, Friday shows the evidence search with its links, the answer
+**What Friday depends on:** the AI parts need yes to questions 1 and 2 by Wednesday and T5 to T8
+being done. The reading-time result needs your OK on the targets (question 3) and a supervisor
+for an hour on Thursday (question 4); without them it follows the next week. If the answer to
+question 1 or 2 is no, Friday shows the evidence search with its links, the answer
 "Dwelling limit not found: it was not migrated from the old system." when you ask about claim
 250902's dwelling limit, and the "AI summary unavailable" message. There are no AI-written
 summaries or answers, and we'll agree with you what the reading-time check should test instead.

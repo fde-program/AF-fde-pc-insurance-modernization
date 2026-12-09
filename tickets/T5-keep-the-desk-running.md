@@ -34,4 +34,5 @@ it were a summary; it only trims text. Show the message and the original notes i
 switched-off, timeout and service-down paths, not just the happy path (T8 covers faking those
 without a network). "Existing tests pass without changes" is literal: `tests/test_handoff.py`
 checks fixed hashes of `test_modernization_baseline.py`, `test_security.py`, `test_fnol_v1.py`,
-`test_outbox.py` and the ADRs, so new tests go in new files.
+`test_outbox.py`, the ADRs and `handoff/example-engineering-evidence.json`, so new tests go in
+new files.

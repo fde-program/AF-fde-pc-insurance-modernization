@@ -20,8 +20,8 @@ checks on the live system after Friday (question 10 in the README). We'll hand o
       what they should see instead.
 - [ ] The report says which of these sit on decided claims. Those records can't be changed, so we
       work around them for good rather than wait for a fix.
-- [ ] Anything new we add (this report, T3's summaries and answers) shows a missing figure as
-      "not found" or "not migrated", never as $0, and has its own test.
+- [ ] T3's summaries and answers show a missing figure as "not found" or "not migrated", never
+      as $0, and have their own test. This report uses the same wording.
 - [ ] The "unknown" placeholder is never matched up as if it were a real reference, and there's a
       test for that.
 - [ ] Old records keep their original values. We flag problems; we don't quietly change them.

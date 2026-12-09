@@ -13,7 +13,9 @@ T5 to T8 are the safety work that has to be in place before the demo uses a real
 is small. T1, the honest read of the system, is written and waiting to go through with you. T2
 runs alongside. If time runs short, T2's report comes the week after; the safety work in T5 to
 T8 doesn't slip. If the reading-time check can't run on Thursday, Friday shows everything else
-and the timing follows the next week. Anything beyond the demo waits until you've seen it.
+and the timing follows the next week. If the new evidence search isn't ready, Friday uses
+today's word-matching search and we show you where it misses; the new search follows the next
+week. Anything beyond the demo waits until you've seen it.
 
 - [T1](T1-system-read.md): Honest read of the system
 - [T2](T2-data-reality-check.md): How complete is the migrated data?
@@ -32,8 +34,9 @@ and the timing follows the next week. Anything beyond the demo waits until you'v
 1. **By Wednesday 9 December:** for Friday only, may we send the made-up claims' evidence notes
    to the AI service, with names, addresses and contact details removed? Nothing real is
    involved.
-2. **By Wednesday 9 December:** the AI service costs money. Tomorrow we'll send you the expected
-   cost of the demo and a daily spending cap. Nothing is spent until you agree.
+2. **By Wednesday 9 December:** the AI service costs money. We'll send you the expected cost of
+   the demo and a suggested daily spending cap by 10 am that day. Nothing is spent until you
+   agree.
 3. **By Wednesday 9 December:** are these the right targets? A supervisor decides what each claim
    needs next and how urgent it is, once from the summary and once from reading every note. We'd
    call it a success if both agree on at least four of five claims and the summary route takes
@@ -56,7 +59,7 @@ and the timing follows the next week. Anything beyond the demo waits until you'v
 10. After Friday: someone with read-only access to your live desk, for a few hours, to run the
     migration checks from T2. We'll hand over the steps.
 
-**If the answer to question 1 is no**, Friday shows the evidence search with its links, the
+**If the answer to question 1 or 2 is no**, Friday shows the evidence search with its links, the
 answer "Dwelling limit not found: it was not migrated from the old system." when you ask about
 claim 250902's dwelling limit, and the "AI summary unavailable" message. There are no
 AI-written summaries or answers, and we'll agree with you what the reading-time check should

@@ -13,6 +13,9 @@ details private and stays in its lane.
 - [ ] Claim descriptions and old case references never go to the model or into a log.
 - [ ] Evidence notes go to the model only if Dana has said yes (question 1 for the made-up demo
       claims, question 9 for real claims), and only with personal details removed.
+- [ ] If Dana says yes to question 1 or 9, the privacy rule in our project instructions
+      (`CLAUDE.md`) is updated first to record the exception: which claims, and that personal
+      details are removed.
 - [ ] Logs record what happened (claim number, model, cost, how long it took) and nothing about
       the policyholder. There's a test that checks this.
 - [ ] Summaries and answers with decision wording (approve, deny, pay, settle and so on) get
@@ -37,7 +40,7 @@ descriptions too ("the vehicle was stationary at the sign..."). So we need two d
 - **Question 9, no deadline before Friday:** should the same apply to real evidence notes? This
   may need your compliance team. Nothing real is sent until you say yes.
 
-If the answer to question 1 is no, Friday shows the evidence search with its links, the answer
+If the answer to question 1 or 2 is no, Friday shows the evidence search with its links, the answer
 "Dwelling limit not found: it was not migrated from the old system." when you ask about claim
 250902's dwelling limit, and the "AI summary unavailable" message. There are no AI-written
 summaries or answers, and we'll agree with you what the reading-time check should test instead.
