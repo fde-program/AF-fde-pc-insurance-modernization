@@ -28,7 +28,8 @@ to end.
 - [ ] It doesn't summarise or explain the claim's status or decision. Asked about them, it says
       "Decisions are recorded on the claim page by the adjuster." Nothing it writes says approve,
       deny, pay or anything that sounds like a decision.
-- [ ] Each AI-written summary and answer shows which AI model wrote it and roughly what it cost.
+- [ ] Every summary and answer says whether the AI wrote it, so a supervisor can always tell
+      when it didn't. AI-written ones also show which AI model wrote it and roughly what it cost.
 - [ ] Using it never changes the claim, its evidence or its status.
 - [ ] **Reading-time check.** We write five made-up open storm claims, each with eight to twelve
       evidence notes. For each claim, a supervisor first decides what the claim needs next and how
