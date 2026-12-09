@@ -186,3 +186,44 @@ def test_pre_send_check_passes_seeded_claims_and_blocks_leaks(repos):
     claim = repos.get_claim("JVM-CL-260014")
     leaky = {"messages": [{"content": f"holder is {claim['holder_name']}"}]}
     assert privacy_problems(leaky, claim)
+
+
+def _fact_answer(text, number="JVM-EV-990010"):
+    return {
+        "claim_number": "JVM-CL-990002",
+        "evidence_count": 1,
+        "verified_count": 0,
+        "facts": [{"text": text, "evidence_number": number}],
+        "open_items": [],
+        "coverage_note": None,
+        "not_found": [],
+    }
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Contractor was paid a deposit.",
+        "The roof is not covered by a tarp.",
+        "Estimate excludes gutters.",
+    ],
+)
+def test_facts_quoting_the_note_are_not_decision_wording(sentence):
+    claim = _inline(f"Statement: {sentence}")
+    assert check_output(_fact_answer(sentence), claim) == []
+
+
+@pytest.mark.parametrize(
+    "fact",
+    ["The roof damage is not covered.", "Contractor was paid in full.", "Claim approved."],
+)
+def test_decision_wording_the_model_adds_is_still_caught(fact):
+    claim = _inline("Statement: contractor was paid a deposit; roof is not covered by a tarp.")
+    assert "rule: decision wording in summary" in check_output(_fact_answer(fact), claim)
+
+
+def test_name_scrub_keeps_ordinary_words():
+    claim = _inline("Statement: Hill called; water ran down the hill.", holder_name="Ada Hill")
+    block = claim_data_block(claim)
+    assert "Hill called" not in block
+    assert "down the hill" in block

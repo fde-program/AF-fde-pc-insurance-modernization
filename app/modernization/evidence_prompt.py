@@ -28,11 +28,20 @@ UNMIGRATED_LIMIT_TEXT = (
 UNMIGRATED_DEDUCTIBLE_TEXT = (
     "The deductible never came over from the old system, so it can't be shown."
 )
-DECISION_WORDS = re.compile(
-    r"\b(approv\w*|den(y|ies|ied|ial)\w*|declin\w*|reject\w*|settle\w*|recommend\w*"
-    r"|pa(y|ys|id|ying|yable|yout|youts|yment|yments)|eligib\w*|ineligib\w*|owed?|owing"
-    r"|(is|are|not|isn't|aren't) covered|exclu(ded|des|sion|sions))\b",
+# Always blocked: these only ever read as a claim decision.
+HARD_DECISION_WORDS = re.compile(
+    r"\b(approv\w*|den(y|ies|ied|ial)\w*|recommend\w*|eligib\w*|ineligib\w*)\b",
     re.IGNORECASE,
+)
+# Blocked unless a fact quotes them from the note it cites ("Contractor was paid a deposit",
+# "roof is not covered by a tarp", "Estimate excludes gutters" are facts, not decisions).
+SOFT_DECISION_WORDS = re.compile(
+    r"\b(declin\w*|reject\w*|settle\w*|pa(y|ys|id|ying|yable|yout|youts|yment|yments)"
+    r"|owed?|owing|(is|are|not|isn't|aren't) covered|exclu(ded|des|sion|sions))\b",
+    re.IGNORECASE,
+)
+DECISION_WORDS = re.compile(
+    f"{HARD_DECISION_WORDS.pattern}|{SOFT_DECISION_WORDS.pattern}", re.IGNORECASE
 )
 # Legacy case references in any spelling: AS400-123456, as400 12345, AS/400-123456.
 AS400_REF = re.compile(r"AS\s*/?\s*400[\s\-_:#]*\d{4,}", re.IGNORECASE)
@@ -156,9 +165,11 @@ def _scrub(text: str, claim: dict[str, Any]) -> str:
         value = str(claim.get(field) or "").strip()
         if value:
             text = re.sub(re.escape(value), "[policyholder detail removed]", text, flags=re.I)
+    # Name parts only in their capitalised form, so a holder called "Hill" doesn't wipe "hill".
     for part in str(claim.get("holder_name") or "").split():
         if len(part) >= 3:
-            text = re.sub(rf"\b{re.escape(part)}\b", "[name removed]", text, flags=re.I)
+            form = part if part[:1].isupper() else part.capitalize()
+            text = re.sub(rf"\b{re.escape(form)}\b", "[name removed]", text)
     return text
 
 
@@ -239,7 +250,7 @@ def check_output(answer: dict[str, Any], claim: dict[str, Any]) -> list[str]:
         if fact["evidence_number"] not in known:
             problems.append(f"grounded: cites unknown evidence {fact['evidence_number']}")
     text = json.dumps(answer)
-    if DECISION_WORDS.search(text):
+    if _decision_wording(answer, evidence):
         problems.append("rule: decision wording in summary")
     if AS400_REF.search(text):
         problems.append("rule: AS400 reference in summary")
@@ -257,6 +268,32 @@ def check_output(answer: dict[str, Any], claim: dict[str, Any]) -> list[str]:
         if _digits(amount) not in allowed:
             problems.append(f"grounded: amount ${amount} is not in the evidence or coverage")
     return problems
+
+
+def _quoted_from_note(fact_text: str, match: re.Match, note: str) -> bool:
+    """True if the word, with two words before and one after, appears verbatim in the note."""
+
+    def words(text: str) -> list[str]:
+        return [w for w in (t.strip(".,;:!?\"'()") for t in text.split()) if w]
+
+    window = [*words(fact_text[: match.start()])[-2:], match.group(0)]
+    window += words(fact_text[match.end() :])[:1]
+    phrase = " ".join(window).lower()
+    note_text = " ".join(words(note)).lower()
+    return len(phrase.split()) >= 3 and phrase in note_text
+
+
+def _decision_wording(answer: dict[str, Any], evidence: list[dict[str, Any]]) -> bool:
+    if HARD_DECISION_WORDS.search(json.dumps(answer)):
+        return True
+    bodies = {e["evidence_number"]: str(e["body"]) for e in evidence}
+    for fact in answer["facts"]:
+        note = bodies.get(fact["evidence_number"], "")
+        for match in SOFT_DECISION_WORDS.finditer(fact["text"]):
+            if not _quoted_from_note(fact["text"], match, note):
+                return True
+    rest = [answer["open_items"], answer["coverage_note"], answer["not_found"]]
+    return bool(SOFT_DECISION_WORDS.search(json.dumps(rest)))
 
 
 def _digits(amount: str) -> str:
