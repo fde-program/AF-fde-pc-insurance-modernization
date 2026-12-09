@@ -114,7 +114,7 @@ more than once, which payments must handle; and history that's never rewritten.
 
 Two of the sample claims were decided before the migration. Both keep the old coverage format.
 Each has one evidence note without a fingerprint (checksum), the tamper check newer notes get,
-because the job adding fingerprints was paused. One of them, the denied water claim (250902),
+because the job adding fingerprints was paused. One of them, the water claim (250902),
 also has a dwelling limit and a deductible that never came over, and an "unknown" placeholder
 for its legacy case reference.
 
