@@ -18,10 +18,13 @@ to end.
   - [ ] a link to the claim's coverage section when the answer is about coverage
   - [ ] a list of the notes it searched when it found nothing
 - [ ] If the evidence doesn't cover the question, it says so instead of making something up.
-- [ ] If a limit or deductible is missing, the answer says so plainly and never guesses. For
-      claim 250902 it says "Dwelling limit not found: it was not migrated from the old system."
-      and the same for the deductible. These answers come straight from the claim's coverage, so
-      they work even when the AI is unavailable. It never shows $0 or a made-up figure.
+- [ ] If a limit or deductible is missing, the summary and any answer about it say so plainly and
+      never guess. For claim 250902 they say "The dwelling limit never came over from the old
+      system, so it can't be shown." and "The deductible never came over from the old system, so it
+      can't be shown." No amount appears: not $0, not a figure from another coverage line or the
+      policy, and not an estimate. The wording never suggests whether the loss is or isn't covered.
+      These lines come straight from the claim's coverage, so they work even when the AI is
+      unavailable.
 - [ ] It doesn't summarise or explain the claim's status or decision. Asked about them, it says
       "Decisions are recorded on the claim page by the adjuster." Nothing it writes says approve,
       deny, pay or anything that sounds like a decision.
@@ -43,7 +46,7 @@ to end.
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
 
 If the answer to question 1 or 2 is no, there are no AI-written summaries or answers, and the
-boxes above apply to what's left: the evidence search with its links, the missing-limit answers
+boxes above apply to what's left: the evidence search with its links, the missing-limit lines
 and the fixed reply about decisions. The reading-time check then times a supervisor using the
 search and its links against reading every note, with the same targets.
 
@@ -58,5 +61,5 @@ Build on `ModelGateway` and `EvidenceRetriever` in `app/modernization/` instead 
 them. Don't connect the live model until T5 to T8 are done and Dana has said yes to questions 1
 and 2; real claims also need a yes to question 9.
 Read coverage from the claim's `coverage_snapshot_json` through `coverage_view`; a line with
-`amount_usd is None` is the "not found" case. The storm claims go in a new fixture file, are
+`amount_usd is None` is the missing-figure case. The storm claims go in a new fixture file, are
 fictional, and don't change the existing seed. If no role is chosen, gate on the adjuster role.

@@ -61,12 +61,12 @@ week. Anything beyond the demo waits until you've seen it.
 10. After Friday: someone with read-only access to your live desk, for a few hours, to run the
     migration checks from T2. We'll hand over the steps.
 
-**If the answer to question 1 or 2 is no**, Friday shows the evidence search with its links, the
-answer "Dwelling limit not found: it was not migrated from the old system." when you ask about
-claim 250902's dwelling limit, and the "AI summary unavailable" message. There are no
-AI-written summaries or answers. You can still ask your own questions: you get links to the
-notes that match, not a written answer. The reading-time check then times a supervisor using the
-search and its links against reading every note, with the same targets.
+**If the answer to question 1 or 2 is no**, Friday shows the evidence search with its links, claim
+250902 showing "The dwelling limit never came over from the old system, so it can't be shown." with
+no amount, and the "AI summary unavailable" message. There are no AI-written summaries or answers.
+You can still ask your own questions: you get links to the notes that match, not a written answer.
+The reading-time check then times a supervisor using the search and its links against reading every
+note, with the same targets.
 
 ## Your feedback on the first draft
 

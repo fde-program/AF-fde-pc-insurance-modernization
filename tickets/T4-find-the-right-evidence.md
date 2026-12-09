@@ -31,8 +31,9 @@ Friday is a live demo. You tick these off yourself:
 
 - [ ] You pick a claim and ask your own questions, not ones we prepared.
 - [ ] Every summary and answer shows links, and when you open one, it says what the answer says.
-- [ ] On claim 250902, asking about the dwelling limit gets "Dwelling limit not found", not a
-      number.
+- [ ] On claim 250902, the summary and any answer about the dwelling limit say "The dwelling limit
+      never came over from the old system, so it can't be shown." They show no amount, and nothing
+      suggests whether the loss is or isn't covered.
 - [ ] Nothing the summaries or answers say sounds like a decision (approve, deny, pay).
 - [ ] With the AI switched off, you see the full evidence notes and an "AI summary unavailable"
       message, and the desk keeps working.
@@ -49,14 +50,14 @@ blocked, and that the code history has been scanned and is clean (T7); and our t
 no internet connection (T8).
 
 **What Friday depends on:** the AI parts need yes to questions 1 and 2 by Wednesday and T5 to T8
-being done. The reading-time result needs your OK on the targets (question 3) and a supervisor
-for an hour on Thursday (question 4); without them it follows the next week. If the answer to
-question 1 or 2 is no, Friday shows the evidence search with its links, the answer
-"Dwelling limit not found: it was not migrated from the old system." when you ask about claim
-250902's dwelling limit, and the "AI summary unavailable" message. There are no
-AI-written summaries or answers. You can still ask your own questions: you get links to the
-notes that match, not a written answer. The reading-time check then times a supervisor using the
-search and its links against reading every note, with the same targets.
+being done. The reading-time result needs your OK on the targets (question 3) and a supervisor for
+an hour on Thursday (question 4); without them it follows the next week. If the answer to question 1
+or 2 is no, Friday shows the evidence search with its links, claim 250902 showing "The dwelling
+limit never came over from the old system, so it can't be shown." with no amount, and the "AI
+summary unavailable" message. There are no AI-written summaries or answers. You can still ask your
+own questions: you get links to the notes that match, not a written answer. The reading-time check
+then times a supervisor using the search and its links against reading every note, with the same
+targets.
 
 ## Not in this ticket
 
