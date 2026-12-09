@@ -33,7 +33,7 @@ checklist is ticked and all automated checks pass.
    to the AI service, with names, addresses and contact details removed? Nothing real is
    involved.
 2. **By 5 pm Wednesday 9 December:** the AI service costs money. The expected cost of the demo and a
-   suggested daily spending cap are in the [cost estimate](https://github.com/fde-program/AF-fde-pc-insurance-modernization/blob/tickets/week1-dana/docs/cost-estimate.md): about $20 in
+   suggested daily spending cap are in the [cost estimate](../cost-estimate.md): about $20 in
    total, a $20 daily cap and a hard stop at $50. Nothing is spent until you agree.
 3. **By 5 pm Wednesday 9 December:** are these the right targets? A supervisor decides what each
    claim needs next and how urgent it is, once from the summary and once from reading every note.
