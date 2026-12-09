@@ -12,13 +12,13 @@ _(seen)_ were also reproduced by running the desk.
   systems (the partner intake feed, the Polaris policy feed, payment instructions) are the
   strongest part.
 - **What needs fixing:** three things are most urgent, starting with the lack of a real sign-in.
-  If your live desk runs this code, they apply today. Two more (approval limits and evidence
-  sign-off) come next.
-- **What happens next:** please tell us today who runs the live desk. We'll check before Friday
-  and, if the urgent three apply, raise them with whoever runs it straight away. None of this
-  blocks Friday's demo, which only reads. After Friday we'll propose fixes for all five, plus the
-  work hand-out gap, since that's the morning job you described, each with rough effort so you
-  can prioritise.
+  If your live desk runs this code, they may apply today; two of them depend on how it was set
+  up. Two more (approval limits and evidence sign-off) come next.
+- **What happens next:** please tell us today, if you can, who runs the live desk. We'll check
+  before Friday and, if the urgent three apply, raise them with whoever runs it straight away.
+  None of this blocks Friday's demo, which only reads. After Friday we'll propose fixes for all
+  five, plus the work hand-out gap, since that's the morning job you described, each with rough
+  effort so you can prioritise.
 
 ## How a claim moves through the desk
 
@@ -36,7 +36,8 @@ _(seen)_ were also reproduced by running the desk.
 7. **Payment instruction sent.** The approval and its payment instruction are saved together. A
    separate job sends the instruction to a local file standing in for payments; nothing is
    actually paid yet. After a crash it may send the same instruction twice, so your payments
-   team needs to make sure a repeat isn't paid twice. We'll confirm that with them.
+   team needs to make sure a repeat isn't paid twice. We'd like to confirm that with them: who
+   should we talk to?
 
 The claim history and audit log record the opening, each status change, each evidence note and
 review, and the decision, but not the assignment or the sending of payment instructions.
@@ -51,12 +52,17 @@ review, and the decision, but not the assignment or the sending of payment instr
 | History | No screen edits evidence text or the audit log, and a decided claim's status and decision are fixed. (Start-up can still erase them; see below.) |
 | Older claims | Coverage from before the migration reads correctly. A figure that never came over shows as "Not migrated", never $0. |
 
-All 41 automated tests pass. They show the desk does what it was built to do; they don't cover
-the gaps listed below.
+All 41 automated tests pass. They show the desk does what it was built to do. They don't flag
+the gaps below, and a few even lock in today's behaviour (the largest-limit check, skipping
+claims with no limit, the built-in partner key), so fixing those means changing tests too.
+
+**What we can't break.** Whatever we build keeps these as they are: the 2019 partner format,
+exactly as partners send it; the Polaris feed's file rules; payment instructions that can be sent
+more than once, which payments must handle; and history that's never rewritten.
 
 ## Risks
 
-**Most urgent (if your live desk runs this code, these apply today)**
+**Most urgent (these may apply to your live desk today)**
 
 - **There's no real sign-in.** _(seen)_ Anyone can pick any role, including adjuster, and approve
   payments, with no password. Someone who knows the system can even pretend to be the partner
@@ -120,19 +126,20 @@ claims.
 
 ## Where AI would plug in
 
-The last contractor left empty slots for AI: a placeholder that just shortens text, a simple
-word-matching search, a list showing which claims belong to which policyholders, and
-descriptions of tools that only read. Nothing uses the placeholder yet. A question-and-answer
-tool can sit there and only read.
+The last contractor left four starting points for AI: a placeholder where a summary would go
+(it only shortens text, and nothing uses it yet), a simple word search of a claim's evidence
+notes, a list of which claims belong to which policyholder, and a written list of read-only
+actions an AI could be allowed to take. No AI is connected to any of them. A question-and-answer
+tool can be built on these and would only read claims, never change them.
 
 It must not touch decisions, status changes, evidence reviews, payment instructions or either
 feed. To be safe, we started from a strict rule: no policyholder names, addresses, contact
 details, claim descriptions or old case references go to the AI. Evidence notes read like
 descriptions, so we need your decision on them: by Wednesday 9 December for the made-up demo
 claims, and later, perhaps with your compliance team, for real ones (questions 1 and 9 under
-"What we need from you" in our plan for Friday's demo). Two of these slots would pass full
-evidence notes and policyholder names to an AI if anyone connected one. Nothing is connected
-today, and we'll filter them before anything is.
+"What we need from you" in our plan for Friday's demo). If an AI were connected as things
+stand, the search would pass it the first 180 characters of each matching note, and the list
+would pass policyholder names, so we'll filter both first.
 
 ## Questions from Dana
 
