@@ -23,7 +23,8 @@ Operational pressure scripts (documented in `docs/operations.md`): `scripts.pres
 
 ## Done means
 
-- All four checks pass: `ruff check`, `ruff format --check`, `pytest`, `scripts.check_docs`.
+- All five checks pass: `ruff check`, `ruff format --check`, `pytest`, `scripts.check_docs` and
+  gitleaks (pre-commit hook, or run it by hand where the hook isn't installed).
 - `check_docs` checks that the required docs exist and that local links in `README.md` and
   `docs/**/*.md` resolve.
 - `tests/test_handoff.py` pins SHA-256 hashes of the ADRs, `handoff/example-engineering-evidence.json`
@@ -69,6 +70,8 @@ the CSP and security headers. Tests build a fresh app per test against a tempora
   - Generation 1 (`schemaVersion: 1`) stores integer **cents**; generation 2 stores dollars.
   - A gen-1 limit of `0` means "not migrated" (`amount_usd is None`). Never display it as `$0`
     or use it as a limit; show it as not migrated.
+  - Claim 250902: summaries say exactly "The dwelling limit never came over from the old system,
+    so it can't be shown." No amount, no guess (the client's wording; same for its deductible).
 - `AS400-000000` as a legacy case reference means "unknown, pre-migration". It is not a real
   reference and must not be matched or reconciled as one.
 - Never send policyholder details (names, addresses, contact info, claim narratives) or AS400 case
