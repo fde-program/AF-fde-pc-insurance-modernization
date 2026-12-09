@@ -43,6 +43,7 @@ def call_bedrock(built: dict) -> str:
     if not token:
         raise SystemExit("AWS_BEARER_TOKEN_BEDROCK is not set (put it in .env).")
     model = os.environ.get("BEDROCK_MODEL_ID") or DEFAULT_MODEL
+    print(f"model: {model}", file=sys.stderr)
     body = {
         "system": [{"text": built["system"]}],
         "messages": [

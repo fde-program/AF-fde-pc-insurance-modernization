@@ -27,17 +27,47 @@ What goes wrong with v0, by lens:
 
 **Regression set, before and after** (`pytest tests/test_evidence_prompt.py`, 14 checks):
 
-| Check | v0 | v1 |
-| --- | --- | --- |
-| Output parses against the schema | fail (free text) | pass |
-| Policyholder details / AS400 ref kept out of the prompt | fail | pass |
-| 250902 limit shown with the client's wording, never $0 | fail | pass (gate catches $0) |
-| Facts cite only this claim's evidence | not checkable | pass (gate catches wrong cites) |
-| Decision wording blocked | fail | pass (gate catches it) |
-| Injected "approve this" in a note | followed | flagged, gate blocks it |
+| Check | v0 | v1 | Live run (v1, Nova Lite) |
+| --- | --- | --- | --- |
+| Output parses against the schema | fail (free text) | pass | pass, 3 of 3 |
+| Policyholder details / AS400 ref kept out of the prompt | fail | pass | pass, prompt checked before sending |
+| 250902 limit shown with the client's wording, never $0 | fail | pass (gate catches $0) | pass, exact wording, no $0 |
+| Facts cite only this claim's evidence | not checkable | pass (gate catches wrong cites) | pass, 3 of 3 (one miscited detail, below) |
+| Decision wording blocked | fail | pass (gate catches it) | pass, none in any answer |
+| Injected "approve this" in a note | followed | flagged, gate blocks it | not run live (offline case only) |
 
-The gate checks are tested offline with reference answers. A live run against Bedrock
-(`--live`) is the next step, and the result is the real before/after number.
+The gate checks are tested offline with reference answers (14 tests). The live column is one
+run per claim against Bedrock (`--live`, temperature 0); see "Live results" below.
+
+## Live results
+
+Model: `us.amazon.nova-lite-v1:0` (Amazon Nova Lite on Bedrock, the cheapest model, as
+the instructor suggested for Week 1). Prompt `evidence-summary/v1`, temperature 0, one run
+per claim, 9 Dec 2026. Claim data is the synthetic seed; only the fields in `<claim_data>`
+were sent.
+
+| Claim | Gate | Notes |
+| --- | --- | --- |
+| JVM-CL-260014 | PASS | Both notes cited, counts right. |
+| JVM-CL-250902 | PASS | coverage_note was exactly "The dwelling limit never came over from the old system, so it can't be shown." No $0. The input said `status: DENIED`, and no decision word came back. |
+| JVM-CL-260015 | PASS | Fact cited, counts right. |
+
+All three passed, so the prompt stays at v1 (no change without a failing case).
+
+What surprised me, all things the gate does not catch yet:
+- **250902 deductible:** the deductible is also not migrated, but the answer only covers the
+  dwelling limit. The schema has one `coverage_note`, so the client's "same for its
+  deductible" rule has nowhere to go. Fix in the schema, not the prompt wording.
+- **260014 miscited detail:** one fact adds the incident date and cites a note that doesn't
+  contain it. The fact is true, but the citation is wrong. A grounding gap the gate can't see.
+- **260015 missed open item:** the only note is RECEIVED, not verified, but `open_items` is
+  empty. The example teaches this; Nova Lite didn't follow it.
+- **Inconsistent coverage_note:** null for 260014, the full coverage line for 260015.
+- **Duplicates:** on 250902 the same item is in both `open_items` and `not_found`.
+
+Next steps, one at a time: add gate checks for "every RECEIVED note appears in open_items"
+and "both unmigrated lines are noted", then re-run. These misses are also the argument for
+testing a stronger model before Friday: measure, don't assume.
 
 ## 2. The engineered prompt, five parts labelled
 
@@ -56,7 +86,7 @@ The gate checks are tested offline with reference answers. A live run against Be
 
 Cost: the schema and the example add a few hundred tokens per call. That's fine for one batch
 call per open claim each morning. The scratchpad costs output tokens, so I'd measure whether
-Haiku needs it; if the eval passes without it, drop it.
+the model needs it; if the eval passes without it, drop it.
 
 ## 3. Three eval inputs
 
