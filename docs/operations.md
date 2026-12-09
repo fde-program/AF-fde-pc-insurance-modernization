@@ -68,6 +68,30 @@ uv run python -m scripts.dispatch_outbox                   # resumes cleanly
 Contract: delivery is at-least-once and consumers dedupe on `instructionId`.
 See ADR 0005; the ledger file is a broker stand-in, not Kafka.
 
+## Switching the AI summary off
+
+The evidence summary on the claim page (adjuster role) is controlled by one setting,
+`LOSS_DESK_AI`, read when the desk starts:
+
+| Value | What supervisors see |
+| --- | --- |
+| `off` (default) | "No AI summary" and "AI summary unavailable right now. The evidence notes below are complete." |
+| `standin` | A fixed, offline answer for rehearsal, labelled with the stand-in's name. Never a real model. |
+| `bedrock` | The live model (`BEDROCK_MODEL_ID`, default Nova Lite), checked before it is shown. |
+
+**In an emergency:** set `LOSS_DESK_AI=off` and restart the desk (`uv run python run.py`).
+Nothing else changes: claims, evidence, decisions, the FNOL bridge, the Polaris import and
+payment instructions never depend on the AI.
+
+The desk also falls back to the "unavailable" message by itself when the model takes longer than
+`LOSS_DESK_AI_TIMEOUT_SECONDS` (default 10), is down, has no key, or today's spend has reached
+`LOSS_DESK_AI_DAILY_CAP_USD` (default 20; counted in memory, so a restart resets it). An answer
+that fails the checks in `app/modernization/evidence_prompt.py` is never shown; supervisors see
+"AI summary held back: it didn't pass our checks. The evidence notes below are complete."
+
+Each summary writes one log line, `ai_summary claim=... model=... cost_usd=... ms=...
+outcome=...`, and nothing about the policyholder or the evidence text.
+
 ## Reset
 
 `uv run python -m scripts.reset_db` recreates the database and clears the

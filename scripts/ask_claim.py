@@ -4,7 +4,7 @@
     uv run python -m scripts.ask_claim JVM-CL-260014 --live   # calls Bedrock, gates the answer
 
 --live needs AWS_BEARER_TOKEN_BEDROCK and AWS_REGION in the environment or .env (never printed).
-BEDROCK_MODEL_ID picks the model (default: a Claude Haiku inference profile).
+BEDROCK_MODEL_ID picks the model (default: Amazon Nova Lite).
 Nothing about the policyholder or the AS400 reference is sent; see evidence_prompt.claim_data_block.
 """
 
@@ -28,7 +28,7 @@ from app.modernization.evidence_prompt import (
 )
 from app.repositories import Repositories
 
-DEFAULT_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+DEFAULT_MODEL = "us.amazon.nova-lite-v1:0"  # Week 1 model
 
 
 def _load_dotenv() -> None:

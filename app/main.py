@@ -11,6 +11,13 @@ from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
+from app.modernization.claim_summary import (
+    AiSettings,
+    DailySpend,
+    SummaryCache,
+    build_model,
+    enable_summary_log,
+)
 from app.modernization.local_baseline import (
     TOOL_SPECS,
     DeterministicSummaryGateway,
@@ -64,6 +71,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
     app.state.retriever = KeywordEvidenceRetriever(repositories)
+    enable_summary_log()
+    ai_settings = AiSettings.from_env()
+    app.state.ai_settings = ai_settings
+    app.state.ai_model = build_model(ai_settings)  # None means the AI is switched off
+    app.state.ai_spend = DailySpend(cap_usd=ai_settings.daily_cap_usd)
+    app.state.ai_cache = SummaryCache()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
 
