@@ -6,7 +6,7 @@ As the Claims Operations Director, I want customer details kept private and the 
 
 ## Status
 
-In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI still needs your yes (question 1).
+In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI is **waiting on Dana** (question 1); nothing is built on it until she answers. While building, the made-up demo claims were already run through the AI service in our own account, with personal details removed; that has stopped until she answers.
 
 Pull requests:
 
@@ -49,7 +49,7 @@ To be safe, we started from a strict rule: no policyholder details or claim desc
 the AI service. But answering questions depends on the evidence notes, which read like
 descriptions too ("the vehicle was stationary at the sign..."). So we need two decisions:
 
-- **Question 1, by Wednesday 9 December:** for Friday only, may the made-up claims' evidence
+- **Question 1, waiting on Dana:** for Friday only, may the made-up claims' evidence
   notes go to the AI service, with names, addresses and contact details removed? Nothing real is
   involved.
 - **Question 9, no deadline before Friday:** should the same apply to real evidence notes? This

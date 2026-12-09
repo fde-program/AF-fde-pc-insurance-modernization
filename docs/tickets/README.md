@@ -3,8 +3,10 @@
 These are the Week 1 tickets for Dana Whitfield's request (quoted in full at the end of this
 page). Each ticket has a user story, a "Done when" checklist and its current status.
 
-**Sign-off:** waiting for Dana. Requested on Wednesday 9 December 2026, through "Ask for sign-off"
-in the client workspace. Until she signs off, the scope below may still change. The tickets
+**Sign-off:** Dana's sign-off on tickets is her verdict on each one by email. On Wednesday
+9 December 2026 she found T1, T2, T3 (including the deductible sentence), T5 and T7 clear. T4, T6
+and T8 were sent to her in full the same day and are waiting for her verdict. Questions 1, 3 and 4
+are waiting on Dana, and nothing is built on them. The tickets
 themselves are in [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4).
 
 **Demo:** Friday 11 December 2026. Everything in the demo uses made-up claims only.
