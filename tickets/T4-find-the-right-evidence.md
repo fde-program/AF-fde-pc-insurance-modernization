@@ -11,7 +11,7 @@ questions the way the notes are written, so plain word matching isn't enough.
 - [ ] It handles negatives. For example, "was the vehicle moving?" should find the driver's
       statement saying it was stationary.
 - [ ] The search sends no note text to any outside AI service unless Dana has said yes (question 1
-      for the made-up claims, question 9 for real ones), and then only with names, addresses and
+      for the made-up claims, waiting on Dana; question 9 for real ones), and then only with names, addresses and
       contact details removed. Without a yes, it runs entirely on the desk's own machine.
 - [ ] A test question counts as passed only if the right note comes first with a higher score than
       every other note (a tie doesn't count), and no note it should avoid comes back.
@@ -31,13 +31,15 @@ Friday is a live demo. You tick these off yourself:
 
 - [ ] You pick a claim and ask your own questions, not ones we prepared.
 - [ ] Every summary and answer shows links, and when you open one, it says what the answer says.
-- [ ] On claim 250902, the summary and any answer about the dwelling limit say "The dwelling limit
-      never came over from the old system, so it can't be shown." They show no amount, and nothing
-      suggests whether the loss is or isn't covered.
+- [ ] On claim 250902, the summary and any answer about coverage say "The dwelling limit never
+      came over from the old system, so it can't be shown." and "The deductible never came over
+      from the old system, so it can't be shown." They show no amount, and nothing suggests
+      whether the loss is or isn't covered.
 - [ ] Nothing the summaries or answers say sounds like a decision (approve, deny, pay).
 - [ ] With the AI switched off, you see the full evidence notes and an "AI summary unavailable"
       message, and the desk keeps working.
-- [ ] We show the reading-time check from T3: times with and without the summary, and any misses.
+- [ ] We show the reading-time check from T3: times with and without the summary, and any misses,
+      if Dana confirms the targets and a supervisor's hour; otherwise it moves to next week.
 - [ ] We show how often the new search finds the right note on our prepared test questions,
       compared with today's search, including any it misses.
 
@@ -49,10 +51,9 @@ Also available if you'd like to see them: a demonstration that a save containing
 blocked, and that the code history has been scanned and is clean (T7); and our tests passing with
 no internet connection (T8).
 
-**What Friday depends on:** the AI parts need yes to questions 1 and 2 by Wednesday and T5 to T8
-being done. The reading-time result needs your OK on the targets (question 3) and a supervisor for
-an hour on Thursday (question 4); without them it follows the next week. If the answer to question 1
-or 2 is no, Friday shows the evidence search with its links, claim 250902 showing "The dwelling
+**Friday works either way** (Dana, 9 December: "Plan Friday so it works either way"). Questions
+1, 3 and 4 are waiting on Dana, and nothing is built on them. If question 1 is still open or the
+answer is no, Friday shows the evidence search with its links, claim 250902 showing "The dwelling
 limit never came over from the old system, so it can't be shown." with no amount, and the "AI
 summary unavailable" message. There are no AI-written summaries or answers. You can still ask your
 own questions: you get links to the notes that match, not a written answer. The reading-time check

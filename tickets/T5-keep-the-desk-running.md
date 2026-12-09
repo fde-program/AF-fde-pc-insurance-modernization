@@ -3,6 +3,9 @@
 Dana was clear that the desk can't stop. If the AI service is slow, down, over budget or switched
 off, claims work carries on as if it weren't there.
 
+**To do before Friday's demo:** build the "AI summary held back" message and the "Written by AI" /
+"No AI summary" labels (added 9 December 2026 at Dana's request).
+
 ## Done when
 
 - [ ] Every existing page and action works the same as before, and the existing tests pass
@@ -17,6 +20,12 @@ off, claims work carries on as if it weren't there.
 - [ ] A question typed while the AI is unavailable gets the same message plus links to the
       matching evidence notes. The lines about missing limits, such as claim 250902's, come
       straight from the claim's coverage and still appear.
+- [ ] If the AI is working but its summary fails our checks (for example a decision word, a
+      missing link, or an amount that isn't in the notes), the supervisor never sees that summary.
+      They see the full evidence notes and one plain message: "AI summary held back: it didn't
+      pass our checks. The evidence notes below are complete."
+- [ ] Every summary is labelled either "Written by AI" or "No AI summary", so a supervisor can
+      always tell which they are reading. The 250902 lines and the evidence links show either way.
 - [ ] A failed AI request never stops someone saving their work.
 - [ ] The AI feature never writes to claims, evidence, the history or payment instructions, and a
       test checks this.
