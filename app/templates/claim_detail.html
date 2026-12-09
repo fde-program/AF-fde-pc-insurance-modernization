@@ -69,6 +69,15 @@
   {% if ai_summary.not_found %}<h3>Not in the evidence</h3><ul>{% for item in ai_summary.not_found %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
   <small>Model: {{ ai_summary.model }}. Cost: {% if ai_summary.cost_usd < 0.01 %}under one cent{% else %}about {{ (ai_summary.cost_usd * 100)|round|int }} cents{% endif %}. Facts only; the adjuster records every decision on this page.</small>
   {% endif %}
+  <form class="note-search" action="/claims/{{ claim.claim_number }}" method="get">
+    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="Was the vehicle moving?"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
+    <button type="submit" class="button button--secondary">Search notes</button>
+  </form>
+  {% if note_search %}
+  {% if note_search.decision_reply %}<p class="constraint-note">{{ note_search.decision_reply }}</p>
+  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}</li>{% endfor %}</ul>
+  {% else %}<p class="constraint-note">No note matches those words. Every note is listed below.</p>{% endif %}
+  {% endif %}
 </section>
 {% endif %}
 

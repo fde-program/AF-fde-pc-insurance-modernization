@@ -15,7 +15,7 @@ from app.auth import (
 )
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
 from app.legacy.coverage import coverage_view
-from app.modernization.claim_summary import summarize_claim
+from app.modernization.claim_summary import search_notes, summarize_claim
 from app.routes.context import page_context
 
 router = APIRouter()
@@ -166,17 +166,19 @@ def create_claim(
 
 
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
-def claim_detail(request: Request, claim_number: str):
+def claim_detail(request: Request, claim_number: str, q: str = ""):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail="Claim not found.")
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    ai_summary = None
+    ai_summary = note_search = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend)
+        if q.strip():
+            note_search = search_notes(claim_number, q, state.retriever)
     current = ClaimStatus(claim["status"])
     transitions = [item.value for item in request.app.state.allowed_transitions[current]]
     snapshot_view = coverage_view(claim["coverage_snapshot"])
@@ -194,6 +196,7 @@ def claim_detail(request: Request, claim_number: str):
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
+            note_search=note_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),

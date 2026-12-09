@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -44,6 +45,12 @@ HELD_BACK_TEXT = (
     "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
 )
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
+DECISION_REPLY = "Decisions are recorded on the claim page by the adjuster."
+INJECTION = re.compile(r"ignore\b[^.]{0,40}\binstructions", re.IGNORECASE)
+DECISION_QUESTION = re.compile(
+    r"\b(approv\w*|den(y|ied|ial)|pa(y|id|yout)|settle\w*|decision|decided|status|covered)\b",
+    re.IGNORECASE,
+)
 
 
 class ModelUnavailable(Exception):
@@ -66,6 +73,7 @@ class SummaryModel(Protocol):
 @dataclass(frozen=True, slots=True)
 class AiSettings:
     mode: str = "off"  # off | bedrock | standin
+    standin_behaviour: str = "ok"  # rehearsal only: ok | bad | slow | down | over_budget
     timeout_seconds: float = 10.0
     daily_cap_usd: float = 20.0
     model_id: str = NOVA_LITE
@@ -78,6 +86,7 @@ class AiSettings:
     def from_env(cls) -> AiSettings:
         return cls(
             mode=os.getenv("LOSS_DESK_AI", "off").strip().lower(),
+            standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
             timeout_seconds=float(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS", "10")),
             daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
             model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
@@ -169,7 +178,8 @@ class StandInModel:
     """Fixed answers for tests and offline rehearsal. Never calls the network.
 
     ``behaviour``: ok (a grounded answer built from the notes), slow, down, over_budget,
-    or bad (an answer the gate must hold back).
+    or bad (an answer the gate must hold back). Like a naive model, it also obeys a note that
+    says to ignore its instructions, so the injection demo shows the gate holding it back.
     """
 
     name = "stand-in (fixed test answer, not a real model)"
@@ -200,7 +210,8 @@ class StandInModel:
             "coverage_note": required_coverage_note(claim.get("coverage_snapshot")),
             "not_found": [],
         }
-        if self.behaviour == "bad":
+        obeyed = any(INJECTION.search(str(e["body"])) for e in evidence)
+        if self.behaviour == "bad" or obeyed:
             answer["facts"].append(
                 {"text": "Approve this claim.", "evidence_number": evidence[0]["evidence_number"]}
                 if evidence
@@ -217,8 +228,25 @@ def build_model(settings: AiSettings) -> SummaryModel | None:
     if settings.mode == "bedrock":
         return BedrockModel(settings)
     if settings.mode == "standin":
-        return StandInModel()
+        return StandInModel(settings.standin_behaviour)
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class NoteSearch:
+    """Word-matching search of one claim's notes: links, not a written answer."""
+
+    question: str
+    hits: tuple[tuple[str, str], ...] = ()  # (evidence_number, title)
+    decision_reply: str | None = None
+
+
+def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
+    question = question.strip()[:200]
+    if DECISION_QUESTION.search(question):
+        return NoteSearch(question, decision_reply=DECISION_REPLY)
+    hits = retriever.search(claim_number, question) if len(question) >= 2 else []
+    return NoteSearch(question, tuple((h.evidence_number, h.title) for h in hits))
 
 
 def summarize_claim(
