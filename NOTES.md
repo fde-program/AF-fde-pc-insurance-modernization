@@ -22,3 +22,9 @@ For Juniper Vale, if we summarize evidence notes for supervisors, we don't need 
   - What counts as a "good" summary for her team?
   - What data is off limits for the model (policyholder details, AS400 refs)?
 - Things to look at in the repo: the contractor's placeholder summary, and claim JVM-CL-250902's coverage snapshot (dwelling limit).
+
+## Week 1, Day 3: prompt engineering
+
+Full notes: [notes/day3-prompt-engineering.md](notes/day3-prompt-engineering.md). Engineered prompt
+`evidence-summary/v1` (5 parts labelled), JSON schema, deterministic output gate, 3 eval inputs
+(normal, unmigrated 250902, prompt injection) and `scripts/ask_claim.py` demo.
