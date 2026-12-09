@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence-summary/v1",
+  "title": "Morning evidence summary for one claim",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claim_number", "evidence_count", "verified_count", "facts", "open_items", "coverage_note", "not_found"],
+  "properties": {
+    "claim_number": {"type": "string", "pattern": "^JVM-CL-[0-9]{6}$"},
+    "evidence_count": {"type": "integer", "minimum": 0},
+    "verified_count": {"type": "integer", "minimum": 0},
+    "facts": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "evidence_number"],
+        "properties": {
+          "text": {"type": "string", "minLength": 1, "maxLength": 240},
+          "evidence_number": {"type": "string", "pattern": "^JVM-EV-[0-9]{6}$"}
+        }
+      }
+    },
+    "open_items": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 200}},
+    "coverage_note": {"type": ["string", "null"], "maxLength": 240},
+    "not_found": {"type": "array", "items": {"type": "string", "maxLength": 120}}
+  }
+}
