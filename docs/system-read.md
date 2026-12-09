@@ -6,8 +6,8 @@ _(seen)_ were also reproduced by running the desk.
 ## The short version
 
 - **Where it stands:** we only examined a copy of the desk, on one machine with five sample
-  claims, so nothing we did touched real data or money. If your live desk runs the same code, the
-  first three risks below may apply to it today.
+  claims, so nothing we did touched real data or money. If your live desk runs the same code, every
+  risk below may apply to it today; the first three are the most urgent.
 - **What's good:** the last contractor left a careful, well-tested system. The links to other
   systems (the partner intake feed, the Polaris policy feed, payment instructions) are the
   strongest part.
@@ -62,7 +62,7 @@ more than once, which payments must handle; and history that's never rewritten.
 
 ## Risks
 
-**Most urgent (these may apply to your live desk today)**
+**Most urgent**
 
 - **There's no real sign-in.** _(seen)_ Anyone can pick any role, including adjuster, and approve
   payments, with no password. Someone who knows the system can even pretend to be the partner
