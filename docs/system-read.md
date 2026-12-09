@@ -7,17 +7,18 @@ _(seen)_ were also reproduced by running the desk.
 
 - **Where it stands:** we only examined a copy of the desk, on one machine with five sample
   claims, so nothing we did touched real data or money. If your live desk runs the same code, the
-  first three risks below may apply to it today. Please tell us who runs the live desk so we can
-  confirm this week.
+  first three risks below may apply to it today.
 - **What's good:** the last contractor left a careful, well-tested system. The links to other
   systems (the partner intake feed, the Polaris policy feed, payment instructions) are the
   strongest part.
-- **What needs fixing:** three things must be fixed before real claims go in, starting with the
-  lack of a real sign-in. Two more (approval limits and evidence sign-off) should be fixed before
-  relying on it for real money.
-- **What happens next:** none of this blocks Friday's demo, which only reads. After Friday we'll
-  propose fixes for these five, plus the work hand-out gap, since that's the morning job you
-  described. Each comes with rough effort so you can prioritise.
+- **What needs fixing:** three things are most urgent, starting with the lack of a real sign-in.
+  If your live desk runs this code, they apply today. Two more (approval limits and evidence
+  sign-off) come next.
+- **What happens next:** please tell us today who runs the live desk. We'll check before Friday
+  and, if the urgent three apply, raise them with whoever runs it straight away. None of this
+  blocks Friday's demo, which only reads. After Friday we'll propose fixes for all five, plus the
+  work hand-out gap, since that's the morning job you described, each with rough effort so you
+  can prioritise.
 
 ## How a claim moves through the desk
 
@@ -55,7 +56,7 @@ the gaps listed below.
 
 ## Risks
 
-**Must fix before real claims go in**
+**Most urgent (if your live desk runs this code, these apply today)**
 
 - **There's no real sign-in.** _(seen)_ Anyone can pick any role, including adjuster, and approve
   payments, with no password. Someone who knows the system can even pretend to be the partner
@@ -128,9 +129,10 @@ It must not touch decisions, status changes, evidence reviews, payment instructi
 feed. To be safe, we started from a strict rule: no policyholder names, addresses, contact
 details, claim descriptions or old case references go to the AI. Evidence notes read like
 descriptions, so we need your decision on them: by Wednesday 9 December for the made-up demo
-claims, and later, perhaps with your compliance team, for real ones (questions 1 and 9 in the
-ticket README). The existing slots already hand out evidence text, and that list shows
-policyholder names, so they need filtering first.
+claims, and later, perhaps with your compliance team, for real ones (questions 1 and 9 under
+"What we need from you" in our plan for Friday's demo). Two of these slots would pass full
+evidence notes and policyholder names to an AI if anyone connected one. Nothing is connected
+today, and we'll filter them before anything is.
 
 ## Questions from Dana
 
