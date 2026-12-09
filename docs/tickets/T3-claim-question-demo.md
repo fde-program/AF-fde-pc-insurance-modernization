@@ -11,7 +11,7 @@ In progress. The summary prompt, its output check and the claim 250902 wording a
 Pull requests:
 
 - [PR #7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7): evidence summary prompt v2 and output check (open, into dev)
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 

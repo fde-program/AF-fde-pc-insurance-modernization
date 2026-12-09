@@ -10,7 +10,7 @@ Not started
 
 Pull requests:
 
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 

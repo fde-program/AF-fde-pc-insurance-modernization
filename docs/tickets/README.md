@@ -3,24 +3,30 @@
 These are the Week 1 tickets for Dana Whitfield's request (quoted in full at the end of this
 page). Each ticket has a user story, a "Done when" checklist and its current status.
 
-**Sign-off:** Dana's sign-off on tickets is her verdict on each one by email. On Wednesday
-9 December 2026 she found T1, T2, T3 (including the deductible sentence), T5 and T7 clear. T4, T6
-and T8 were sent to her in full the same day and are waiting for her verdict. Questions 1, 3 and 4
-are waiting on Dana, and nothing is built on them. The tickets
-themselves are in [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4).
+**Sign-off:** Dana's sign-off on tickets is her verdict on each one by email (and in the
+workspace's ticket reviews). As of Wednesday 9 December 2026:
+
+- **Approved:** T1, T2, T3 (including the deductible sentence), T5, T7.
+- **Changes requested:** T6. Dana asked us to mark the item about sending notes to the AI
+  service as waiting on her answer to question 1, and not to build on it yet. Done.
+- **Waiting for her verdict:** T4, T8 (sent in full on 9 December).
+
+Questions 1, 3 and 4 are waiting on Dana, and nothing is built on them. The tickets are in
+[PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8), which replaces
+PR #4.
 
 **Demo:** Friday 11 December 2026. Everything in the demo uses made-up claims only.
 
-| Ticket | What it is | Status | Pull requests |
-| --- | --- | --- | --- |
-| T1 | [Honest read of the system](T1-system-read.md) | In review | [#5](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/5) |
-| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Not started | None yet |
-| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7) |
-| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Not started | None yet |
-| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Not started | None yet |
-| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7) |
-| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
-| T8 | [Tests run without a network](T8-tests-without-network.md) | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7) |
+| Ticket | What it is | Dana's verdict | Status | Pull requests |
+| --- | --- | --- | --- | --- |
+| T1 | [Honest read of the system](T1-system-read.md) | Approved | In review | [#5](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/5) |
+| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | Not started | None yet |
+| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Waiting | Not started | None yet |
+| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | In progress | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Changes requested (made) | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
+| T8 | [Tests run without a network](T8-tests-without-network.md) | Waiting | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 
 Statuses are as of Wednesday 9 December 2026. A ticket is done only when every box in its
 checklist is ticked and all automated checks pass.

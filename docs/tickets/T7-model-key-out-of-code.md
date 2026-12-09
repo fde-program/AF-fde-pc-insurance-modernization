@@ -11,7 +11,7 @@ In progress. The key file is kept out of the code and a check blocks any save th
 Pull requests:
 
 - [PR #1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1): secret scanning before every save (merged)
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 

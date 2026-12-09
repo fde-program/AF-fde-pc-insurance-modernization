@@ -6,12 +6,14 @@ As the Claims Operations Director, I want claims work to carry on if the AI is s
 
 ## Status
 
-Not started. **To do before Friday's demo:** build the "AI summary held back" message and the
-"Written by AI" / "No AI summary" labels (added 9 December 2026 at Dana's request).
+In progress in [PR #9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9):
+the AI-off setting, the "AI summary unavailable" and "AI summary held back" messages, and the
+"Written by AI" / "No AI summary" labels are built and tested offline (added 9 December 2026 at
+Dana's request).
 
 Pull requests:
 
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 

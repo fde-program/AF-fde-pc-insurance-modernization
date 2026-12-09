@@ -11,7 +11,7 @@ In progress. All current tests run without the network or the key; the AI is onl
 Pull requests:
 
 - [PR #7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7): offline tests for the summary prompt (open, into dev)
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 

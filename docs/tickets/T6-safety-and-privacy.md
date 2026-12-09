@@ -11,7 +11,7 @@ In progress. Names, addresses, contact details and old case references are remov
 Pull requests:
 
 - [PR #7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7): privacy scrubbing, pre-send check and output check (open, into dev)
-- [PR #4](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/4): these tickets, waiting for your sign-off
+- [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background
 
@@ -26,8 +26,9 @@ details private and stays in its lane.
 - [ ] A test proves it: it adds a note containing a policyholder's name and address from the
       sample data, and checks neither reaches the model.
 - [ ] Claim descriptions and old case references never go to the model or into a log.
-- [ ] Evidence notes go to the model only if Dana has said yes (question 1 for the made-up demo
-      claims, question 9 for real claims), and only with personal details removed.
+- [ ] **Waiting on Dana's answer to question 1; not built until she answers.** Evidence notes go
+      to the model only if Dana has said yes (question 1 for the made-up demo claims, question 9
+      for real claims), and only with personal details removed.
 - [ ] If Dana says yes to question 1 or 9, the privacy rule in our project instructions
       (`CLAUDE.md`) is updated first to record the exception: which claims, and that personal
       details are removed.
