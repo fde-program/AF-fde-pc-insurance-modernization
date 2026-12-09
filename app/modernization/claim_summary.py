@@ -57,8 +57,16 @@ HELD_BACK_TEXT = (
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DECISION_REPLY = "Decisions are recorded on the claim page by the adjuster."
 INJECTION = re.compile(r"ignore\b[^.]{0,40}\binstructions", re.IGNORECASE)
+# Questions about the claim's outcome get the fixed reply. Outcome words alone ("status of the
+# roof estimate", "is the repair estimate paid") are about a note, so they go to the search;
+# they count only when they point at the claim itself.
+_OUTCOME = r"(status|covered|cover|pa(y|id|yout|yment)|settle\w*|owed)"
+_CLAIM = r"(claim|this|it)"
 DECISION_QUESTION = re.compile(
-    r"\b(approv\w*|den(y|ied|ial)|pa(y|id|yout)|settle\w*|decision|decided|status|covered)\b",
+    r"\b(approv\w*|den(y|ied|ial)|decision|decided)\b"
+    rf"|\b{_CLAIM}\b\W+(\w+\W+){{0,2}}{_OUTCOME}\b"
+    rf"|\b{_OUTCOME}\W+(\w+\W+){{0,2}}{_CLAIM}\b"
+    r"|\b(will|should|do|can|would)\s+(we|you|they)\s+(pay|settle|cover)\b",
     re.IGNORECASE,
 )
 
@@ -259,16 +267,49 @@ def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
     return NoteSearch(question, tuple((h.evidence_number, h.title) for h in hits))
 
 
+class SummaryCache:
+    """Model answers per claim and evidence version, so a page reload doesn't call the model.
+
+    The key changes when a note is added or reviewed (evidence is append-only, and coverage is
+    frozen at first notice), so a cached summary never describes stale evidence. Only answers
+    the model actually gave (shown or held back) are cached; "unavailable" is retried.
+    """
+
+    def __init__(self, max_entries: int = 500) -> None:
+        self.max_entries = max_entries
+        self._items: dict[tuple, SummaryView] = {}
+
+    @staticmethod
+    def key(claim: dict[str, Any], model_name: str) -> tuple:
+        notes = tuple(
+            (e["evidence_number"], e["status"], e.get("sha256") or "")
+            for e in claim.get("evidence", [])
+        )
+        return (claim["claim_number"], model_name, notes)
+
+    def get(self, key: tuple) -> SummaryView | None:
+        return self._items.get(key)
+
+    def put(self, key: tuple, view: SummaryView) -> None:
+        if len(self._items) >= self.max_entries:
+            self._items.clear()
+        self._items[key] = view
+
+
 def summarize_claim(
     claim: dict[str, Any],
     model: SummaryModel | None,
     spend: DailySpend,
+    cache: SummaryCache | None = None,
 ) -> SummaryView:
     """Return what the supervisor sees. Never raises for model trouble; never writes."""
     coverage = required_coverage_note(claim.get("coverage_snapshot"))
     started = time.monotonic()
+    key = SummaryCache.key(claim, model.name) if model is not None else None
 
-    def done(view: SummaryView, model_name: str, cost: float) -> SummaryView:
+    def done(view: SummaryView, model_name: str, cost: float, *, store: bool = False):
+        if store and cache is not None and key is not None:
+            cache.put(key, view)
         LOG.info(
             "ai_summary claim=%s model=%s cost_usd=%.6f ms=%d outcome=%s",
             claim["claim_number"],
@@ -283,6 +324,9 @@ def summarize_claim(
     held_back = SummaryView("held_back", LABEL_NONE, HELD_BACK_TEXT, coverage_note=coverage)
     if model is None:
         return done(unavailable, "off", 0.0)
+    cached = cache.get(key) if cache is not None else None
+    if cached is not None:
+        return done(cached, f"{model.name} (cached)", 0.0)
     if spend.over_cap():
         return done(unavailable, model.name, 0.0)
     built = build_messages(claim)
@@ -296,9 +340,9 @@ def summarize_claim(
     try:
         answer = extract_json(reply.text)
     except ValueError:
-        return done(held_back, reply.model, reply.cost_usd)
+        return done(held_back, reply.model, reply.cost_usd, store=True)
     if check_output(answer, claim):
-        return done(held_back, reply.model, reply.cost_usd)
+        return done(held_back, reply.model, reply.cost_usd, store=True)
     facts = tuple((f["text"], f["evidence_number"]) for f in answer["facts"])
     view = SummaryView(
         "ai",
@@ -311,4 +355,4 @@ def summarize_claim(
         cost_usd=reply.cost_usd,
         cited=tuple(dict.fromkeys(n for _, n in facts)),
     )
-    return done(view, reply.model, reply.cost_usd)
+    return done(view, reply.model, reply.cost_usd, store=True)

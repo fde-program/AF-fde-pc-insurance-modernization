@@ -14,6 +14,7 @@ from app.legacy.fnol_v1 import FnolBridgeService
 from app.modernization.claim_summary import (
     AiSettings,
     DailySpend,
+    SummaryCache,
     build_model,
     enable_summary_log,
 )
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ai_settings = ai_settings
     app.state.ai_model = build_model(ai_settings)  # None means the AI is switched off
     app.state.ai_spend = DailySpend(cap_usd=ai_settings.daily_cap_usd)
+    app.state.ai_cache = SummaryCache()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
 

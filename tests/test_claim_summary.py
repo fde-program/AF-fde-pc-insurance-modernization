@@ -16,6 +16,7 @@ from app.modernization.claim_summary import (
     BedrockModel,
     DailySpend,
     StandInModel,
+    SummaryCache,
     build_model,
     summarize_claim,
 )
@@ -27,6 +28,7 @@ ADJUSTER = "eli.brooks"
 
 def _page(client, app, claim="JVM-CL-260014", model=None, actor=ADJUSTER):
     app.state.ai_model = model
+    app.state.ai_cache = SummaryCache()  # each call here swaps the model on purpose
     choose_role(client, actor)
     response = client.get(f"/claims/{claim}")
     assert response.status_code == 200

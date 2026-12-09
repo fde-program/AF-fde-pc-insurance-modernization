@@ -176,7 +176,7 @@ def claim_detail(request: Request, claim_number: str, q: str = ""):
     ai_summary = note_search = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
-        ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend)
+        ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
     current = ClaimStatus(claim["status"])
