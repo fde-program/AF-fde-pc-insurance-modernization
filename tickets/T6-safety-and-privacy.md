@@ -42,8 +42,10 @@ descriptions too ("the vehicle was stationary at the sign..."). So we need two d
 
 If the answer to question 1 or 2 is no, Friday shows the evidence search with its links, the answer
 "Dwelling limit not found: it was not migrated from the old system." when you ask about claim
-250902's dwelling limit, and the "AI summary unavailable" message. There are no AI-written
-summaries or answers, and we'll agree with you what the reading-time check should test instead.
+250902's dwelling limit, and the "AI summary unavailable" message. There are no
+AI-written summaries or answers. You can still ask your own questions: you get links to the
+notes that match, not a written answer. The reading-time check then times a supervisor using the
+search and its links against reading every note, with the same targets.
 
 ## Not in this ticket
 

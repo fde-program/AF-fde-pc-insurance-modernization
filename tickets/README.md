@@ -29,23 +29,25 @@ week. Anything beyond the demo waits until you've seen it.
 
 ## What we need from you
 
-**This week**
+**This week** (question 5 is the most urgent)
 
-1. **By Wednesday 9 December:** for Friday only, may we send the made-up claims' evidence notes
+1. **By 5 pm Wednesday 9 December:** for Friday only, may we send the made-up claims' evidence notes
    to the AI service, with names, addresses and contact details removed? Nothing real is
    involved.
-2. **By Wednesday 9 December:** the AI service costs money. We'll send you the expected cost of
+2. **By 5 pm Wednesday 9 December:** the AI service costs money. We'll send you the expected cost of
    the demo and a suggested daily spending cap by 10 am that day. Nothing is spent until you
    agree.
-3. **By Wednesday 9 December:** are these the right targets? A supervisor decides what each claim
-   needs next and how urgent it is, once from the summary and once from reading every note. We'd
-   call it a success if both agree on at least four of five claims and the summary route takes
+3. **By 5 pm Wednesday 9 December:** are these the right targets? A supervisor decides what each
+   claim needs next and how urgent it is, once from the summary and once from reading every note.
+   We'd call it a success if both agree on at least four of five claims and the summary route takes
    no more than half the time.
 4. **One supervisor for one hour on Thursday 10 December**, for that check. We suggest 2 to 3 pm,
    after the morning hand-out; any time works.
-5. **Who runs your live desk**, so we can check this week whether the risks in the honest read
-   (T1) apply to it.
-6. **30 minutes with you this week** to go through the honest read.
+5. **Today, Tuesday 8 December, if you can:** who runs your live desk, and who in your payments
+   team we should talk to. The three most urgent risks in the honest read (T1) may apply to the
+   live desk right now, so we want to check before Friday.
+6. **By Thursday 10 December:** 30 minutes with you to go through the honest read. We suggest
+   Wednesday afternoon.
 7. **Which desk role your supervisors use**, so the tool shows only to the right people: service
    rep, adjuster, evidence reviewer or technical lead. If you're not sure, we'll use adjuster for
    the demo.
@@ -62,8 +64,9 @@ week. Anything beyond the demo waits until you've seen it.
 **If the answer to question 1 or 2 is no**, Friday shows the evidence search with its links, the
 answer "Dwelling limit not found: it was not migrated from the old system." when you ask about
 claim 250902's dwelling limit, and the "AI summary unavailable" message. There are no
-AI-written summaries or answers, and we'll agree with you what the reading-time check should
-test instead.
+AI-written summaries or answers. You can still ask your own questions: you get links to the
+notes that match, not a written answer. The reading-time check then times a supervisor using the
+search and its links against reading every note, with the same targets.
 
 ## Your feedback on the first draft
 

@@ -41,7 +41,7 @@ Friday is a live demo. You tick these off yourself:
       compared with today's search, including any it misses.
 
 If the answer to question 1 or 2 was no, skip "Nothing the summaries or answers say sounds like
-a decision", and judge the reading-time box against the replacement check we agreed with you. If
+a decision", and the reading-time box covers the search-and-links version described below. If
 the reading-time check or the new search wasn't ready, mark that box "next week".
 
 Also available if you'd like to see them: a demonstration that a save containing a test key is
@@ -53,8 +53,10 @@ being done. The reading-time result needs your OK on the targets (question 3) an
 for an hour on Thursday (question 4); without them it follows the next week. If the answer to
 question 1 or 2 is no, Friday shows the evidence search with its links, the answer
 "Dwelling limit not found: it was not migrated from the old system." when you ask about claim
-250902's dwelling limit, and the "AI summary unavailable" message. There are no AI-written
-summaries or answers, and we'll agree with you what the reading-time check should test instead.
+250902's dwelling limit, and the "AI summary unavailable" message. There are no
+AI-written summaries or answers. You can still ask your own questions: you get links to the
+notes that match, not a written answer. The reading-time check then times a supervisor using the
+search and its links against reading every note, with the same targets.
 
 ## Not in this ticket
 

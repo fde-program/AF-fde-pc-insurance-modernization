@@ -12,7 +12,8 @@ to end.
 - [ ] The summary and answers come only from that claim's evidence notes and the coverage copied
       onto the claim when it was opened, not the policy's current coverage, which can change.
       Nothing leaks in from other claims.
-- [ ] Every summary and answer shows links to what it was based on, always on screen:
+- [ ] Every summary and answer, apart from the fixed reply about decisions below, shows links to
+      what it was based on, always on screen:
   - [ ] links to the evidence notes it used
   - [ ] a link to the claim's coverage section when the answer is about coverage
   - [ ] a list of the notes it searched when it found nothing
@@ -24,13 +25,15 @@ to end.
 - [ ] It doesn't summarise or explain the claim's status or decision. Asked about them, it says
       "Decisions are recorded on the claim page by the adjuster." Nothing it writes says approve,
       deny, pay or anything that sounds like a decision.
-- [ ] Each summary and answer shows which AI model wrote it and roughly what it cost.
+- [ ] Each AI-written summary and answer shows which AI model wrote it and roughly what it cost.
 - [ ] Using it never changes the claim, its evidence or its status.
 - [ ] **Reading-time check.** We write five made-up open storm claims, each with eight to twelve
       evidence notes. For each claim, a supervisor first decides what the claim needs next and how
       urgent it is from the summary and its links alone, and writes that down. Then they read
       every note and decide again. We time both. (Doing the summary first means the full read
-      benefits from already knowing the claim, so any time saved is, if anything, understated.)
+      benefits from already knowing the claim, so any time saved is, if anything, understated. It
+      also makes the same call likelier the second time, so agreement is a weak signal on its
+      own.)
   - [ ] Same call on at least four of the five claims.
   - [ ] The summary route takes no more than half the full-read time in total.
   - [ ] Dana has confirmed both targets beforehand (question 3 in the README), and we write down
@@ -38,6 +41,11 @@ to end.
   - [ ] We present the result as a first sign, not proof. A fair trial needs several supervisors
         on real claims after a wind event, which we'd propose after Friday.
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
+
+If the answer to question 1 or 2 is no, there are no AI-written summaries or answers, and the
+boxes above apply to what's left: the evidence search with its links, the missing-limit answers
+and the fixed reply about decisions. The reading-time check then times a supervisor using the
+search and its links against reading every note, with the same targets.
 
 ## Not in this ticket
 
