@@ -58,6 +58,20 @@
 <div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
 {% endif %}
 
+{% if ai_summary %}
+<section class="ai-summary ai-summary--{{ ai_summary.outcome }}" aria-labelledby="ai-summary-title">
+  <div class="section-heading"><h2 id="ai-summary-title">Evidence summary</h2><span class="ai-label">{{ ai_summary.label }}</span></div>
+  {% if ai_summary.message %}<p class="constraint-note constraint-note--warning">{{ ai_summary.message }}</p>{% endif %}
+  {% if ai_summary.coverage_note %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
+  {% if ai_summary.outcome == 'ai' %}
+  <ul class="ai-facts">{% for text, number in ai_summary.facts %}<li>{{ text }} <a href="#{{ number }}"><code>{{ number }}</code></a></li>{% endfor %}</ul>
+  {% if ai_summary.open_items %}<h3>Still open</h3><ul>{% for item in ai_summary.open_items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+  {% if ai_summary.not_found %}<h3>Not in the evidence</h3><ul>{% for item in ai_summary.not_found %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+  <small>Model: {{ ai_summary.model }}. Cost: {% if ai_summary.cost_usd < 0.01 %}under one cent{% else %}about {{ (ai_summary.cost_usd * 100)|round|int }} cents{% endif %}. Facts only; the adjuster records every decision on this page.</small>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="evidence-section" aria-labelledby="evidence-title">
   <div class="section-heading">
     <div><h2 id="evidence-title">Evidence register</h2><p>Evidence is append-only. Review changes status, never the submitted text or checksum.</p></div>
