@@ -10,7 +10,7 @@ In review
 
 Pull requests:
 
-- [PR #5](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/5): the honest read (open, into dev)
+- [PR #10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10): the honest read (open, into dev)
 - [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
 
 ## Background

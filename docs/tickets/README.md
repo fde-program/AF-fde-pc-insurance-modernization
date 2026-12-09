@@ -19,7 +19,7 @@ PR #4.
 
 | Ticket | What it is | Dana's verdict | Status | Pull requests |
 | --- | --- | --- | --- | --- |
-| T1 | [Honest read of the system](T1-system-read.md) | Approved | In review | [#5](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/5) |
+| T1 | [Honest read of the system](T1-system-read.md) | Approved | In review | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
 | T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | Not started | None yet |
 | T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 | T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | Not started | None yet |
