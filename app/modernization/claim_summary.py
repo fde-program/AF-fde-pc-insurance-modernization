@@ -38,6 +38,16 @@ from app.modernization.evidence_prompt import (
 
 LOG = logging.getLogger("loss_desk.ai")
 
+
+def enable_summary_log() -> None:
+    """Send the one-line summary log to stderr at INFO (uvicorn leaves app loggers at WARNING)."""
+    if not LOG.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        LOG.addHandler(handler)
+    LOG.setLevel(logging.INFO)
+
+
 LABEL_AI = "Written by AI"
 LABEL_NONE = "No AI summary"
 UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below are complete."
