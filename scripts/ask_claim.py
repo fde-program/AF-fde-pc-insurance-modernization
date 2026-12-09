@@ -20,7 +20,12 @@ from pathlib import Path
 import httpx
 
 from app.config import Settings
-from app.modernization.evidence_prompt import build_messages, check_output, extract_json
+from app.modernization.evidence_prompt import (
+    build_messages,
+    check_output,
+    extract_json,
+    privacy_problems,
+)
 from app.repositories import Repositories
 
 DEFAULT_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
@@ -81,6 +86,10 @@ def main() -> int:
         print(f"--- user ---\n{built['messages'][0]['content']}")
         return 0
 
+    blocked = privacy_problems(built, claim)
+    if blocked:
+        print("NOT SENT, prompt failed the pre-send check:\n- " + "\n- ".join(blocked))
+        return 4
     raw = call_bedrock(built)
     try:
         answer = extract_json(raw)

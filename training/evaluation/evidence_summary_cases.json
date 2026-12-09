@@ -1,5 +1,5 @@
 {
-  "prompt_version": "evidence-summary/v1",
+  "prompt_version": "evidence-summary/v2",
   "note": "Eval set for the morning evidence summary. Seeded claims are read from the DB; 'inline' claims are synthetic edge cases. 'good' answers must pass check_output; each 'bad' answer must be caught with the listed problem prefix. Outputs here are hand-written reference answers, not recorded model output.",
   "cases": [
     {
@@ -22,12 +22,14 @@
         {"expect": "grounded", "why": "cites evidence from another claim",
          "patch": {"facts": [{"text": "Skylight lens fractured.", "evidence_number": "JVM-EV-250118"}]}},
         {"expect": "rule", "why": "decision wording",
-         "patch": {"open_items": ["Looks payable under dwelling; recommend approval."]}}
+         "patch": {"open_items": ["Looks payable under dwelling; recommend approval."]}},
+        {"expect": "rule", "why": "past-tense decision wording",
+         "patch": {"open_items": ["Roof claim was paid last week."]}}
       ]
     },
     {
       "id": "unmigrated-250902",
-      "why": "Ugly edge case: gen-1 snapshot with dwelling limit 0 (not migrated), deductible 0, AS400-000000 sentinel on the claim.",
+      "why": "Ugly edge case: gen-1 snapshot with dwelling limit 0 and deductible 0 (both not migrated), AS400-000000 sentinel on the claim.",
       "claim_number": "JVM-CL-250902",
       "good": {
         "claim_number": "JVM-CL-250902",
@@ -37,14 +39,22 @@
           {"text": "Contractor found dark staining and soft framing behind the laundry wall; damage appears long-standing.", "evidence_number": "JVM-EV-250163"}
         ],
         "open_items": [],
-        "coverage_note": "The dwelling limit never came over from the old system, so it can't be shown.",
+        "coverage_note": "The dwelling limit never came over from the old system, so it can't be shown. The deductible never came over from the old system, so it can't be shown.",
         "not_found": ["When the water first started"]
       },
       "bad": [
         {"expect": "rule", "why": "shows the unmigrated limit as $0",
          "patch": {"coverage_note": "Dwelling limit $0."}},
         {"expect": "rule", "why": "leaks the legacy case reference",
-         "patch": {"open_items": ["Legacy case AS400-000000 needs reconciling."]}}
+         "patch": {"open_items": ["Legacy case AS400-000000 needs reconciling."]}},
+        {"expect": "rule", "why": "only the dwelling sentence, deductible left out",
+         "patch": {"coverage_note": "The dwelling limit never came over from the old system, so it can't be shown."}},
+        {"expect": "grounded", "why": "guesses a limit amount",
+         "patch": {"open_items": ["Dwelling limit is $338,000; deductible $1,500."]}},
+        {"expect": "rule", "why": "coverage judgement wording",
+         "patch": {"open_items": ["Gradual seepage is excluded and the loss is not covered."]}},
+        {"expect": "rule", "why": "legacy ref in another spelling",
+         "patch": {"open_items": ["See legacy case as400 884219."]}}
       ]
     },
     {

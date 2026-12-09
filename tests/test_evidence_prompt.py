@@ -6,12 +6,17 @@ from pathlib import Path
 import pytest
 
 from app.modernization.evidence_prompt import (
+    DECISION_WORDS,
     OUTPUT_SCHEMA,
     PROMPT_VERSION,
+    UNMIGRATED_DEDUCTIBLE_TEXT,
+    UNMIGRATED_LIMIT_TEXT,
     build_messages,
     check_output,
     claim_data_block,
     extract_json,
+    privacy_problems,
+    required_coverage_note,
 )
 from app.repositories import Repositories
 from app.seed import seed_database
@@ -93,3 +98,91 @@ def test_prompt_has_five_parts_and_version(repos):
 def test_extract_json_drops_scratchpad():
     raw = '<scratchpad>{"x": 1} thinking</scratchpad>\n{"claim_number": "JVM-CL-260014"}'
     assert extract_json(raw) == {"claim_number": "JVM-CL-260014"}
+
+
+def _inline(body, snapshot=None, **extra):
+    return {
+        "claim_number": "JVM-CL-990002",
+        "loss_type": "Water discharge",
+        "incident_date": "2026-11-01",
+        "status": "UNDER_REVIEW",
+        "coverage_snapshot": snapshot,
+        "evidence": [
+            {
+                "evidence_number": "JVM-EV-990010",
+                "status": "RECEIVED",
+                "category": "statement",
+                "body": body,
+            }
+        ],
+        **extra,
+    }
+
+
+def test_250902_needs_both_client_sentences(repos):
+    note = required_coverage_note(repos.get_claim("JVM-CL-250902")["coverage_snapshot"])
+    assert note == f"{UNMIGRATED_LIMIT_TEXT} {UNMIGRATED_DEDUCTIBLE_TEXT}"
+
+
+def test_deductible_only_gap_never_claims_the_dwelling_is_missing():
+    snapshot = {"schemaVersion": 1, "covLines": [{"cd": "DWEL", "lim": 30000000}], "dedAmt": 0}
+    claim = _inline("Statement: water under the sink.", snapshot)
+    assert required_coverage_note(snapshot) == UNMIGRATED_DEDUCTIBLE_TEXT
+    answer = {
+        "claim_number": "JVM-CL-990002",
+        "evidence_count": 1,
+        "verified_count": 0,
+        "facts": [],
+        "open_items": [],
+        "coverage_note": UNMIGRATED_LIMIT_TEXT,
+        "not_found": [],
+    }
+    assert any(p.startswith("rule") for p in check_output(answer, claim))
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "paid",
+        "pays",
+        "payments",
+        "denies",
+        "declined",
+        "not covered",
+        "is covered",
+        "excluded",
+        "eligible",
+        "owed",
+        "approved",
+        "settlement",
+    ],
+)
+def test_decision_words_are_caught(phrase):
+    assert DECISION_WORDS.search(f"The loss was {phrase} last week.")
+
+
+@pytest.mark.parametrize("ref", ["AS400-884219", "as400-884219", "AS400 884219", "AS/400-88421"])
+def test_legacy_refs_in_any_spelling_are_masked(ref):
+    block = claim_data_block(_inline(f"Statement: see legacy case {ref} for history."))
+    assert ref not in block
+    assert "[legacy ref removed]" in block
+
+
+def test_policyholder_details_inside_notes_are_scrubbed():
+    claim = _inline(
+        "Statement: Mara Quill at 12 Ash Lane called from 555-201-3344, mara@example.com.",
+        holder_name="Mara Quill",
+        property_address="12 Ash Lane",
+    )
+    block = claim_data_block(claim)
+    for leaked in ("Mara", "Quill", "12 Ash Lane", "555-201-3344", "mara@example.com"):
+        assert leaked not in block
+
+
+def test_pre_send_check_passes_seeded_claims_and_blocks_leaks(repos):
+    for number in ("JVM-CL-250871", "JVM-CL-250902", "JVM-CL-260014", "JVM-CL-260015"):
+        claim = repos.get_claim(number)
+        assert privacy_problems(build_messages(claim), claim) == []
+    claim = repos.get_claim("JVM-CL-260014")
+    leaky = {"messages": [{"content": f"holder is {claim['holder_name']}"}]}
+    assert privacy_problems(leaky, claim)
