@@ -96,10 +96,17 @@ def main() -> int:
     except ValueError as exc:
         print(f"structure gap: {exc}")
         return 2
-    print(json.dumps(answer, indent=2))
+    text, code = render(answer, claim)
+    print(text)
+    return code
+
+
+def render(answer: dict, claim: dict) -> tuple[str, int]:
+    """Gate first. The answer is shown only if it passes; a failure shows the problems only."""
     problems = check_output(answer, claim)
-    print("GATE: pass" if not problems else "GATE: fail\n- " + "\n- ".join(problems))
-    return 0 if not problems else 3
+    if problems:
+        return "GATE: fail (answer withheld)\n- " + "\n- ".join(problems), 3
+    return json.dumps(answer, indent=2) + "\nGATE: pass", 0
 
 
 if __name__ == "__main__":

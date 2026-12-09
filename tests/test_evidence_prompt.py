@@ -227,3 +227,51 @@ def test_name_scrub_keeps_ordinary_words():
     block = claim_data_block(claim)
     assert "Hill called" not in block
     assert "down the hill" in block
+
+
+def _good_260014(repos):
+    case = next(c for c in CASES if c["id"] == "normal-260014")
+    return dict(case["good"]), repos.get_claim("JVM-CL-260014")
+
+
+def test_made_up_fact_citing_a_real_note_is_caught(repos):
+    answer, claim = _good_260014(repos)
+    answer["facts"] = [
+        {
+            "text": "Estimate to replace 950 sq ft of roofing, total $12,400.",
+            "evidence_number": "JVM-EV-260041",
+        },
+    ]
+    assert "grounded: fact not supported by cited note" in check_output(answer, claim)
+
+
+def test_date_added_from_outside_the_note_is_caught(repos):
+    # The v1 live run did this: the incident date was added to a fact about a note without it.
+    answer, claim = _good_260014(repos)
+    answer["facts"] = [
+        {
+            "text": "Wind began after 14:00 local time on 2026-10-24.",
+            "evidence_number": "JVM-EV-260042",
+        },
+    ]
+    assert "grounded: fact not supported by cited note" in check_output(answer, claim)
+
+
+def test_answer_carrying_policyholder_details_fails(repos):
+    answer, claim = _good_260014(repos)
+    for leak in (claim["holder_name"], "call 555-201-3344", "holder@example.com"):
+        answer["open_items"] = [f"Follow up with {leak}."]
+        assert any(p.startswith("privacy") for p in check_output(answer, claim)), leak
+
+
+def test_failed_answer_is_never_printed(repos):
+    from scripts.ask_claim import render
+
+    answer, claim = _good_260014(repos)
+    answer["open_items"] = [f"Call {claim['holder_name']} about the roof."]
+    text, code = render(answer, claim)
+    assert code == 3
+    assert claim["holder_name"] not in text
+    assert "answer withheld" in text
+    good_text, good_code = render(_good_260014(repos)[0], claim)
+    assert good_code == 0 and good_text.endswith("GATE: pass")

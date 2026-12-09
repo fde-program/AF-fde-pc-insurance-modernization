@@ -246,10 +246,14 @@ def check_output(answer: dict[str, Any], claim: dict[str, Any]) -> list[str]:
         problems.append("grounded: evidence_count does not match the claim")
     if answer["verified_count"] != sum(e["status"] == "VERIFIED" for e in evidence):
         problems.append("grounded: verified_count does not match the claim")
+    bodies = {e["evidence_number"]: str(e["body"]) for e in evidence}
     for fact in answer["facts"]:
         if fact["evidence_number"] not in known:
             problems.append(f"grounded: cites unknown evidence {fact['evidence_number']}")
+        elif not _numbers_in(fact["text"]) <= _numbers_in(bodies[fact["evidence_number"]]):
+            problems.append("grounded: fact not supported by cited note")
     text = json.dumps(answer)
+    problems += _output_privacy_problems(text, claim)
     if _decision_wording(answer, evidence):
         problems.append("rule: decision wording in summary")
     if AS400_REF.search(text):
@@ -294,6 +298,29 @@ def _decision_wording(answer: dict[str, Any], evidence: list[dict[str, Any]]) ->
                 return True
     rest = [answer["open_items"], answer["coverage_note"], answer["not_found"]]
     return bool(SOFT_DECISION_WORDS.search(json.dumps(rest)))
+
+
+RECORD_ID = re.compile(r"\bJVM-[A-Z]{2}-\d{6}\b")
+NUMBER = re.compile(r"\d[\d,.:/-]*\d|\d")
+
+
+def _numbers_in(text: str) -> set[str]:
+    """Every number, date, time and amount in the text, normalised (commas dropped)."""
+    text = RECORD_ID.sub(" ", text)
+    return {n.replace(",", "") for n in NUMBER.findall(text)}
+
+
+def _output_privacy_problems(text: str, claim: dict[str, Any]) -> list[str]:
+    """Output side of the privacy rule: the answer must not carry protected details."""
+    problems = []
+    for field in ("holder_name", "property_address", "summary", "legacy_case_ref"):
+        value = str(claim.get(field) or "").strip()
+        if value and value.lower() in text.lower():
+            problems.append(f"privacy: answer contains the claim's {field}")
+    for name, pattern in (("email", EMAIL), ("phone", PHONE)):
+        if pattern.search(text):
+            problems.append(f"privacy: answer contains a {name}")
+    return problems
 
 
 def _digits(amount: str) -> str:

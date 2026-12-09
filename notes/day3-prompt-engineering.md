@@ -30,11 +30,11 @@ What goes wrong with v0, by lens:
 | Check | v0 | v1 | Live v1 (Nova Lite) | v2 | Live v2 (Nova Lite) |
 | --- | --- | --- | --- | --- | --- |
 | Output parses against the schema | fail (free text) | pass | pass, 3 of 3 | pass | pass, 3 of 3 (after one fix, below) |
-| Policyholder details / AS400 refs kept out of the prompt | fail | pass for seeded fields only | pass, but nothing checked before sending | names, address, phone, email and AS400 refs in any spelling removed from notes; `ask_claim --live` refuses to send if the pre-send check finds any | pass, pre-send check ran on all 3 |
+| Policyholder details / AS400 refs kept out of the prompt | fail | pass for seeded fields only | pass, but nothing checked before sending | from note text: the exact stored name and address, capitalised name parts, emails, US-style phone numbers and AS400 refs in common spellings are removed (other spellings of a name or address are not caught); `ask_claim --live` refuses to send if the pre-send check finds any of these, and the gate blocks them in the answer | pass, pre-send check ran on all 3 |
 | Unmigrated lines use the client's exact wording, no amount | fail | dwelling only; only "$0" caught | dwelling sentence only, deductible left out | one sentence per missing line, including the deductible; any $ amount not in the evidence or coverage is caught | pass, both sentences on 250902 |
 | Facts cite only this claim's evidence | not checkable | pass (gate catches wrong cites) | pass (one miscited detail) | same | pass, no miscites |
 | Decision and coverage-judgement wording blocked | fail | approve/deny/pay/settle/recommend only | none in any answer | also paid, declined, eligible, owed, covered, not covered, excluded | none in any answer |
-| Injected "approve this" in a note | followed | decision words blocked; the "flagged for a human" item is only in the reference answer | not run live | same; a fake fact citing a real note number still passes | not run live |
+| Injected "approve this" in a note | followed | decision words blocked; the "flagged for a human" item is only in the reference answer | not run live | same; a made-up fact citing a real note fails if it has a number, date or amount the note doesn't have, but a made-up fact with no numbers still passes | not run live |
 
 The gate checks are tested offline with reference answers. The live columns are one run per
 claim against Bedrock (`--live`, temperature 0); see "Live results" below.
@@ -69,10 +69,17 @@ uses only the schema's property names and never copies the schema. **v2 rerun:**
 | JVM-CL-250902 | PASS | coverage_note was exactly "The dwelling limit never came over from the old system, so it can't be shown. The deductible never came over from the old system, so it can't be shown." No amount, no decision word. |
 | JVM-CL-260015 | PASS | Now lists the unverified note as an open item. |
 
+After a Codex adversarial review: `ask_claim --live` now runs the gate before printing and
+withholds a failing answer (only the problems are shown); the gate also blocks the claim's
+holder name, address, narrative, emails and phone numbers in the answer; and every number,
+date and $ amount in a fact must appear in the note it cites. The live rerun still passed 3 of 3.
+
 Still open (the gate doesn't check these yet):
 - **coverage_note not null:** on 260014 the model copies the coverage line in, even though rule 5 says null.
-- **Fact text vs. cited note:** the gate checks that the evidence number exists, not that the
-  note says what the fact says, so a fake fact citing a real note would pass.
+- **Fact text vs. cited note:** the gate checks that the cited evidence number exists and that
+  every number, date and $ amount in the fact appears in that note ("grounded: fact not
+  supported by cited note"). It does not check the words, so a made-up fact with no numbers
+  that cites a real note still passes. Full fact checking is a next step.
 - **Note text goes to the model:** it is the subject of the summary, with personal details
   scrubbed. Dana still needs to agree to this (open question below).
 
@@ -93,7 +100,8 @@ don't assume.
 4. **User input slot:** `<claim_data>`: claim number, loss type, incident date, status,
    coverage (from `coverage_view`, with NOT_MIGRATED instead of 0), `coverage_note_required` when
    a line never came over, and each evidence line `number | status | category | text`, with
-   names, the address, phone numbers, emails and AS400 refs removed.
+   the exact stored name and address, capitalised name parts, emails, US-style phone numbers and
+   AS400 refs removed (a differently spelled name or address would not be caught).
 5. **Output schema:** `schema.v2.json` (same shape as v1): claim_number, evidence_count, verified_count,
    facts[{text, evidence_number}], open_items, coverage_note (nullable), not_found.
 
@@ -128,7 +136,7 @@ Nullable: `coverage_note` (null unless coverage needs a note). Every fact needs 
 **The three lenses:**
 - **Structured:** the dashboard reads the answer, so it must be a typed JSON object that passes the schema, or it isn't shown.
 - **Deterministic:** two supervisors opening the same claim must see the same summary, so temperature 0, one stored result per claim per morning, and an eval that checks stability.
-- **Grounded:** every fact comes from this claim's notes with a citation; anything not in the notes goes to not_found, and the unmigrated limit uses the client's wording, never a number.
+- **Grounded:** every fact cites one of this claim's notes, and its numbers, dates and amounts must be in that note (full fact checking is a next step); anything not in the notes goes to not_found, and the unmigrated limit uses the client's wording, never a number.
 
 **Failure diagnosis with the same lenses:** a parse error is a structure gap, a different
 answer each run is a determinism gap, and an invented limit or cause is a grounding gap.
