@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -18,6 +19,7 @@ from app.modernization.claim_summary import (
     build_model,
     enable_summary_log,
 )
+from app.modernization.llm_client import check_at_boot
 from app.modernization.local_baseline import (
     TOOL_SPECS,
     DeterministicSummaryGateway,
@@ -74,6 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     enable_summary_log()
     ai_settings = AiSettings.from_env()
     app.state.ai_settings = ai_settings
+    # Day 5: a missing key is reported at boot, not three layers deep on the first request.
+    # The desk still starts; summaries show "unavailable" until the key is set.
+    for problem in check_at_boot(ai_settings.mode):
+        logging.getLogger("loss_desk.ai").error("ai_config %s", problem)
     app.state.ai_model = build_model(ai_settings)  # None means the AI is switched off
     app.state.ai_spend = DailySpend(cap_usd=ai_settings.daily_cap_usd)
     app.state.ai_cache = SummaryCache()
