@@ -26,14 +26,19 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-import httpx
-
 from app.modernization.evidence_prompt import (
     build_messages,
     check_output,
     extract_json,
     privacy_problems,
     required_coverage_note,
+)
+from app.modernization.llm_client import (
+    BedrockConverseAdapter,
+    ClientConfig,
+    ClientError,
+    LLMClient,
+    LLMRequest,
 )
 
 LOG = logging.getLogger("loss_desk.ai")
@@ -154,48 +159,42 @@ class SummaryView:
 
 
 class BedrockModel:
-    """Amazon Bedrock Converse call. The key is read at call time and never logged."""
+    """Amazon Bedrock through the one LLM client (Day 5). The key is read at call time only."""
 
-    def __init__(self, settings: AiSettings) -> None:
+    def __init__(self, settings: AiSettings, client: LLMClient | None = None) -> None:
         self.settings = settings
         self.name = settings.model_id
+        self.client = client or LLMClient(
+            BedrockConverseAdapter(),
+            ClientConfig(
+                model_id=settings.model_id,
+                region=settings.region,
+                # The page waits on this call: two tries plus the wait must fit the setting.
+                timeout_seconds=settings.timeout_seconds / 2 - 0.5,
+                max_attempts=2,
+                max_backoff_seconds=1.0,
+            ),
+        )
 
     def complete(self, built: dict[str, Any]) -> ModelReply:
-        token = os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
-        if not token:
-            raise ModelUnavailable("no key")
-        body = {
-            "system": [{"text": built["system"]}],
-            "messages": [
-                {"role": m["role"], "content": [{"text": m["content"]}]} for m in built["messages"]
-            ],
-            "inferenceConfig": {"temperature": 0, "maxTokens": 1200},
-        }
-        url = (
-            f"https://bedrock-runtime.{self.settings.region}.amazonaws.com"
-            f"/model/{self.settings.model_id}/converse"
+        request = LLMRequest(
+            feature="evidence_summary",
+            prompt_version=str(built.get("prompt_version", "")),
+            system=built["system"],
+            messages=tuple({"role": m["role"], "content": m["content"]} for m in built["messages"]),
         )
         try:
-            response = httpx.post(
-                url,
-                json=body,
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=self.settings.timeout_seconds,
-            )
-            response.raise_for_status()
-            data = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
+            response = self.client.complete(request).response
+        except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
-        blocks = data.get("output", {}).get("message", {}).get("content", [])
-        usage = data.get("usage", {})
+        assert response is not None
         cost = (
-            usage.get("inputTokens", 0) * self.settings.price_in_per_million
-            + usage.get("outputTokens", 0) * self.settings.price_out_per_million
+            response.input_tokens * self.settings.price_in_per_million
+            + response.output_tokens * self.settings.price_out_per_million
         ) / 1_000_000
-        # Text blocks only; any reasoning blocks are skipped.
-        text = "".join(b.get("text", "") for b in blocks if "text" in b)
-        stop = str(data.get("stopReason") or "end_turn")
-        return ModelReply(text=text, model=self.name, cost_usd=cost, stop_reason=stop)
+        return ModelReply(
+            text=response.text, model=self.name, cost_usd=cost, stop_reason=response.stop_reason
+        )
 
 
 class StandInModel:

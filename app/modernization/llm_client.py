@@ -1,0 +1,284 @@
+"""The LLM API client: the one seam that talks to a model (Week 1 Day 5).
+
+Every model call in the app goes through ``LLMClient.complete``. Layers, in order:
+
+1. Config (``ClientConfig``): model id, timeout, max tokens and attempts, loaded once at boot.
+   ``check_at_boot`` says loudly when the AI is on but the key is missing.
+2. Model adapter (``ModelAdapter``): turns our request into one provider's wire format and back.
+   ``BedrockConverseAdapter`` is the real one; tests pass a fake. Swapping provider = one class.
+3. Request builder (``fit_budget``): estimates input tokens and refuses a prompt that would not
+   leave room for the answer, before anything is sent.
+4. Resilient transport (``LLMClient._send``): timeout on every call; retries only transient
+   failures (429, 5xx, timeouts, dropped connections) with capped exponential backoff and full
+   jitter; never retries other 4xx.
+5. Validator: the caller passes ``validate``; output is untrusted until it returns no problems.
+   Retrying invalid output is the caller's job (``claim_summary`` does one bounded retry), so
+   the two retry loops never stack.
+6. Logger: one line per call with request id, model, tokens, ms, attempts and outcome. Never
+   the prompt, the answer, or the key.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import random
+import re
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+import httpx
+
+LOG = logging.getLogger("loss_desk.llm")
+KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
+NOVA_LITE = "us.amazon.nova-lite-v1:0"
+TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
+CHARS_PER_TOKEN = 4  # rough English estimate; the provider's usage numbers are the truth
+
+
+class ClientError(Exception):
+    """Base for client failures. Messages never hold prompt text or secrets."""
+
+
+class ConfigError(ClientError):
+    pass
+
+
+class BudgetExceeded(ClientError):
+    pass
+
+
+class TransientError(ClientError):
+    """Worth retrying: rate limit, server error, timeout or dropped connection."""
+
+
+class PermanentError(ClientError):
+    """Not worth retrying: bad request, auth, not found."""
+
+
+# ---- 1. Config ----------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class ClientConfig:
+    model_id: str = NOVA_LITE
+    region: str = "us-east-1"
+    timeout_seconds: float = 10.0
+    max_output_tokens: int = 1200
+    context_window_tokens: int = 300_000
+    max_attempts: int = 3  # transport tries per call, the first one included
+    base_backoff_seconds: float = 0.5
+    max_backoff_seconds: float = 8.0
+
+    @classmethod
+    def from_env(cls) -> ClientConfig:
+        return cls(
+            model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
+            region=os.getenv("AWS_REGION") or "us-east-1",
+            timeout_seconds=float(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS", "10")),
+        )
+
+
+def check_at_boot(mode: str) -> list[str]:
+    """Problems with the AI setup, found at startup instead of on the first request."""
+    if mode == "bedrock" and not os.environ.get(KEY_ENV):
+        return [f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"]
+    if mode not in ("off", "bedrock", "standin"):
+        return [f"LOSS_DESK_AI={mode!r} is not off, bedrock or standin; AI stays off"]
+    return []
+
+
+# ---- 2. Model adapter ---------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class LLMRequest:
+    feature: str
+    prompt_version: str
+    system: str
+    messages: tuple[dict[str, str], ...]
+    max_output_tokens: int | None = None
+    request_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+
+
+@dataclass(frozen=True, slots=True)
+class LLMResponse:
+    text: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    stop_reason: str
+    request_id: str
+    attempts: int = 1
+
+
+class ModelAdapter(Protocol):
+    name: str
+
+    def send(self, request: LLMRequest, config: ClientConfig) -> LLMResponse: ...
+
+
+class BedrockConverseAdapter:
+    """Amazon Bedrock Converse over HTTPS with a bearer key read from the environment."""
+
+    def __init__(self, http: httpx.Client | None = None) -> None:
+        self.http = http
+        self.name = "bedrock-converse"
+
+    def send(self, request: LLMRequest, config: ClientConfig) -> LLMResponse:
+        token = os.environ.get(KEY_ENV)
+        if not token:
+            raise ConfigError("no model key configured")
+        body = {
+            "system": [{"text": request.system}],
+            "messages": [
+                {"role": m["role"], "content": [{"text": m["content"]}]} for m in request.messages
+            ],
+            "inferenceConfig": {
+                "temperature": 0,
+                "maxTokens": request.max_output_tokens or config.max_output_tokens,
+            },
+        }
+        url = (
+            f"https://bedrock-runtime.{config.region}.amazonaws.com"
+            f"/model/{config.model_id}/converse"
+        )
+        post = self.http.post if self.http is not None else httpx.post
+        try:
+            response = post(
+                url,
+                json=body,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=config.timeout_seconds,
+            )
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            raise TransientError(type(exc).__name__) from None
+        if response.status_code in TRANSIENT_STATUS:
+            raise TransientError(f"http {response.status_code}")
+        if response.status_code >= 400:
+            raise PermanentError(f"http {response.status_code}")
+        try:
+            data = response.json()
+        except ValueError:
+            raise TransientError("response was not JSON") from None
+        blocks = data.get("output", {}).get("message", {}).get("content", [])
+        usage = data.get("usage", {})
+        return LLMResponse(
+            text="".join(b.get("text", "") for b in blocks if "text" in b),
+            model=config.model_id,
+            input_tokens=int(usage.get("inputTokens", 0)),
+            output_tokens=int(usage.get("outputTokens", 0)),
+            stop_reason=str(data.get("stopReason") or "end_turn"),
+            request_id=request.request_id,
+        )
+
+
+# ---- 3. Request builder -------------------------------------------------------------------
+def estimate_tokens(text: str) -> int:
+    return max(1, len(text) // CHARS_PER_TOKEN)
+
+
+def fit_budget(request: LLMRequest, config: ClientConfig) -> int:
+    """Estimated input tokens; raises if the answer would not have its reserved room."""
+    used = estimate_tokens(request.system) + sum(
+        estimate_tokens(m["content"]) for m in request.messages
+    )
+    reserve = request.max_output_tokens or config.max_output_tokens
+    if used + reserve > config.context_window_tokens:
+        raise BudgetExceeded(f"about {used} input tokens + {reserve} reserved > window")
+    return used
+
+
+# ---- 6. Logger (shapes, never contents) ---------------------------------------------------
+SECRETISH = re.compile(r"(Bearer\s+\S+|ABSK[A-Za-z0-9+/=]{8,}|AKIA[0-9A-Z]{16})")
+
+
+def redact(text: str) -> str:
+    return SECRETISH.sub("[redacted]", text)
+
+
+# ---- 4 + 5. The client: transport and validation ------------------------------------------
+@dataclass(frozen=True, slots=True)
+class ClientResult:
+    response: LLMResponse | None
+    problems: tuple[str, ...] = ()
+    outcome: str = "ok"  # ok | invalid | failed
+
+
+class LLMClient:
+    def __init__(
+        self,
+        adapter: ModelAdapter,
+        config: ClientConfig | None = None,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        rand: Callable[[], float] = random.random,
+    ) -> None:
+        self.adapter = adapter
+        self.config = config or ClientConfig()
+        self._sleep = sleep
+        self._rand = rand
+
+    def backoff(self, attempt: int) -> float:
+        """Full jitter: a random wait between 0 and min(cap, base * 2**attempt)."""
+        ceiling = min(
+            self.config.max_backoff_seconds, self.config.base_backoff_seconds * 2 ** (attempt - 1)
+        )
+        return ceiling * self._rand()
+
+    def _send(self, request: LLMRequest) -> LLMResponse:
+        last: ClientError | None = None
+        for attempt in range(1, self.config.max_attempts + 1):
+            try:
+                reply = self.adapter.send(request, self.config)
+                return LLMResponse(**{**_fields(reply), "attempts": attempt})
+            except TransientError as exc:
+                last = exc
+                if attempt < self.config.max_attempts:
+                    self._sleep(self.backoff(attempt))
+        raise last or TransientError("no attempts")
+
+    def complete(
+        self,
+        request: LLMRequest,
+        validate: Callable[[LLMResponse], list[str]] | None = None,
+    ) -> ClientResult:
+        started = time.monotonic()
+        est = 0
+        try:
+            est = fit_budget(request, self.config)
+            response = self._send(request)
+        except ClientError as exc:
+            self._log(request, None, started, "failed", est, type(exc).__name__)
+            raise
+        problems = tuple(validate(response)) if validate else ()
+        outcome = "invalid" if problems else "ok"
+        self._log(request, response, started, outcome, est, "")
+        return ClientResult(response, problems, outcome)
+
+    def _log(self, request, response, started, outcome, est, error) -> None:
+        LOG.info(
+            "llm_call id=%s feature=%s prompt=%s model=%s in=%d out=%d est_in=%d ms=%d "
+            "attempts=%d outcome=%s error=%s",
+            request.request_id,
+            request.feature,
+            request.prompt_version,
+            self.config.model_id,
+            response.input_tokens if response else 0,
+            response.output_tokens if response else 0,
+            est,
+            int((time.monotonic() - started) * 1000),
+            response.attempts if response else 0,
+            outcome,
+            redact(error),
+        )
+
+
+def _fields(reply: LLMResponse) -> dict[str, Any]:
+    return {
+        "text": reply.text,
+        "model": reply.model,
+        "input_tokens": reply.input_tokens,
+        "output_tokens": reply.output_tokens,
+        "stop_reason": reply.stop_reason,
+        "request_id": reply.request_id,
+    }
