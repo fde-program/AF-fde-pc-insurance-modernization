@@ -50,3 +50,15 @@ Smaller ones:
 | 20 | The retry asks the model to fix an answer it can't see (the first answer isn't sent back). At temperature 0 it often repeats the mistake. | Follow-up, on purpose: sending the answer back would send model-written text again (finding 9). Better rule names in the feedback come first; measure the retry fix rate on live runs. |
 
 All checks after the fixes: ruff, ruff format, pytest (183 passed), check_docs, gitleaks.
+
+## Third pass: Codex review of dev against main
+
+Ran `codex review --base main` (high effort) after #12 and #13 were merged. I checked both
+findings in the code before doing anything. Tests are in `tests/test_week1_codex_fixes.py`.
+
+| # | Layer | Finding | Blocks? | Status |
+| --- | --- | --- | --- | --- |
+| 21 | Validator | The dollar-amount check dropped the cents, so `$100.99` in a note let `$100.01` through, and `$100` let `$100.99` through. Facts were partly covered by the number check, but other fields like open items and the coverage note weren't. | Blocks | Fixed: amounts are compared with cents kept (`1,200` and `1200.00` still match). |
+| 22 | Validator | A fact with no numbers isn't checked against its cited note, so a made-up claim ("fire destroyed the building") citing a roof note can pass if it avoids decision words and private details. | Follow-up | Open. A real fix needs a meaning check (overlap with the note, or a second model as a judge), not a regex. The decision-word and privacy rules still apply, and an adjuster reads the cited notes. |
+
+All checks after the fixes: ruff, ruff format, pytest (190 passed), check_docs, gitleaks.

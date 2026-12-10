@@ -324,7 +324,14 @@ def _output_privacy_problems(text: str, claim: dict[str, Any]) -> list[str]:
 
 
 def _digits(amount: str) -> str:
-    return amount.split(".")[0].replace(",", "")
+    """Normalise a dollar amount with its cents kept: "1,200", "1200.0" and "1200.00" match."""
+    from decimal import Decimal, InvalidOperation
+
+    raw = amount.replace(",", "")
+    try:
+        return str(Decimal(raw).normalize())
+    except InvalidOperation:
+        return raw
 
 
 def privacy_problems(built: dict[str, Any], claim: dict[str, Any]) -> list[str]:
