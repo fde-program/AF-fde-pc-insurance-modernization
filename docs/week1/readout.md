@@ -24,7 +24,7 @@
 | Provider swap is cheap | `docs/week1/provider-parity.md` |
 | Cost | `docs/cost-estimate.md`, `notes/day4-tokens-and-guardrails.md` |
 
-All checks: ruff, ruff format, pytest (159 passed), check_docs.
+All checks: ruff, ruff format, pytest (183 passed), check_docs.
 
 ## Claude Code retro
 

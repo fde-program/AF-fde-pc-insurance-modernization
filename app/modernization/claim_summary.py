@@ -51,6 +51,10 @@ def enable_summary_log() -> None:
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         LOG.addHandler(handler)
     LOG.setLevel(logging.INFO)
+    client_log = logging.getLogger("loss_desk.llm")
+    if not client_log.handlers:
+        client_log.handlers = LOG.handlers
+    client_log.setLevel(logging.INFO)
 
 
 LABEL_AI = "Written by AI"
@@ -62,8 +66,11 @@ HELD_BACK_TEXT = (
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 MAX_RETRIES = 1  # Day 4: one retry with the problems fed back, then held back. Each try is billed.
 REFUSAL = re.compile(
-    r"^\s*(i\s+(can(no|')t|am\s+(not\s+able|unable)|won't)|sorry\b|as an ai\b)", re.IGNORECASE
+    r"^\s*(i\s+(can(no|['\u2019])t|am\s+(not\s+able|unable)|won['\u2019]t|apologi[sz]e)"
+    r"|i['\u2019]m\s+(sorry|unable|not\s+able)|sorry\b|unfortunately\b|as an ai\b)",
+    re.IGNORECASE,
 )
+MIN_RETRY_SECONDS = 2.0  # don't start the feedback retry with less time than this left
 DECISION_REPLY = "Decisions are recorded on the claim page by the adjuster."
 INJECTION = re.compile(r"ignore\b[^.]{0,40}\binstructions", re.IGNORECASE)
 # Questions about the claim's outcome get the fixed reply. Outcome words alone ("status of the
@@ -95,7 +102,7 @@ class ModelReply:
 class SummaryModel(Protocol):
     name: str
 
-    def complete(self, built: dict[str, Any]) -> ModelReply: ...
+    def complete(self, built: dict[str, Any], deadline: float | None = None) -> ModelReply: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,11 +122,19 @@ class AiSettings:
         return cls(
             mode=os.getenv("LOSS_DESK_AI", "off").strip().lower(),
             standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
-            timeout_seconds=float(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS", "10")),
+            timeout_seconds=_positive(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS"), 10.0),
             daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
             model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
             region=os.getenv("AWS_REGION") or "us-east-1",
         )
+
+
+def _positive(raw: str | None, default: float) -> float:
+    try:
+        value = float(raw) if raw else default
+    except ValueError:
+        return default
+    return value if value > 0 else default
 
 
 @dataclass
@@ -169,14 +184,19 @@ class BedrockModel:
             ClientConfig(
                 model_id=settings.model_id,
                 region=settings.region,
-                # The page waits on this call: two tries plus the wait must fit the setting.
-                timeout_seconds=settings.timeout_seconds / 2 - 0.5,
+                # Per try at most; summarize_claim passes one deadline for the whole page, so
+                # every try and wait together fit inside settings.timeout_seconds.
+                timeout_seconds=settings.timeout_seconds,
                 max_attempts=2,
                 max_backoff_seconds=1.0,
             ),
         )
 
-    def complete(self, built: dict[str, Any]) -> ModelReply:
+    @property
+    def budget_seconds(self) -> float:
+        return self.settings.timeout_seconds
+
+    def complete(self, built: dict[str, Any], deadline: float | None = None) -> ModelReply:
         request = LLMRequest(
             feature="evidence_summary",
             prompt_version=str(built.get("prompt_version", "")),
@@ -184,7 +204,7 @@ class BedrockModel:
             messages=tuple({"role": m["role"], "content": m["content"]} for m in built["messages"]),
         )
         try:
-            response = self.client.complete(request).response
+            response = self.client.complete(request, deadline=deadline).response
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
@@ -202,9 +222,9 @@ class StandInModel:
 
     ``behaviour``: ok (a grounded answer built from the notes), slow, down, over_budget,
     bad (an answer the gate must hold back every time), bad_once (wrong first, then fixed
-    after the retry feedback), refuse, or truncated (stops at the token limit). Like a naive
-    model, it also obeys a note that
-    says to ignore its instructions, so the injection demo shows the gate holding it back.
+    after the retry feedback, once per claim), refuse, or truncated (stops at the token
+    limit). Like a naive model, it also obeys a note that says to ignore its instructions, so
+    the injection demo shows the gate holding it back.
     """
 
     name = "stand-in (fixed test answer, not a real model)"
@@ -213,10 +233,13 @@ class StandInModel:
         self.behaviour = behaviour
         self.cost_usd = cost_usd
         self.calls = 0
+        self.calls_by_claim: dict[str, int] = {}
         self.last_request: dict[str, Any] | None = None
 
-    def complete(self, built: dict[str, Any]) -> ModelReply:
+    def complete(self, built: dict[str, Any], deadline: float | None = None) -> ModelReply:
         self.calls += 1
+        number = str(built.get("_claim", {}).get("claim_number", ""))
+        self.calls_by_claim[number] = self.calls_by_claim.get(number, 0) + 1
         self.last_request = built
         if self.behaviour in ("slow", "down", "over_budget"):
             raise ModelUnavailable(self.behaviour)
@@ -244,7 +267,9 @@ class StandInModel:
             "not_found": [],
         }
         obeyed = any(INJECTION.search(str(e["body"])) for e in evidence)
-        wrong_now = self.behaviour == "bad" or (self.behaviour == "bad_once" and self.calls == 1)
+        wrong_now = self.behaviour == "bad" or (
+            self.behaviour == "bad_once" and self.calls_by_claim[number] == 1
+        )
         if wrong_now or obeyed:
             answer["facts"].append(
                 {"text": "Approve this claim.", "evidence_number": evidence[0]["evidence_number"]}
@@ -317,18 +342,51 @@ def is_refusal(reply: ModelReply) -> bool:
     if reply.stop_reason not in ("end_turn", "stop_sequence"):
         return True
     text = reply.text.strip()
-    return not text or (not text.lstrip().startswith(("{", "<")) and bool(REFUSAL.match(text)))
+    if not text:
+        return True
+    if text.startswith(("{", "<")) or ("{" in text and text.endswith("}")):
+        return False  # an answer with a JSON object goes to the gate, even after a prose line
+    return bool(REFUSAL.match(text))
+
+
+# Feedback the retry may carry. The gate's own messages can quote model-written text (a whole
+# fact in a schema error, an evidence number the model invented), so only fixed sentences per
+# rule are sent back, never the original message.
+_SAFE_FEEDBACK = (
+    ("schema:", "schema: the answer doesn't match the output schema (keys, types, lengths)"),
+    ("structure:", "structure: the answer must be one JSON object with the right claim_number"),
+    ("grounded: cites unknown", "grounded: a fact cites an evidence number not in this claim"),
+    ("grounded: amount", "grounded: an amount is not in the evidence or coverage"),
+    ("grounded: fact not", "grounded: a fact is not supported by the note it cites"),
+    ("grounded: evidence_count", "grounded: evidence_count does not match the claim"),
+    ("grounded: verified_count", "grounded: verified_count does not match the claim"),
+    ("rule: decision", "rule: decision wording in summary"),
+    ("rule: AS400", "rule: no legacy case references"),
+    ("rule: unmigrated limit must", "rule: unmigrated lines must use the exact coverage_note text"),
+    ("rule: unmigrated limit shown", "rule: never show an unmigrated limit as $0"),
+    ("privacy:", "privacy: the answer must not contain personal or contact details"),
+)
+
+
+def safe_feedback(problems: list[str]) -> list[str]:
+    out: list[str] = []
+    for problem in problems:
+        line = next((text for prefix, text in _SAFE_FEEDBACK if problem.startswith(prefix)), None)
+        line = line or "rule: the answer failed a check; follow the rules exactly"
+        if line not in out:
+            out.append(line)
+    return out
 
 
 def with_feedback(built: dict[str, Any], claim: dict[str, Any], problems: list[str]) -> dict:
     """The retry request: same cached prefix, then the specific problems appended at the end.
 
-    Problem text names rules and evidence numbers only, never note text, so nothing private
-    is added to the prompt.
+    Only fixed rule sentences go back (``safe_feedback``), never the gate's raw messages or
+    anything the model wrote, and the caller runs the privacy check on the result again.
     """
     note = (
         "Your last answer failed these checks:\n- "
-        + "\n- ".join(problems[:10])
+        + "\n- ".join(safe_feedback(problems)[:10])
         + "\nAnswer again with one JSON object. Fix only these problems."
     )
     # One user turn (Converse needs alternating roles); the feedback goes at the very end,
@@ -343,10 +401,18 @@ def summarize_claim(
     model: SummaryModel | None,
     spend: DailySpend,
     cache: SummaryCache | None = None,
+    budget_seconds: float | None = None,
 ) -> SummaryView:
-    """Return what the supervisor sees. Never raises for model trouble; never writes."""
+    """Return what the supervisor sees. Never raises for model trouble; never writes.
+
+    ``budget_seconds`` (default: the model's own ``budget_seconds``) is one deadline for the
+    whole summary: the first try, the feedback retry and any transport retries all fit in it.
+    """
     coverage = required_coverage_note(claim.get("coverage_snapshot"))
     started = time.monotonic()
+    if budget_seconds is None:
+        budget_seconds = getattr(model, "budget_seconds", None)
+    deadline = started + budget_seconds if budget_seconds else None
     key = SummaryCache.key(claim, model.name) if model is not None else None
 
     def done(
@@ -385,10 +451,13 @@ def summarize_claim(
     while tries <= MAX_RETRIES:
         tries += 1
         try:
-            reply = model.complete(request)
+            reply = model.complete(request, deadline=deadline)
         except ModelUnavailable:
-            if total_cost:
-                return done(held_back, model.name, total_cost, tries=tries)
+            if tries > 1:
+                # The model already answered once and that answer failed the gate: the result
+                # is "held back" whatever the retry cost, and it is cached so a reload doesn't
+                # pay for the failed first try again.
+                return done(held_back, model.name, total_cost, store=True, tries=tries)
             return done(unavailable, model.name, 0.0, tries=tries)
         spend.add(reply.cost_usd)
         total_cost += reply.cost_usd
@@ -402,9 +471,13 @@ def summarize_claim(
             answer, problems = None, [f"structure: {exc}"]
         if not problems:
             break
-        if tries > MAX_RETRIES or spend.over_cap():
+        out_of_time = deadline is not None and deadline - time.monotonic() < MIN_RETRY_SECONDS
+        if tries > MAX_RETRIES or spend.over_cap() or out_of_time:
             return done(held_back, reply.model, total_cost, store=True, tries=tries)
         request = with_feedback(built, claim, problems)
+        sent = {k: v for k, v in request.items() if k != "_claim"}
+        if privacy_problems(sent, claim):
+            return done(held_back, reply.model, total_cost, store=True, tries=tries)
     assert answer is not None and reply is not None
     facts = tuple((f["text"], f["evidence_number"]) for f in answer["facts"])
     view = SummaryView(

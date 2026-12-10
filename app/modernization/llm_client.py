@@ -36,6 +36,7 @@ LOG = logging.getLogger("loss_desk.llm")
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
+MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this
 CHARS_PER_TOKEN = 4  # rough English estimate; the provider's usage numbers are the truth
 
 
@@ -70,14 +71,8 @@ class ClientConfig:
     max_attempts: int = 3  # transport tries per call, the first one included
     base_backoff_seconds: float = 0.5
     max_backoff_seconds: float = 8.0
-
-    @classmethod
-    def from_env(cls) -> ClientConfig:
-        return cls(
-            model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
-            region=os.getenv("AWS_REGION") or "us-east-1",
-            timeout_seconds=float(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS", "10")),
-        )
+    # No from_env here on purpose: the app builds this from AiSettings, which owns env parsing
+    # and the page deadline, so there is one place that reads the settings.
 
 
 def check_at_boot(mode: str) -> list[str]:
@@ -114,7 +109,9 @@ class LLMResponse:
 class ModelAdapter(Protocol):
     name: str
 
-    def send(self, request: LLMRequest, config: ClientConfig) -> LLMResponse: ...
+    def send(
+        self, request: LLMRequest, config: ClientConfig, timeout: float | None = None
+    ) -> LLMResponse: ...
 
 
 class BedrockConverseAdapter:
@@ -124,7 +121,9 @@ class BedrockConverseAdapter:
         self.http = http
         self.name = "bedrock-converse"
 
-    def send(self, request: LLMRequest, config: ClientConfig) -> LLMResponse:
+    def send(
+        self, request: LLMRequest, config: ClientConfig, timeout: float | None = None
+    ) -> LLMResponse:
         token = os.environ.get(KEY_ENV)
         if not token:
             raise ConfigError("no model key configured")
@@ -148,13 +147,15 @@ class BedrockConverseAdapter:
                 url,
                 json=body,
                 headers={"Authorization": f"Bearer {token}"},
-                timeout=config.timeout_seconds,
+                timeout=timeout if timeout is not None else config.timeout_seconds,
             )
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             raise TransientError(type(exc).__name__) from None
+        except httpx.HTTPError as exc:  # decoding errors, too many redirects, anything else
+            raise PermanentError(type(exc).__name__) from None
         if response.status_code in TRANSIENT_STATUS:
             raise TransientError(f"http {response.status_code}")
-        if response.status_code >= 400:
+        if not 200 <= response.status_code < 300:  # 3xx is not an answer either
             raise PermanentError(f"http {response.status_code}")
         try:
             data = response.json()
@@ -212,41 +213,53 @@ class LLMClient:
         *,
         sleep: Callable[[float], None] = time.sleep,
         rand: Callable[[], float] = random.random,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.adapter = adapter
+        self._clock = clock
         self.config = config or ClientConfig()
         self._sleep = sleep
         self._rand = rand
 
     def backoff(self, attempt: int) -> float:
-        """Full jitter: a random wait between 0 and min(cap, base * 2**attempt)."""
+        """Full jitter: a random wait between 0 and min(cap, base * 2**(attempt - 1))."""
         ceiling = min(
             self.config.max_backoff_seconds, self.config.base_backoff_seconds * 2 ** (attempt - 1)
         )
         return ceiling * self._rand()
 
-    def _send(self, request: LLMRequest) -> LLMResponse:
+    def _send(self, request: LLMRequest, deadline: float | None) -> LLMResponse:
+        """Retry transient errors only. With a deadline, every try and wait fits inside it."""
         last: ClientError | None = None
         for attempt in range(1, self.config.max_attempts + 1):
+            timeout = self.config.timeout_seconds
+            if deadline is not None:
+                timeout = min(timeout, deadline - self._clock())
+                if timeout < MIN_TRY_SECONDS:
+                    raise last or TransientError("no time left before the deadline")
             try:
-                reply = self.adapter.send(request, self.config)
+                reply = self.adapter.send(request, self.config, timeout)
                 return LLMResponse(**{**_fields(reply), "attempts": attempt})
             except TransientError as exc:
                 last = exc
                 if attempt < self.config.max_attempts:
-                    self._sleep(self.backoff(attempt))
+                    wait = self.backoff(attempt)
+                    if deadline is not None and self._clock() + wait + MIN_TRY_SECONDS > deadline:
+                        break
+                    self._sleep(wait)
         raise last or TransientError("no attempts")
 
     def complete(
         self,
         request: LLMRequest,
         validate: Callable[[LLMResponse], list[str]] | None = None,
+        deadline: float | None = None,
     ) -> ClientResult:
         started = time.monotonic()
         est = 0
         try:
             est = fit_budget(request, self.config)
-            response = self._send(request)
+            response = self._send(request, deadline)
         except ClientError as exc:
             self._log(request, None, started, "failed", est, type(exc).__name__)
             raise

@@ -48,7 +48,7 @@ class ScriptedAdapter:
         self.steps = list(steps)
         self.calls = 0
 
-    def send(self, request, config):
+    def send(self, request, config, timeout=None):
         self.calls += 1
         step = self.steps.pop(0)
         if isinstance(step, Exception):
@@ -234,10 +234,3 @@ def test_every_library_entry_has_its_schema_file():
 
     for entry in prompt_library.LIBRARY.values():
         assert (PROJECT_ROOT / entry.schema_file).exists()
-
-
-def test_summary_worst_case_wait_fits_the_page_timeout():
-    settings = AiSettings(mode="bedrock", timeout_seconds=10)
-    cfg = BedrockModel(settings).client.config
-    worst = cfg.max_attempts * cfg.timeout_seconds + cfg.max_backoff_seconds
-    assert worst <= settings.timeout_seconds
