@@ -25,8 +25,11 @@ Start the desk in one terminal, and leave it running:
 ```bash
 LOSS_DESK_AI=off uv run python run.py                      # Version B (default)
 LOSS_DESK_AI=standin uv run python run.py                  # rehearsal only
-LOSS_DESK_AI=bedrock uv run python run.py                  # Version A, only after a yes to question 1
+LOSS_DESK_AI=bedrock uv run --env-file .env python run.py # Version A, only after a yes to question 1
 ```
+
+The app doesn't read `.env` by itself: `--env-file .env` is what hands it the key. Without it the
+start-up log says the key is missing and summaries show "unavailable".
 
 Open <http://127.0.0.1:8765/welcome> and choose **Eli Brooks, Claims adjuster** (the supervisor role
 until Dana answers question 7).

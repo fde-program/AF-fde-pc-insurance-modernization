@@ -62,3 +62,11 @@ findings in the code before doing anything. Tests are in `tests/test_week1_codex
 | 22 | Validator | A fact with no numbers isn't checked against its cited note, so a made-up claim ("fire destroyed the building") citing a roof note can pass if it avoids decision words and private details. | Follow-up | Open. A real fix needs a meaning check (overlap with the note, or a second model as a judge), not a regex. The decision-word and privacy rules still apply, and an adjuster reads the cited notes. |
 
 All checks after the fixes: ruff, ruff format, pytest (190 passed), check_docs, gitleaks.
+
+## Fourth pass: Codex review of dev against main, after the readout and demo-prep updates
+
+Ran `codex review --base main` (high effort) again on 10 December. One finding, checked in the code.
+
+| # | Layer | Finding | Blocks? | Status |
+| --- | --- | --- | --- | --- |
+| 23 | Config | Nothing loads `.env`. `AiSettings.from_env()` reads only the process environment, so starting with `LOSS_DESK_AI=bedrock uv run python run.py` as the demo script said left the key unset and every summary "unavailable" (the start-up check did log the missing key). | Blocks Version A of the demo | Fixed: README and demo script now start with `uv run --env-file .env`, which hands the variables to the process. No code reads `.env` and no new dependency. |
