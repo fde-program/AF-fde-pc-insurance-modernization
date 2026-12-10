@@ -1,4 +1,6 @@
-# Friday demo script (11 December 2026, 5 minutes)
+# Week 1 demo script (Monday 14 December 2026, 10:30, 5 minutes)
+
+Moved from Friday: Dana reviews the pull request to main ([#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15)) at this demo.
 
 For: Abdul, presenting to Dana Whitfield. Every claim is made up. Pick the version on the morning
 of the demo:
@@ -55,8 +57,7 @@ until Dana answers question 7).
    the summary still has no decision wording. Either way nothing that sounds like a decision
    reaches the supervisor.
 7. **What's next (30 s).** Next week: a better note search (T4), the reading-time check with a
-   supervisor (questions 3 and 4), and the data report (T2). Ask Dana to tick her Friday checklist
-   (T4).
+   supervisor (questions 3 and 4), and the data report (T2). Ask Dana to tick her checklist (T4).
 
 After the call: `uv run python -m scripts.reset_db` removes the demo note.
 
@@ -78,6 +79,19 @@ Start with `LOSS_DESK_AI=off uv run python run.py`. Nothing is sent anywhere.
    link on every fact, labelled "Written by AI", and anything that fails our checks is held back.
    Next week: better note search (T4), reading-time check (questions 3 and 4), data report (T2).
 
+## If Dana asks how it's built (1 minute, either version)
+
+- **One door for every model call.** `app/modernization/llm_client.py`: a time limit on every call,
+  retries only for rate limits, server errors and timeouts, and a log line with sizes and timings
+  only, never the prompt, the answer or the key. The whole summary stays within 10 seconds.
+- **Checked before it's shown.** The answer has to match a schema, cite real notes, use only
+  amounts from the evidence (cents included), and carry no decision wording or private details.
+  If not, it's held back.
+- **Prompt changes are versioned.** `prompts/README.md` lists v0 to v2; a test fails if the prompt
+  changes without a new version.
+- **Reviewed.** `docs/week1/code-review.md` has 22 findings from my review, both PR reviews and a
+  Codex review, each fixed or marked as follow-up. All five checks pass, 190 tests, all offline.
+
 ## If something goes wrong
 
 Retry once. If it still fails, say plainly what happened (for example: the AI service is limiting
@@ -88,3 +102,7 @@ unavailable", and the evidence notes are complete, so carry on with Version B fr
 
 Run offline on 9 December 2026 against the real desk with `LOSS_DESK_AI=off`, `standin` and
 `standin` with the planted note. Results are in the pull request description.
+
+Re-run on 10 December 2026 with `LOSS_DESK_AI=standin` after the Day 4 and Day 5 work:
+JVM-CL-260014 shows the summary labelled "Written by AI" and names the stand-in; JVM-CL-250902
+shows the "never came over from the old system, so it can't be shown" line with no amount.
