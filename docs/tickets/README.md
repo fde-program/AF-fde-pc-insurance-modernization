@@ -4,18 +4,19 @@ These are the Week 1 tickets for Dana Whitfield's request (quoted in full at the
 page). Each ticket has a user story, a "Done when" checklist and its current status.
 
 **Sign-off:** Dana's sign-off on tickets is her verdict on each one by email (and in the
-workspace's ticket reviews). As of Wednesday 9 December 2026:
+workspace's ticket reviews). As of Thursday 10 December 2026:
 
-- **Approved:** T1, T2, T3 (including the deductible sentence), T4, T5, T7.
-- **Changes requested:** T6. Dana asked us to mark the item about sending notes to the AI
-  service as waiting on her answer to question 1, and not to build on it yet. Done.
-- **Waiting for her verdict:** T8 (sent in full on 9 December).
+- **Approved:** all eight, T1 to T8.
+- Questions 1 and 9 are still waiting on Dana, so nothing is built on them. T6's item about
+  sending notes to the AI service stays on hold until question 1 is answered.
 
 Questions 1, 3 and 4 are waiting on Dana, and nothing is built on them. The tickets are in
 [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8), which replaces
 PR #4.
 
-**Demo:** Friday 11 December 2026. Everything in the demo uses made-up claims only.
+**Pull request to main:** [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15), due Friday 11 December 2026 at noon.
+
+**Demo:** Monday 14 December 2026, 10:30, where Dana reviews #15. Everything in the demo uses made-up claims only.
 
 | Ticket | What it is | Dana's verdict | Status | Pull requests |
 | --- | --- | --- | --- | --- |
@@ -24,11 +25,11 @@ PR #4.
 | T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 | T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | Not started | None yet |
 | T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | In progress | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Changes requested (made) | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 | T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
-| T8 | [Tests run without a network](T8-tests-without-network.md) | Waiting | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 
-Statuses are as of Wednesday 9 December 2026. A ticket is done only when every box in its
+Verdicts are as of Thursday 10 December 2026; the Status column is as of Wednesday 9 December. A ticket is done only when every box in its
 checklist is ticked and all automated checks pass.
 
 ## What we need from you
