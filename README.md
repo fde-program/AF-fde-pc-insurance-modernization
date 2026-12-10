@@ -33,6 +33,10 @@ uv run python -m scripts.reset_db
 uv run python run.py
 ```
 
+The app runs with the AI off by default. To turn the Bedrock summary on, put the variables from
+`.env.example` in a git-ignored `.env` and start with `uv run --env-file .env python run.py`. The
+app never reads `.env` by itself.
+
 Confirm the app is up:
 
 ```bash
