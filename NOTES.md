@@ -28,3 +28,9 @@ For Juniper Vale, if we summarize evidence notes for supervisors, we don't need 
 Full notes: [notes/day3-prompt-engineering.md](notes/day3-prompt-engineering.md). Engineered prompt
 `evidence-summary/v1` (5 parts labelled), JSON schema, deterministic output gate, 3 eval inputs
 (normal, unmigrated 250902, prompt injection) and `scripts/ask_claim.py` demo.
+
+## Week 1, Day 4: tokens and guardrails
+
+Full notes: [notes/day4-tokens-and-guardrails.md](notes/day4-tokens-and-guardrails.md). Refusal check
+first, one bounded retry with the problems fed back, cache-friendly prompt prefix (tested), per-call
+cost, and the 250902 "missing figure is said, not made up" guardrail.

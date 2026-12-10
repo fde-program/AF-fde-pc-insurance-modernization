@@ -7,7 +7,6 @@ import pytest
 from app.modernization.claim_summary import (
     DECISION_QUESTION,
     DailySpend,
-    ModelReply,
     StandInModel,
     SummaryCache,
     summarize_claim,
@@ -46,13 +45,7 @@ def test_questions_about_the_claim_outcome_get_the_fixed_reply(question):
 
 
 class CountingModel(StandInModel):
-    def __init__(self):
-        super().__init__()
-        self.calls = 0
-
-    def complete(self, built) -> ModelReply:
-        self.calls += 1
-        return super().complete(built)
+    """StandInModel already counts its calls (``calls``) since Day 4's retry."""
 
 
 def test_reload_uses_the_cached_summary(app):
@@ -98,4 +91,6 @@ def test_held_back_is_cached_so_reloads_do_not_spend_again(app):
     bad = StandInModel("bad", cost_usd=0.5)
     summarize_claim(claim, bad, spend, cache)
     summarize_claim(claim, bad, spend, cache)
-    assert spend.spent_usd == pytest.approx(0.5)
+    # First load: the answer and its one retry are both billed (Day 4). The reload is free.
+    assert spend.spent_usd == pytest.approx(1.0)
+    assert bad.calls == 2
