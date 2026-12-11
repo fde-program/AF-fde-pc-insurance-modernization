@@ -421,3 +421,8 @@ details summary { cursor: pointer; font-weight: 700; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+/* Evidence summary (T3/T5) */
+.ai-summary { margin-block: 1.5rem; }
+.ai-label { font-weight: 600; padding: 0.1rem 0.5rem; border: 1px solid currentColor; border-radius: 0.25rem; }
+.ai-facts li { margin-block: 0.25rem; }

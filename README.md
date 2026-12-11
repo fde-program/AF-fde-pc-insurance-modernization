@@ -33,6 +33,10 @@ uv run python -m scripts.reset_db
 uv run python run.py
 ```
 
+The app runs with the AI off by default. To turn the Bedrock summary on, put the variables from
+`.env.example` in a git-ignored `.env` and start with `uv run --env-file .env python run.py`. The
+app never reads `.env` by itself.
+
 Confirm the app is up:
 
 ```bash
@@ -119,5 +123,6 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Repository map](docs/repository-map.md)
 - [Engineering evidence handoff](docs/handoff.md)
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
+- [An honest read of the system (for the client)](docs/system-read.md)
 
 No credential, production URL, model response, or customer record is committed.
