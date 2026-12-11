@@ -30,16 +30,52 @@ def _request() -> LLMRequest:
 # ---- 1. valid JSON with nulls or odd shapes ---------------------------------------------------
 @pytest.mark.parametrize(
     "usage",
-    [None, {}, {"inputTokens": None, "outputTokens": None}, {"inputTokens": "x"}, [], "junk"],
+    [
+        None,
+        {},
+        {"inputTokens": None, "outputTokens": None},
+        {"inputTokens": 10, "outputTokens": None},
+        {"inputTokens": "x", "outputTokens": 5},
+        {"inputTokens": -1, "outputTokens": 5},
+        {"inputTokens": 0, "outputTokens": 5},
+        {"inputTokens": 10, "outputTokens": 0},
+        {"inputTokens": True, "outputTokens": 5},
+        {"inputTokens": 12.7, "outputTokens": 5},
+        {"inputTokens": float("nan"), "outputTokens": 5},
+        {"inputTokens": float("inf"), "outputTokens": 5},
+        [],
+        "junk",
+    ],
 )
-def test_null_or_odd_usage_counts_as_zero(usage):
+def test_missing_or_bad_usage_is_rejected_not_counted_as_free(usage):
     data = {"output": {"message": {"content": [{"text": "ok"}]}}, "usage": usage}
+    with pytest.raises(PermanentError):
+        parse_converse(data, DEFAULT_MODEL, "r1")
+
+
+def test_whole_number_float_count_is_kept():
+    data = {
+        "output": {"message": {"content": [{"text": "ok"}]}},
+        "usage": {"inputTokens": 12.0, "outputTokens": 3},
+    }
+    assert parse_converse(data, DEFAULT_MODEL, "r1").input_tokens == 12
+
+
+def test_good_usage_is_kept():
+    data = {
+        "output": {"message": {"content": [{"text": "ok"}]}},
+        "usage": {"inputTokens": 12, "outputTokens": 3},
+    }
     response = parse_converse(data, DEFAULT_MODEL, "r1")
-    assert (response.text, response.input_tokens, response.output_tokens) == ("ok", 0, 0)
+    assert (response.text, response.input_tokens, response.output_tokens) == ("ok", 12, 3)
 
 
 def test_null_stop_reason_defaults():
-    data = {"output": {"message": {"content": [{"text": "ok"}]}}, "stopReason": None}
+    data = {
+        "output": {"message": {"content": [{"text": "ok"}]}},
+        "usage": {"inputTokens": 1, "outputTokens": 1},
+        "stopReason": None,
+    }
     assert parse_converse(data, DEFAULT_MODEL, "r1").stop_reason == "end_turn"
 
 

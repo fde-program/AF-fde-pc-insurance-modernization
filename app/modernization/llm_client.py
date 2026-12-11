@@ -21,6 +21,7 @@ Every model call in the app goes through ``LLMClient.complete``. Layers, in orde
 from __future__ import annotations
 
 import logging
+import math
 import os
 import random
 import re
@@ -184,20 +185,24 @@ def _obj(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _count(value: Any) -> int:
-    """A token count from the reply; null, missing, negative or junk counts as 0."""
+def _count(value: Any) -> int | None:
+    """A token count from the reply, or None if it's missing, null, zero, negative or junk."""
     if isinstance(value, bool):
-        return 0
-    try:
-        return max(0, int(value))
-    except (TypeError, ValueError):
-        return 0
+        return None
+    if isinstance(value, float):  # 12.0 is fine; 12.7, NaN and inf are not real counts
+        if not (math.isfinite(value) and value.is_integer()):
+            return None
+        value = int(value)
+    if not isinstance(value, int) or value < 1:  # we always send text and got text back
+        return None
+    return value
 
 
 def parse_converse(data: Any, model_id: str, request_id: str) -> LLMResponse:
     """Read a Converse reply that is valid JSON but may have nulls or odd shapes anywhere.
 
-    A reply with no text at all is an error, not an empty summary.
+    A reply with no text, or without real token counts, is an error: we never show an empty
+    summary and never count a paid call as free.
     """
     message = _obj(_obj(_obj(data).get("output")).get("message"))
     blocks = message.get("content")
@@ -209,11 +214,15 @@ def parse_converse(data: Any, model_id: str, request_id: str) -> LLMResponse:
     if not texts:
         raise PermanentError("response had no text content")
     usage = _obj(_obj(data).get("usage"))
+    tokens_in, tokens_out = _count(usage.get("inputTokens")), _count(usage.get("outputTokens"))
+    if tokens_in is None or tokens_out is None:
+        # Without real counts we can't charge the call to the daily cap, so we don't use it.
+        raise PermanentError("response had no usable token counts")
     return LLMResponse(
         text="".join(texts),
         model=model_id,
-        input_tokens=_count(usage.get("inputTokens")),
-        output_tokens=_count(usage.get("outputTokens")),
+        input_tokens=tokens_in,
+        output_tokens=tokens_out,
         stop_reason=str(_obj(data).get("stopReason") or "end_turn"),
         request_id=request_id,
     )
