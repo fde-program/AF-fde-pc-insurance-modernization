@@ -1,13 +1,28 @@
 from __future__ import annotations
 
 import re
+import socket
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
 from app.seed import seed_database
+
+
+@pytest.fixture(autouse=True)
+def no_network_and_no_ai_key(monkeypatch):
+    """T8: tests never reach the network or need the AI key. A real call fails at once."""
+
+    def refuse(*_args, **_kwargs):
+        raise RuntimeError("Tests must not use the network; use StandInModel instead.")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", refuse)
+    for name in ("AWS_BEARER_TOKEN_BEDROCK", "LOSS_DESK_AI", "BEDROCK_MODEL_ID"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
