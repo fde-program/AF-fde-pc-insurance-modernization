@@ -1,6 +1,11 @@
-# Week 1 demo script (Monday 14 December 2026, 10:30, 5 minutes)
+# Week 1 demo script (Monday 14 December 2026, 11:00 ET, 10 minutes)
 
-Moved from Friday: Dana reviews the pull request to main ([#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15)) at this demo.
+Moved from Friday: Dana reviews the pull request to main ([#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15), merged) at this demo.
+Bryan confirmed on Friday 11 December: QC orientation at 9:00 ET, demos at 11:00 ET, Bryan plays Dana.
+
+**Format:** a client presentation, 10 minutes, mostly live. Open [the slides](week1-demo-slides.html)
+in one browser tab (arrow keys to move) and the desk in another. Slides 1 to 3 (about 2 minutes),
+then switch to the desk at slide 4 for the live part below, then slides 5 and 6 (about 2 minutes).
 
 For: Abdul, presenting to Dana Whitfield. Every claim is made up. Pick the version on the morning
 of the demo:
@@ -92,8 +97,9 @@ Start with `LOSS_DESK_AI=off uv run python run.py`. Nothing is sent anywhere.
   If not, it's held back.
 - **Prompt changes are versioned.** `prompts/README.md` lists v0 to v2; a test fails if the prompt
   changes without a new version.
-- **Reviewed.** `docs/week1/code-review.md` has 22 findings from my review, both PR reviews and a
-  Codex review, each fixed or marked as follow-up. All five checks pass, 190 tests, all offline.
+- **Reviewed.** `docs/week1/code-review.md` has the findings from my review, both PR reviews and the
+  Codex reviews, each fixed or marked as follow-up. Bryan's five review comments were fixed in #20.
+  All five checks pass, 223 tests, all offline.
 
 ## If something goes wrong
 

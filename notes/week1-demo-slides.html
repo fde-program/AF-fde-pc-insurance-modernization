@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniper Vale Loss Desk: Week 1 demo</title>
+<style>
+  :root {
+    --ink: #1d2330;
+    --muted: #5b6475;
+    --line: #d9dde5;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --accent: #1f5f8b;
+    --ok: #2f7d4f;
+    --wait: #9a6a12;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 18px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .slide { display: none; height: 100vh; padding: 7vh 9vw 10vh; flex-direction: column; justify-content: center; }
+  .slide.on { display: flex; }
+  .kicker { color: var(--accent); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .8rem; margin: 0 0 .6rem; }
+  h1 { font-size: 3rem; line-height: 1.15; margin: 0 0 1rem; max-width: 22ch; }
+  h2 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 2rem; max-width: 28ch; }
+  p.lead { font-size: 1.35rem; color: var(--muted); max-width: 46ch; margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; max-width: 1100px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem 1.4rem; }
+  .card h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
+  .card ul { margin: 0; padding-left: 1.1rem; color: var(--muted); }
+  .card li { margin: .2rem 0; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; margin-left: .4rem; vertical-align: middle; }
+  .tag.ok { background: #e3f1e8; color: var(--ok); }
+  .tag.wait { background: #f8eedb; color: var(--wait); }
+  .big { font-size: 1.5rem; max-width: 40ch; }
+  .big li { margin: .6rem 0; }
+  .quote { border-left: 4px solid var(--accent); padding: .3rem 0 .3rem 1.2rem; font-size: 1.3rem; max-width: 52ch; color: var(--ink); margin: 0 0 1.6rem; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; max-width: 900px; }
+  .steps li { counter-increment: s; display: flex; gap: 1rem; align-items: baseline; padding: .7rem 0; border-bottom: 1px solid var(--line); font-size: 1.25rem; }
+  .steps li::before { content: counter(s); color: var(--accent); font-weight: 700; min-width: 1.5rem; }
+  .steps small { color: var(--muted); font-size: .95rem; margin-left: auto; white-space: nowrap; }
+  .foot { position: fixed; bottom: 2.5vh; left: 9vw; right: 9vw; display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; }
+  .ask { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem 1.4rem; margin-bottom: 1rem; max-width: 900px; }
+  .ask b { color: var(--accent); }
+  .ask p { margin: .3rem 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section class="slide on">
+  <p class="kicker">Week 1 proof of concept · Juniper Vale Mutual</p>
+  <h1>A faster morning read for the Loss Desk</h1>
+  <p class="lead">Evidence summaries for claims supervisors, built so the desk never waits on the AI.</p>
+  <p class="lead" style="margin-top:2rem;font-size:1rem">Abdul Foyez · Monday 14 December 2026 · staging, made-up claims only</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">The problem</p>
+  <h2>Every morning, supervisors read every note on every open claim</h2>
+  <p class="quote">“After a wind event that queue doubles. Before I spend anything I want to see it. And whatever you build can't get in the desk's way.”<br><span style="font-size:1rem;color:var(--muted)">Dana Whitfield</span></p>
+  <ul class="big">
+    <li>Reading time grows with the queue, right when the desk is busiest</li>
+    <li>Some older claims came over from the old system with gaps</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker">What we built · 8 tickets, all approved</p>
+  <h2>Four things a supervisor gets</h2>
+  <div class="grid">
+    <div class="card"><h3>A short summary with sources <span class="tag ok">T3</span></h3>
+      <ul><li>Facts only, every fact links to its note</li><li>Ask a question, get links to the notes that match</li></ul></div>
+    <div class="card"><h3>Nothing invented <span class="tag ok">T3 · T6</span></h3>
+      <ul><li>Missing data is said plainly, never guessed</li><li>An answer that breaks a rule is held back</li></ul></div>
+    <div class="card"><h3>The desk never waits <span class="tag ok">T5</span></h3>
+      <ul><li>AI slow, down or over budget: notes still show in full</li><li>Adding notes, moving claims, decisions work as usual</li></ul></div>
+    <div class="card"><h3>Safe by default <span class="tag ok">T6 · T7 · T8</span></h3>
+      <ul><li>No names, addresses or old case refs sent to the AI</li><li>Adjusters make every decision, the tool never says approve or pay</li></ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Live demo</p>
+  <h2>Let me show you the claim page</h2>
+  <ol class="steps">
+    <li>A normal claim, JVM-CL-260014: the summary box and its links <small>2 min</small></li>
+    <li>Claim 250902: data that never came over, shown plainly <small>1 min</small></li>
+    <li>Asking about a decision: the adjuster decides <small>30 s</small></li>
+    <li>AI switched off: what a supervisor sees on a surge morning <small>1 min</small></li>
+    <li>A planted instruction in a note gets held back <small>1 min</small></li>
+  </ol>
+</section>
+
+<section class="slide">
+  <p class="kicker">Where it stands</p>
+  <h2>What's done, and what isn't yet</h2>
+  <div class="grid">
+    <div class="card"><h3>Done <span class="tag ok">in main</span></h3>
+      <ul><li>Summary, guardrails and AI-off behaviour</li><li>Spend cap, retries and time limits</li><li>Reviewed by the trainer and Codex, 223 automated tests</li></ul></div>
+    <div class="card"><h3>Not done yet <span class="tag wait">next</span></h3>
+      <ul><li>Better note search (T4)</li><li>Data completeness report (T2)</li><li>Reading-time check with a supervisor</li></ul></div>
+  </div>
+  <p class="lead" style="margin-top:1.6rem;font-size:1.1rem">Running in staging on made-up claims. The AI stays off until you say yes to question 1, and real notes stay out until question 9.</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">Decisions for you</p>
+  <h2>Two answers unlock the next step</h2>
+  <div class="ask"><b>Question 1:</b> may the made-up claims' notes, with personal details removed, go to the AI service?
+    <p>Yes means the same page shows a written summary, labelled “Written by AI”.</p></div>
+  <div class="ask"><b>Question 9:</b> may real evidence notes go the same way? This may need your compliance team.
+    <p>Nothing real is sent until you say yes.</p></div>
+  <div class="ask"><b>And:</b> one supervisor for an hour, to time the summary against reading every note.</div>
+</section>
+
+<div class="foot"><span>Juniper Vale Loss Desk · Week 1</span><span id="n"></span></div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  function show(k) {
+    i = Math.max(0, Math.min(slides.length - 1, k));
+    slides.forEach((s, j) => s.classList.toggle("on", j === i));
+    document.getElementById("n").textContent = (i + 1) + " / " + slides.length + "  ·  ← → to move";
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "Home") show(0);
+    if (e.key === "End") show(slides.length - 1);
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("a")) show(i + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+  show(i);
+</script>
+</body>
+</html>
