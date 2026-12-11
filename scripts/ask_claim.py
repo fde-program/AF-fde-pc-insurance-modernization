@@ -6,6 +6,8 @@
 --live needs AWS_BEARER_TOKEN_BEDROCK and AWS_REGION in the environment or .env (never printed).
 BEDROCK_MODEL_ID picks the model (default: llm_client.DEFAULT_MODEL, Amazon Nova Lite).
 The call goes through app.modernization.llm_client, the same seam the app uses.
+Unlike the app, it doesn't check MODEL_PRICES: it's a manual script and tracks no spend, so
+it will call any BEDROCK_MODEL_ID you give it.
 Nothing about the policyholder or the AS400 reference is sent; see evidence_prompt.claim_data_block.
 """
 

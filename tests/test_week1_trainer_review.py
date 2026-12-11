@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from app.modernization import claim_summary, llm_client
@@ -121,7 +122,7 @@ def test_one_default_model_everywhere():
 
     assert AiSettings().model_id == DEFAULT_MODEL == ClientConfig().model_id
     assert not hasattr(claim_summary, "NOVA_LITE")
-    assert not hasattr(ask_claim, "DEFAULT_MODEL") or ask_claim.DEFAULT_MODEL is DEFAULT_MODEL
+    assert not hasattr(ask_claim, "DEFAULT_MODEL") or ask_claim.DEFAULT_MODEL == DEFAULT_MODEL
 
 
 # ---- 3. price follows the model ---------------------------------------------------------------
@@ -175,3 +176,76 @@ def test_ask_claim_goes_through_the_shared_client(monkeypatch):
     client = LLMClient(Adapter(), ClientConfig(), sleep=lambda s: None)
     assert ask_claim.call_bedrock(_BUILT, client=client) == "answer"
     assert sent == [("ask_claim", DEFAULT_MODEL)]
+
+
+# ---- a billed reply we reject still counts toward the daily cap -------------------------------
+class _HttpReply:
+    status_code = 200
+
+    def __init__(self, data):
+        self._data = data
+
+    def json(self):
+        return self._data
+
+
+class _Http:
+    def __init__(self, data):
+        self.data = data
+        self.calls = 0
+
+    def post(self, *args, **kwargs):
+        self.calls += 1
+        return _HttpReply(self.data)
+
+
+def _bedrock(data) -> tuple[BedrockModel, _Http]:
+    http = _Http(data)
+    client = LLMClient(BedrockConverseAdapter(http=http), ClientConfig(), sleep=lambda s: None)
+    return BedrockModel(AiSettings(mode="bedrock"), client=client), http
+
+
+def test_rejected_reply_with_real_counts_charges_those_counts(monkeypatch, app):
+    monkeypatch.setenv(KEY_ENV, "test-key-not-real")
+    model, http = _bedrock(
+        {"output": {"message": {"content": []}}, "usage": {"inputTokens": 1000, "outputTokens": 50}}
+    )
+    spend = claim_summary.DailySpend(cap_usd=100)
+    claim = app.state.repositories.get_claim("JVM-CL-260014")
+    view = claim_summary.summarize_claim(claim, model, spend)
+    price_in, price_out = MODEL_PRICES[DEFAULT_MODEL]
+    assert view.outcome == "unavailable" and http.calls == 1
+    assert spend.spent_usd == pytest.approx((1000 * price_in + 50 * price_out) / 1_000_000)
+
+
+def test_rejected_reply_with_no_counts_charges_a_safe_estimate(monkeypatch, app):
+    monkeypatch.setenv(KEY_ENV, "test-key-not-real")
+    model, _ = _bedrock({"output": {"message": {"content": [{"text": "ok"}]}}, "usage": None})
+    spend = claim_summary.DailySpend(cap_usd=100)
+    claim = app.state.repositories.get_claim("JVM-CL-260014")
+    claim_summary.summarize_claim(claim, model, spend)
+    price_in, price_out = MODEL_PRICES[DEFAULT_MODEL]
+    # at least the full output allowance is charged, plus some input
+    assert spend.spent_usd > ClientConfig().max_output_tokens * price_out / 1_000_000
+
+
+def test_failed_call_without_a_reply_costs_nothing(monkeypatch, app):
+    monkeypatch.setenv(KEY_ENV, "test-key-not-real")
+
+    class Down:
+        def post(self, *args, **kwargs):
+            raise httpx.ConnectError("down")
+
+    client = LLMClient(BedrockConverseAdapter(http=Down()), ClientConfig(), sleep=lambda s: None)
+    model = BedrockModel(AiSettings(mode="bedrock"), client=client)
+    spend = claim_summary.DailySpend(cap_usd=100)
+    claim_summary.summarize_claim(app.state.repositories.get_claim("JVM-CL-260014"), model, spend)
+    assert spend.spent_usd == 0
+
+
+# ---- boot check lists every problem -----------------------------------------------------------
+def test_boot_check_reports_missing_key_and_missing_price_together(monkeypatch):
+    monkeypatch.delenv(KEY_ENV, raising=False)
+    problems = check_at_boot("bedrock", "no-price-model")
+    assert len(problems) == 2
+    assert any(KEY_ENV in p for p in problems) and any("MODEL_PRICES" in p for p in problems)

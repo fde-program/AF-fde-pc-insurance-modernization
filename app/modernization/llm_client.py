@@ -67,6 +67,19 @@ class PermanentError(ClientError):
     """Not worth retrying: bad request, auth, not found."""
 
 
+class RejectedReply(PermanentError):
+    """Bedrock answered (HTTP 2xx, so the call is billed) but we can't use the reply.
+
+    Carries whatever token counts the reply had (None where missing or junk), so the caller
+    can still charge the call to the daily cap instead of treating it as free.
+    """
+
+    def __init__(self, reason: str, input_tokens: int | None, output_tokens: int | None):
+        super().__init__(reason)
+        self.input_tokens = input_tokens
+        self.output_tokens = output_tokens
+
+
 # ---- 1. Config ----------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class ClientConfig:
@@ -88,17 +101,20 @@ def model_prices(model_id: str) -> tuple[float, float] | None:
 
 
 def check_at_boot(mode: str, model_id: str = DEFAULT_MODEL) -> list[str]:
-    """Problems with the AI setup, found at startup instead of on the first request."""
-    if mode == "bedrock" and not os.environ.get(KEY_ENV):
-        return [f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"]
-    if mode == "bedrock" and model_prices(model_id) is None:
-        return [
-            f"BEDROCK_MODEL_ID={model_id!r} has no price in MODEL_PRICES; "
-            "summaries will be unavailable"
-        ]
+    """Every problem with the AI setup, found at startup instead of on the first request."""
     if mode not in ("off", "bedrock", "standin"):
         return [f"LOSS_DESK_AI={mode!r} is not off, bedrock or standin; AI stays off"]
-    return []
+    problems = []
+    if mode == "bedrock" and not os.environ.get(KEY_ENV):
+        problems.append(
+            f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"
+        )
+    if mode == "bedrock" and model_prices(model_id) is None:
+        problems.append(
+            f"BEDROCK_MODEL_ID={model_id!r} has no price in MODEL_PRICES; "
+            "summaries will be unavailable"
+        )
+    return problems
 
 
 # ---- 2. Model adapter ---------------------------------------------------------------------
@@ -201,8 +217,8 @@ def _count(value: Any) -> int | None:
 def parse_converse(data: Any, model_id: str, request_id: str) -> LLMResponse:
     """Read a Converse reply that is valid JSON but may have nulls or odd shapes anywhere.
 
-    A reply with no text, or without real token counts, is an error: we never show an empty
-    summary and never count a paid call as free.
+    A reply with no text, or without real token counts, raises RejectedReply: we never show an
+    empty summary, and the caller still charges the call (it was billed) to the daily cap.
     """
     message = _obj(_obj(_obj(data).get("output")).get("message"))
     blocks = message.get("content")
@@ -211,13 +227,12 @@ def parse_converse(data: Any, model_id: str, request_id: str) -> LLMResponse:
         for b in (blocks if isinstance(blocks, list) else [])
         if isinstance(b, dict) and isinstance(b.get("text"), str)
     ]
-    if not texts:
-        raise PermanentError("response had no text content")
     usage = _obj(_obj(data).get("usage"))
     tokens_in, tokens_out = _count(usage.get("inputTokens")), _count(usage.get("outputTokens"))
+    if not texts:
+        raise RejectedReply("response had no text content", tokens_in, tokens_out)
     if tokens_in is None or tokens_out is None:
-        # Without real counts we can't charge the call to the daily cap, so we don't use it.
-        raise PermanentError("response had no usable token counts")
+        raise RejectedReply("response had no usable token counts", tokens_in, tokens_out)
     return LLMResponse(
         text="".join(texts),
         model=model_id,
@@ -233,11 +248,32 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text) // CHARS_PER_TOKEN)
 
 
-def fit_budget(request: LLMRequest, config: ClientConfig) -> int:
-    """Estimated input tokens; raises if the answer would not have its reserved room."""
-    used = estimate_tokens(request.system) + sum(
+def estimate_input_tokens(request: LLMRequest) -> int:
+    return estimate_tokens(request.system) + sum(
         estimate_tokens(m["content"]) for m in request.messages
     )
+
+
+def billable_tokens(
+    exc: RejectedReply, request: LLMRequest, config: ClientConfig
+) -> tuple[int, int]:
+    """Tokens to charge for a rejected reply: its own counts where real, else a safe estimate.
+
+    Input falls back to an estimate from the request size; output to the full max_output_tokens,
+    so a guess errs on the side of counting too much, never too little.
+    """
+    tokens_in = exc.input_tokens if exc.input_tokens is not None else estimate_input_tokens(request)
+    tokens_out = (
+        exc.output_tokens
+        if exc.output_tokens is not None
+        else request.max_output_tokens or config.max_output_tokens
+    )
+    return tokens_in, tokens_out
+
+
+def fit_budget(request: LLMRequest, config: ClientConfig) -> int:
+    """Estimated input tokens; raises if the answer would not have its reserved room."""
+    used = estimate_input_tokens(request)
     reserve = request.max_output_tokens or config.max_output_tokens
     if used + reserve > config.context_window_tokens:
         raise BudgetExceeded(f"about {used} input tokens + {reserve} reserved > window")

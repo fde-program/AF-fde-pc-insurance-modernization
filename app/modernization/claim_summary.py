@@ -40,6 +40,8 @@ from app.modernization.llm_client import (
     ClientError,
     LLMClient,
     LLMRequest,
+    RejectedReply,
+    billable_tokens,
     model_prices,
 )
 
@@ -89,7 +91,14 @@ DECISION_QUESTION = re.compile(
 
 
 class ModelUnavailable(Exception):
-    """The model could not answer in time, at all, or within budget. Never shown to users."""
+    """The model could not answer in time, at all, or within budget. Never shown to users.
+
+    ``cost_usd`` is what the failed call still cost (a billed reply we rejected), else 0.
+    """
+
+    def __init__(self, reason: str = "", cost_usd: float = 0.0) -> None:
+        super().__init__(reason)
+        self.cost_usd = cost_usd
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,13 +220,23 @@ class BedrockModel:
             raise ModelUnavailable("no price for model")
         try:
             response = self.client.complete(request, deadline=deadline).response
+        except RejectedReply as exc:
+            # Bedrock billed this call even though we can't use the reply: charge it anyway.
+            tokens_in, tokens_out = billable_tokens(exc, request, self.client.config)
+            raise ModelUnavailable(
+                type(exc).__name__, cost_usd=_cost(prices, tokens_in, tokens_out)
+            ) from None
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
-        cost = (response.input_tokens * prices[0] + response.output_tokens * prices[1]) / 1_000_000
+        cost = _cost(prices, response.input_tokens, response.output_tokens)
         return ModelReply(
             text=response.text, model=self.name, cost_usd=cost, stop_reason=response.stop_reason
         )
+
+
+def _cost(prices: tuple[float, float], tokens_in: int, tokens_out: int) -> float:
+    return (tokens_in * prices[0] + tokens_out * prices[1]) / 1_000_000
 
 
 class StandInModel:
@@ -455,13 +474,16 @@ def summarize_claim(
         tries += 1
         try:
             reply = model.complete(request, deadline=deadline)
-        except ModelUnavailable:
+        except ModelUnavailable as exc:
+            if exc.cost_usd:  # a billed reply we couldn't use still counts toward the cap
+                spend.add(exc.cost_usd)
+                total_cost += exc.cost_usd
             if tries > 1:
                 # The model already answered once and that answer failed the gate: the result
                 # is "held back" whatever the retry cost, and it is cached so a reload doesn't
                 # pay for the failed first try again.
                 return done(held_back, model.name, total_cost, store=True, tries=tries)
-            return done(unavailable, model.name, 0.0, tries=tries)
+            return done(unavailable, model.name, total_cost, tries=tries)
         spend.add(reply.cost_usd)
         total_cost += reply.cost_usd
         if is_refusal(reply):
