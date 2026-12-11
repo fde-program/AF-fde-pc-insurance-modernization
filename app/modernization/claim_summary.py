@@ -34,11 +34,13 @@ from app.modernization.evidence_prompt import (
     required_coverage_note,
 )
 from app.modernization.llm_client import (
+    DEFAULT_MODEL,
     BedrockConverseAdapter,
     ClientConfig,
     ClientError,
     LLMClient,
     LLMRequest,
+    model_prices,
 )
 
 LOG = logging.getLogger("loss_desk.ai")
@@ -63,7 +65,6 @@ UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below a
 HELD_BACK_TEXT = (
     "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
 )
-NOVA_LITE = "us.amazon.nova-lite-v1:0"
 MAX_RETRIES = 1  # Day 4: one retry with the problems fed back, then held back. Each try is billed.
 REFUSAL = re.compile(
     r"^\s*(i\s+(can(no|['\u2019])t|am\s+(not\s+able|unable)|won['\u2019]t|apologi[sz]e)"
@@ -111,11 +112,13 @@ class AiSettings:
     standin_behaviour: str = "ok"  # rehearsal only: ok | bad | slow | down | over_budget
     timeout_seconds: float = 10.0
     daily_cap_usd: float = 20.0
-    model_id: str = NOVA_LITE
+    model_id: str = DEFAULT_MODEL
     region: str = "us-east-1"
-    # Nova Lite list prices per million tokens; check before any real spend.
-    price_in_per_million: float = 0.06
-    price_out_per_million: float = 0.24
+
+    @property
+    def prices(self) -> tuple[float, float] | None:
+        """Per-million-token prices for model_id, from the one table in llm_client."""
+        return model_prices(self.model_id)
 
     @classmethod
     def from_env(cls) -> AiSettings:
@@ -124,7 +127,7 @@ class AiSettings:
             standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
             timeout_seconds=_positive(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS"), 10.0),
             daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
-            model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
+            model_id=os.getenv("BEDROCK_MODEL_ID") or DEFAULT_MODEL,
             region=os.getenv("AWS_REGION") or "us-east-1",
         )
 
@@ -203,15 +206,15 @@ class BedrockModel:
             system=built["system"],
             messages=tuple({"role": m["role"], "content": m["content"]} for m in built["messages"]),
         )
+        prices = self.settings.prices
+        if prices is None:  # no known price: don't spend money we can't count
+            raise ModelUnavailable("no price for model")
         try:
             response = self.client.complete(request, deadline=deadline).response
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
-        cost = (
-            response.input_tokens * self.settings.price_in_per_million
-            + response.output_tokens * self.settings.price_out_per_million
-        ) / 1_000_000
+        cost = (response.input_tokens * prices[0] + response.output_tokens * prices[1]) / 1_000_000
         return ModelReply(
             text=response.text, model=self.name, cost_usd=cost, stop_reason=response.stop_reason
         )

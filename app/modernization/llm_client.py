@@ -35,6 +35,12 @@ import httpx
 LOG = logging.getLogger("loss_desk.llm")
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
+DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
+# USD per million tokens (input, output), per model. A model that isn't listed has no price, so
+# the app won't call it: a wrong price would misreport spend against the daily cap.
+MODEL_PRICES: dict[str, tuple[float, float]] = {
+    NOVA_LITE: (0.06, 0.24),  # Nova Lite list price; check before any real spend
+}
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
 MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this
 CHARS_PER_TOKEN = 4  # rough English estimate; the provider's usage numbers are the truth
@@ -63,7 +69,7 @@ class PermanentError(ClientError):
 # ---- 1. Config ----------------------------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class ClientConfig:
-    model_id: str = NOVA_LITE
+    model_id: str = DEFAULT_MODEL
     region: str = "us-east-1"
     timeout_seconds: float = 10.0
     max_output_tokens: int = 1200
@@ -75,10 +81,20 @@ class ClientConfig:
     # and the page deadline, so there is one place that reads the settings.
 
 
-def check_at_boot(mode: str) -> list[str]:
+def model_prices(model_id: str) -> tuple[float, float] | None:
+    """(input, output) USD per million tokens for this model, or None if we have no price."""
+    return MODEL_PRICES.get(model_id)
+
+
+def check_at_boot(mode: str, model_id: str = DEFAULT_MODEL) -> list[str]:
     """Problems with the AI setup, found at startup instead of on the first request."""
     if mode == "bedrock" and not os.environ.get(KEY_ENV):
         return [f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"]
+    if mode == "bedrock" and model_prices(model_id) is None:
+        return [
+            f"BEDROCK_MODEL_ID={model_id!r} has no price in MODEL_PRICES; "
+            "summaries will be unavailable"
+        ]
     if mode not in ("off", "bedrock", "standin"):
         return [f"LOSS_DESK_AI={mode!r} is not off, bedrock or standin; AI stays off"]
     return []
@@ -161,16 +177,46 @@ class BedrockConverseAdapter:
             data = response.json()
         except ValueError:
             raise TransientError("response was not JSON") from None
-        blocks = data.get("output", {}).get("message", {}).get("content", [])
-        usage = data.get("usage", {})
-        return LLMResponse(
-            text="".join(b.get("text", "") for b in blocks if "text" in b),
-            model=config.model_id,
-            input_tokens=int(usage.get("inputTokens", 0)),
-            output_tokens=int(usage.get("outputTokens", 0)),
-            stop_reason=str(data.get("stopReason") or "end_turn"),
-            request_id=request.request_id,
-        )
+        return parse_converse(data, config.model_id, request.request_id)
+
+
+def _obj(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _count(value: Any) -> int:
+    """A token count from the reply; null, missing, negative or junk counts as 0."""
+    if isinstance(value, bool):
+        return 0
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def parse_converse(data: Any, model_id: str, request_id: str) -> LLMResponse:
+    """Read a Converse reply that is valid JSON but may have nulls or odd shapes anywhere.
+
+    A reply with no text at all is an error, not an empty summary.
+    """
+    message = _obj(_obj(_obj(data).get("output")).get("message"))
+    blocks = message.get("content")
+    texts = [
+        b["text"]
+        for b in (blocks if isinstance(blocks, list) else [])
+        if isinstance(b, dict) and isinstance(b.get("text"), str)
+    ]
+    if not texts:
+        raise PermanentError("response had no text content")
+    usage = _obj(_obj(data).get("usage"))
+    return LLMResponse(
+        text="".join(texts),
+        model=model_id,
+        input_tokens=_count(usage.get("inputTokens")),
+        output_tokens=_count(usage.get("outputTokens")),
+        stop_reason=str(_obj(data).get("stopReason") or "end_turn"),
+        request_id=request_id,
+    )
 
 
 # ---- 3. Request builder -------------------------------------------------------------------
