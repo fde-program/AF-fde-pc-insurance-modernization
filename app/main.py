@@ -78,7 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ai_settings = ai_settings
     # Day 5: a missing key is reported at boot, not three layers deep on the first request.
     # The desk still starts; summaries show "unavailable" until the key is set.
-    for problem in check_at_boot(ai_settings.mode):
+    for problem in check_at_boot(ai_settings.mode, ai_settings.model_id):
         logging.getLogger("loss_desk.ai").error("ai_config %s", problem)
     app.state.ai_model = build_model(ai_settings)  # None means the AI is switched off
     app.state.ai_spend = DailySpend(cap_usd=ai_settings.daily_cap_usd)

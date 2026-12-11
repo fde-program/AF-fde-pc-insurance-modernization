@@ -34,11 +34,15 @@ from app.modernization.evidence_prompt import (
     required_coverage_note,
 )
 from app.modernization.llm_client import (
+    DEFAULT_MODEL,
     BedrockConverseAdapter,
     ClientConfig,
     ClientError,
     LLMClient,
     LLMRequest,
+    RejectedReply,
+    billable_tokens,
+    model_prices,
 )
 
 LOG = logging.getLogger("loss_desk.ai")
@@ -63,7 +67,6 @@ UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below a
 HELD_BACK_TEXT = (
     "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
 )
-NOVA_LITE = "us.amazon.nova-lite-v1:0"
 MAX_RETRIES = 1  # Day 4: one retry with the problems fed back, then held back. Each try is billed.
 REFUSAL = re.compile(
     r"^\s*(i\s+(can(no|['\u2019])t|am\s+(not\s+able|unable)|won['\u2019]t|apologi[sz]e)"
@@ -88,7 +91,14 @@ DECISION_QUESTION = re.compile(
 
 
 class ModelUnavailable(Exception):
-    """The model could not answer in time, at all, or within budget. Never shown to users."""
+    """The model could not answer in time, at all, or within budget. Never shown to users.
+
+    ``cost_usd`` is what the failed call still cost (a billed reply we rejected), else 0.
+    """
+
+    def __init__(self, reason: str = "", cost_usd: float = 0.0) -> None:
+        super().__init__(reason)
+        self.cost_usd = cost_usd
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,11 +121,13 @@ class AiSettings:
     standin_behaviour: str = "ok"  # rehearsal only: ok | bad | slow | down | over_budget
     timeout_seconds: float = 10.0
     daily_cap_usd: float = 20.0
-    model_id: str = NOVA_LITE
+    model_id: str = DEFAULT_MODEL
     region: str = "us-east-1"
-    # Nova Lite list prices per million tokens; check before any real spend.
-    price_in_per_million: float = 0.06
-    price_out_per_million: float = 0.24
+
+    @property
+    def prices(self) -> tuple[float, float] | None:
+        """Per-million-token prices for model_id, from the one table in llm_client."""
+        return model_prices(self.model_id)
 
     @classmethod
     def from_env(cls) -> AiSettings:
@@ -124,7 +136,7 @@ class AiSettings:
             standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
             timeout_seconds=_positive(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS"), 10.0),
             daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
-            model_id=os.getenv("BEDROCK_MODEL_ID") or NOVA_LITE,
+            model_id=os.getenv("BEDROCK_MODEL_ID") or DEFAULT_MODEL,
             region=os.getenv("AWS_REGION") or "us-east-1",
         )
 
@@ -203,18 +215,28 @@ class BedrockModel:
             system=built["system"],
             messages=tuple({"role": m["role"], "content": m["content"]} for m in built["messages"]),
         )
+        prices = self.settings.prices
+        if prices is None:  # no known price: don't spend money we can't count
+            raise ModelUnavailable("no price for model")
         try:
             response = self.client.complete(request, deadline=deadline).response
+        except RejectedReply as exc:
+            # Bedrock billed this call even though we can't use the reply: charge it anyway.
+            tokens_in, tokens_out = billable_tokens(exc, request, self.client.config)
+            raise ModelUnavailable(
+                type(exc).__name__, cost_usd=_cost(prices, tokens_in, tokens_out)
+            ) from None
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
-        cost = (
-            response.input_tokens * self.settings.price_in_per_million
-            + response.output_tokens * self.settings.price_out_per_million
-        ) / 1_000_000
+        cost = _cost(prices, response.input_tokens, response.output_tokens)
         return ModelReply(
             text=response.text, model=self.name, cost_usd=cost, stop_reason=response.stop_reason
         )
+
+
+def _cost(prices: tuple[float, float], tokens_in: int, tokens_out: int) -> float:
+    return (tokens_in * prices[0] + tokens_out * prices[1]) / 1_000_000
 
 
 class StandInModel:
@@ -452,13 +474,16 @@ def summarize_claim(
         tries += 1
         try:
             reply = model.complete(request, deadline=deadline)
-        except ModelUnavailable:
+        except ModelUnavailable as exc:
+            if exc.cost_usd:  # a billed reply we couldn't use still counts toward the cap
+                spend.add(exc.cost_usd)
+                total_cost += exc.cost_usd
             if tries > 1:
                 # The model already answered once and that answer failed the gate: the result
                 # is "held back" whatever the retry cost, and it is cached so a reload doesn't
                 # pay for the failed first try again.
                 return done(held_back, model.name, total_cost, store=True, tries=tries)
-            return done(unavailable, model.name, 0.0, tries=tries)
+            return done(unavailable, model.name, total_cost, tries=tries)
         spend.add(reply.cost_usd)
         total_cost += reply.cost_usd
         if is_refusal(reply):

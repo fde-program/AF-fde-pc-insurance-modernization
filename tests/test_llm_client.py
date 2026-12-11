@@ -80,12 +80,14 @@ def test_app_logs_missing_key_at_startup(monkeypatch, tmp_path, caplog):
     from app.main import create_app
 
     monkeypatch.setenv("LOSS_DESK_AI", "bedrock")
+    monkeypatch.delenv(KEY_ENV, raising=False)
     with caplog.at_level(logging.ERROR, logger="loss_desk.ai"):
         create_app(Settings(database_path=tmp_path / "t.db", seed_on_start=False))
     assert any("ai_config" in r.getMessage() for r in caplog.records)
 
 
-def test_adapter_without_key_raises_config_error():
+def test_adapter_without_key_raises_config_error(monkeypatch):
+    monkeypatch.delenv(KEY_ENV, raising=False)  # never a real Bedrock call from a test
     with pytest.raises(ConfigError):
         BedrockConverseAdapter().send(_request(), ClientConfig())
 

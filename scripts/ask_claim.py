@@ -4,7 +4,10 @@
     uv run python -m scripts.ask_claim JVM-CL-260014 --live   # calls Bedrock, gates the answer
 
 --live needs AWS_BEARER_TOKEN_BEDROCK and AWS_REGION in the environment or .env (never printed).
-BEDROCK_MODEL_ID picks the model (default: Amazon Nova Lite).
+BEDROCK_MODEL_ID picks the model (default: llm_client.DEFAULT_MODEL, Amazon Nova Lite).
+The call goes through app.modernization.llm_client, the same seam the app uses.
+Unlike the app, it doesn't check MODEL_PRICES: it's a manual script and tracks no spend, so
+it will call any BEDROCK_MODEL_ID you give it.
 Nothing about the policyholder or the AS400 reference is sent; see evidence_prompt.claim_data_block.
 """
 
@@ -14,10 +17,7 @@ import argparse
 import json
 import os
 import sys
-import time
 from pathlib import Path
-
-import httpx
 
 from app.config import Settings
 from app.modernization.evidence_prompt import (
@@ -26,9 +26,16 @@ from app.modernization.evidence_prompt import (
     extract_json,
     privacy_problems,
 )
+from app.modernization.llm_client import (
+    DEFAULT_MODEL,
+    KEY_ENV,
+    BedrockConverseAdapter,
+    ClientConfig,
+    ClientError,
+    LLMClient,
+    LLMRequest,
+)
 from app.repositories import Repositories
-
-DEFAULT_MODEL = "us.amazon.nova-lite-v1:0"  # Week 1 model
 
 
 def _load_dotenv() -> None:
@@ -41,33 +48,34 @@ def _load_dotenv() -> None:
             os.environ.setdefault(key.strip(), value.strip())
 
 
-def call_bedrock(built: dict) -> str:
+def call_bedrock(built: dict, client: LLMClient | None = None) -> str:
+    """One model call through the shared LLM client: same retries, deadlines and logging."""
     _load_dotenv()
-    token = os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
-    region = os.environ.get("AWS_REGION") or "us-east-1"
-    if not token:
-        raise SystemExit("AWS_BEARER_TOKEN_BEDROCK is not set (put it in .env).")
+    if not os.environ.get(KEY_ENV):
+        raise SystemExit(f"{KEY_ENV} is not set (put it in .env).")
     model = os.environ.get("BEDROCK_MODEL_ID") or DEFAULT_MODEL
     print(f"model: {model}", file=sys.stderr)
-    body = {
-        "system": [{"text": built["system"]}],
-        "messages": [
-            {"role": m["role"], "content": [{"text": m["content"]}]} for m in built["messages"]
-        ],
-        "inferenceConfig": {"temperature": 0, "maxTokens": 1200},  # deterministic lens
-    }
-    url = f"https://bedrock-runtime.{region}.amazonaws.com/model/{model}/converse"
-    for attempt in range(4):
-        response = httpx.post(
-            url, json=body, headers={"Authorization": f"Bearer {token}"}, timeout=30
-        )
-        if response.status_code in (429, 500, 502, 503) and attempt < 3:
-            time.sleep(2**attempt)
-            continue
-        response.raise_for_status()
-        blocks = response.json()["output"]["message"]["content"]
-        return "".join(b.get("text", "") for b in blocks)
-    raise RuntimeError("unreachable")
+    client = client or LLMClient(
+        BedrockConverseAdapter(),
+        ClientConfig(
+            model_id=model,
+            region=os.environ.get("AWS_REGION") or "us-east-1",
+            timeout_seconds=30,
+            max_attempts=4,
+        ),
+    )
+    request = LLMRequest(
+        feature="ask_claim",
+        prompt_version=str(built.get("prompt_version", "")),
+        system=built["system"],
+        messages=tuple({"role": m["role"], "content": m["content"]} for m in built["messages"]),
+    )
+    try:
+        response = client.complete(request).response
+    except ClientError as exc:
+        raise SystemExit(f"model call failed: {type(exc).__name__}: {exc}") from None
+    assert response is not None
+    return response.text
 
 
 def main() -> int:
