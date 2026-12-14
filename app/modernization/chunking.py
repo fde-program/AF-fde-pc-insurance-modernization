@@ -70,6 +70,41 @@ def _only_withheld(rest: str) -> bool:
     return not re.sub(r"[|*:\s]", "", rest.replace(WITHHELD, ""))
 
 
+# the start of a new field or block: a heading, table row, bullet, quote, or "Something:" line
+_NEW_BLOCK = re.compile(r"^(?:#|\||[-*+>]|\d+[.)]|[^\s:][^:\n]{0,40}:)")
+
+
+def _withhold_continuations(text: str) -> str:
+    """Withhold lines that carry on a personal "label: value" field onto the next lines.
+
+    A value can wrap: "Named insured:" with the name indented on the next line, or an address
+    split over two or three lines. After a personal label, every following line that is
+    indented is withheld; if the label line had no value, the next non-blank line is too,
+    unless it clearly starts a new field or block. A blank line ends the field.
+    """
+    out: list[str] = []
+    in_field = False
+    need_value = False
+    for line in text.split("\n"):
+        match = _PERSONAL_PAIR.match(line)
+        if match:
+            in_field = True
+            need_value = not line[match.end(1) :].strip()
+            out.append(line)
+            continue
+        if in_field and line.strip():
+            prefix = re.match(r"[ \t>]*", line).group(0)  # indent and quote markers
+            indented = bool(re.search(r"[ \t]{2,}|\t|^[ \t]", prefix))
+            if indented or (need_value and not _NEW_BLOCK.match(line[len(prefix) :])):
+                out.append(prefix + WITHHELD)
+                need_value = False
+                continue
+        in_field = False
+        need_value = False
+        out.append(line)
+    return "\n".join(out)
+
+
 def redact_policy_document(text: str) -> str:
     """Withhold the value of every personal field in a document (table row or label: value).
 
@@ -77,6 +112,7 @@ def redact_policy_document(text: str) -> str:
     that looks like a field, it raises instead of letting a new document format slip through.
     """
     clean = _PERSONAL_ROW.sub(_withhold_cells, text)
+    clean = _withhold_continuations(clean)
     clean = _PERSONAL_PAIR.sub(rf"\1 {WITHHELD}", clean)
     for match in _LABEL_LINE.finditer(clean):
         rest = match.group(1)

@@ -252,3 +252,29 @@ def test_every_chunk_text_sits_at_its_recorded_place():
             clean, 800, 120, ("\n## ", "\n### ", "\n\n", "\n", " ", "")
         ):
             assert clean[start : start + len(body)] == body, path.name
+
+
+# ---- Codex review on #22: values that wrap onto the next lines ------------------------------
+@pytest.mark.parametrize(
+    "doc",
+    [
+        "Named insured:\n    Riley North\n\nCoverage A: 300,000",
+        "- **Named insured:**\n  Riley North\n",
+        "Named insured:\nRiley North\n\nCoverage A: 300,000",
+        "Garaging address: 92 Quarry Lane\n    Bellwether, PA 19000\n",
+        "Residence premises:\n\t14 Elm Street\n\tSpringfield, PA\n\tUSA\n",
+        "> Named insured:\n>   Riley North\n",
+    ],
+)
+def test_multiline_personal_fields_never_reach_a_chunk(doc):
+    clean = redact_policy_document(doc)
+    for secret in ("Riley", "North", "Quarry", "Bellwether", "Elm Street", "Springfield"):
+        assert secret not in clean
+    assert all(secret not in c for c in split_text(clean) for secret in ("Riley", "Quarry"))
+
+
+def test_text_after_a_wrapped_field_is_kept():
+    clean = redact_policy_document("Named insured:\n    Riley North\n\nCoverage A: 300,000")
+    assert "Coverage A: 300,000" in clean
+    clean = redact_policy_document("Named insured:\nPolicy period: 2026")
+    assert "Policy period: 2026" in clean
