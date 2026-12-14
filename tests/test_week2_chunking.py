@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from app.modernization.chunking import (
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    WITHHELD,
+    chunk_policy_document,
+    policy_document_paths,
+    redact_policy_document,
+    split_text,
+)
+from scripts import corpus_inventory
+
+DOCS = Path(__file__).resolve().parents[1] / "fixtures" / "policy_documents"
+PERSONAL = re.compile(
+    r"^\|\s*(Named insured|Residence premises|Garaging address|Vehicle reference)\s*\|"
+    r"\s*([^|\n]+?)\s*\|",
+    re.MULTILINE,
+)
+
+
+def _documents() -> list[tuple[Path, str]]:
+    return [(p, p.read_text(encoding="utf-8")) for p in policy_document_paths(DOCS)]
+
+
+def test_baseline_overlap_is_ten_to_twenty_percent():
+    assert 0.10 * CHUNK_SIZE <= CHUNK_OVERLAP <= 0.20 * CHUNK_SIZE
+
+
+def test_short_text_is_one_chunk():
+    assert split_text("Coverage B covers a detached garage.") == [
+        "Coverage B covers a detached garage."
+    ]
+
+
+def test_bad_settings_are_refused():
+    with pytest.raises(ValueError):
+        split_text("x", chunk_size=0)
+    with pytest.raises(ValueError):
+        split_text("x", chunk_size=10, chunk_overlap=10)
+
+
+def test_recursive_split_keeps_a_sentence_whole():
+    # the lesson's seam: a fixed cut would land inside "maximum retry count is 5, after which"
+    text = (
+        "A retry is attempted with exponential backoff. The base delay doubles each attempt "
+        "and is capped at eight seconds.\n\nThe maximum retry count is 5, after which the job "
+        "is marked failed and moved to the dead-letter queue."
+    )
+    chunks = split_text(text, chunk_size=160, chunk_overlap=20)
+    assert any("maximum retry count is 5, after which the job" in c for c in chunks)
+
+
+def test_overlap_repeats_the_tail_of_the_last_chunk():
+    words = " ".join(f"w{i:03d}" for i in range(200))
+    chunks = split_text(words, chunk_size=100, chunk_overlap=20)
+    assert len(chunks) > 1
+    for before, after in zip(chunks, chunks[1:], strict=False):
+        assert before.split()[-1] in after.split()[:5]
+        assert len(after) <= 100
+
+
+def test_no_overlap_stores_each_word_once():
+    words = " ".join(f"w{i:03d}" for i in range(200))
+    chunks = split_text(words, chunk_size=100, chunk_overlap=0)
+    assert " ".join(chunks).split() == words.split()
+
+
+def test_chunks_never_exceed_the_size():
+    for path, text in _documents():
+        for chunk in chunk_policy_document(path.stem, text):
+            assert len(chunk.text) <= CHUNK_SIZE, (path.name, chunk.seq)
+
+
+def test_redaction_withholds_every_personal_row():
+    for path, text in _documents():
+        redacted = redact_policy_document(text)
+        cells = [m.group(2) for m in PERSONAL.finditer(redacted)]
+        assert cells and all(cell == WITHHELD for cell in cells), path.name
+
+
+def test_no_chunk_holds_a_policyholder_detail():
+    for path, text in _documents():
+        details = [m.group(2) for m in PERSONAL.finditer(text)]
+        assert details, path.name
+        for chunk in chunk_policy_document(path.stem, text):
+            for detail in details:
+                assert detail not in chunk.text, (path.name, chunk.seq)
+
+
+def test_coverage_limits_survive_whole_with_their_heading():
+    text = (DOCS / "JVM-DOC-HO-20481-2026.md").read_text(encoding="utf-8")
+    chunks = chunk_policy_document("JVM-DOC-HO-20481-2026", text)
+    limits = [c for c in chunks if "| B. Other structures | $42,000 |" in c.text]
+    assert limits
+    assert all("Coverages and limits" in c.text for c in limits)
+
+
+def test_chunks_carry_doc_id_order_and_section():
+    text = (DOCS / "JVM-DOC-PA-18732-2026.md").read_text(encoding="utf-8")
+    chunks = chunk_policy_document("JVM-DOC-PA-18732-2026", text)
+    assert [c.seq for c in chunks] == list(range(len(chunks)))
+    assert {c.doc_id for c in chunks} == {"JVM-DOC-PA-18732-2026"}
+    assert all(c.section for c in chunks)
+
+
+def test_inventory_says_the_library_needs_retrieval(capsys):
+    assert corpus_inventory.main([]) == 0
+    out = capsys.readouterr().out
+    assert "needs retrieval" in out
+    for _path, text in _documents()[:20]:
+        for match in PERSONAL.finditer(text):
+            assert match.group(2) not in out
+
+
+def test_sections_list_every_heading_inside_the_chunk():
+    heading = re.compile(r"^#{2,3} (.+)$", re.MULTILINE)
+    for path, text in _documents():
+        for chunk in chunk_policy_document(path.stem, text):
+            assert chunk.sections[0] == chunk.section
+            for name in heading.findall(chunk.text):
+                assert name.strip() in chunk.sections, (path.name, chunk.seq, name)
+
+
+def test_a_chunk_that_starts_mid_section_keeps_that_section():
+    text = (DOCS / "JVM-DOC-HO-20481-2026.md").read_text(encoding="utf-8")
+    chunks = chunk_policy_document("JVM-DOC-HO-20481-2026", text)
+    mid = [c for c in chunks if not c.text.startswith("#")]
+    assert mid
+    for chunk in mid:
+        assert chunk.section != "Document header"
+        assert chunk.section not in heading_names(chunk.text)
+
+
+def heading_names(text: str) -> list[str]:
+    return [m.strip() for m in re.findall(r"^#{2,3} (.+)$", text, re.MULTILINE)]
+
+
+def test_size_holds_when_custom_separators_cannot_split():
+    text = "x" * 250
+    for separators in ((), ("\n\n",)):
+        chunks = split_text(text, chunk_size=100, chunk_overlap=0, separators=separators)
+        assert all(len(c) <= 100 for c in chunks)
+        assert "".join(chunks) == text
