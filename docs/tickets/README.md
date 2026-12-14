@@ -1,3 +1,30 @@
+# Week 2 tickets: finding the right policy wording
+
+Dana's ask (14 December 2026): adjusters search the same policy twice because callers and policies
+use different words. Make finding the right part of a claim's policy less painful, and show how we
+know it's finding the right thing. Tickets go to Tomás Reyes for approval by Tuesday 15 December;
+the pull request to main is due Friday 18 December at noon.
+
+| Ticket | What it is | Tomás's verdict | Status |
+| --- | --- | --- | --- |
+| T9 | [What's really in the policy library?](T9-policy-library-reality-check.md) | Waiting | Not started |
+| T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Waiting | Not started |
+| T11 | [Every answer opens the exact passage](T11-cite-the-exact-passage.md) | Waiting | Not started |
+| T12 | [Prove it finds the right thing, misses included](T12-prove-it-finds-the-right-thing.md) | Waiting | Not started |
+
+What we checked before writing these (14 December):
+
+- The contractor's three test questions are about claim evidence notes, not policy documents.
+  Nothing runs them, and the reworded one fails on today's search.
+- Polaris holds the policy records, but the policy documents aren't searchable in the desk yet.
+  One policy in the latest extract has no document, two older claims carry pre-January coverage,
+  and one policy was amended after a claim's loss date. Details in T9.
+- Gareth confirmed an answer must use the document version in force on the loss date.
+
+Open questions: Agnes Mulvaney on the 2023 and 2024 documents and JVM-HO-22118 (asked 14
+December). Dana's questions 1 and 9 from Week 1 still stand: nothing from the made-up claims goes
+to an AI service until she answers.
+
 # Week 1 tickets: Juniper Vale Loss Desk
 
 These are the Week 1 tickets for Dana Whitfield's request (quoted in full at the end of this
