@@ -106,7 +106,7 @@ I'm keeping 800 / 120 for now and I'll tune both numbers against the retrieval e
 week instead of guessing.
 
 Redaction also got stricter: it handles bold labels, any capitals, extra table columns and
-"- **Label:** value" list items and plain "Label: value" lines, and if a personal label shows up in a shape it doesn't know, it
+"Label: value" lines (plain, bullet, numbered, quoted), and if a personal label is followed by anything but [withheld] in a field-like shape, it
 raises instead of letting the value through.
 
 ## 5. Open questions / next

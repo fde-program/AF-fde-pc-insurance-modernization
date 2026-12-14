@@ -31,24 +31,20 @@ _PERSONAL_ROW = re.compile(
     r"^(\|\s*\**\s*(?:" + _LABEL + r")\s*:?\s*\**\s*)((?:\|[^|\n]*)+?)\|?[ \t]*$",
     re.MULTILINE | re.IGNORECASE,
 )
-# a list item like "- **Named insured:** Avery Holloway"
-_PERSONAL_ITEM = re.compile(
-    r"^(\s*[-*]\s+\**\s*(?:" + _LABEL + r")\s*:?\s*\**\s*:?)[^\n]*$",
+# a "label: value" line, plain or as a bullet, numbered item or quote, bold or not:
+# "Named insured: ...", "- **Named insured:** ...", "1. Named insured: ...", "> Named insured: ..."
+_PERSONAL_PAIR = re.compile(
+    r"^([ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)?\**[ \t]*(?:" + _LABEL + r")"
+    r"[ \t]*\**[ \t]*:[ \t]*\**)[^\n]*$",
     re.MULTILINE | re.IGNORECASE,
 )
-_LABEL_AT_START = re.compile(r"^\s*(?:\||[-*]\s)?\s*\**\s*(?:" + _LABEL + r")", re.IGNORECASE)
-# a plain key-value line like "Named insured: Avery Holloway" (the colon is required, so prose
-# that happens to start with "Residence premises ..." is left alone)
-_PERSONAL_PLAIN = re.compile(
-    r"^(\s*\**\s*(?:" + _LABEL + r")\s*\**\s*:\s*\**)[^\n]*$",
-    re.MULTILINE | re.IGNORECASE,
+# fail-closed checks, run after redaction:
+# a line that starts (after any markup) with a label and has a ":" or "|" after it, and
+# a label followed by ":" anywhere in a line. Either way only [withheld] may follow.
+_LABEL_LINE = re.compile(
+    r"^[ \t>|*+\-\d.)]*(?:" + _LABEL + r")([^\n]*)$", re.MULTILINE | re.IGNORECASE
 )
-# anything that still looks like a label at the start of a row or list item after redaction
-_LEFTOVER = re.compile(
-    r"^\s*(?:(?:\||[-*]\s)\s*\**\s*(?:" + _LABEL + r")\b"
-    r"|\**\s*(?:" + _LABEL + r")\s*\**\s*:)[^\n]*$",
-    re.MULTILINE | re.IGNORECASE,
-)
+_LABEL_COLON = re.compile(r"(?:" + _LABEL + r")[ \t]*\**[ \t]*:([^\n]*)", re.IGNORECASE)
 _HEADING = re.compile(r"^(#{2,3}) (.+)$", re.MULTILINE)
 
 
@@ -70,18 +66,24 @@ def _withhold_cells(match: re.Match[str]) -> str:
     return match.group(1) + "".join(f"| {WITHHELD} " for _ in cells) + "|"
 
 
-def redact_policy_document(text: str) -> str:
-    """Withhold the value of every personal row (table) or item (list) in a document.
+def _only_withheld(rest: str) -> bool:
+    return not re.sub(r"[|*:\s]", "", rest.replace(WITHHELD, ""))
 
-    Fails loudly instead of letting a new document format slip through: if a personal label
-    still sits at the start of a row or list item afterwards with a value next to it, it raises.
+
+def redact_policy_document(text: str) -> str:
+    """Withhold the value of every personal field in a document (table row or label: value).
+
+    Fails closed: if a personal label is still followed by anything but [withheld] in a shape
+    that looks like a field, it raises instead of letting a new document format slip through.
     """
     clean = _PERSONAL_ROW.sub(_withhold_cells, text)
-    clean = _PERSONAL_ITEM.sub(rf"\1 {WITHHELD}", clean)
-    clean = _PERSONAL_PLAIN.sub(rf"\1 {WITHHELD}", clean)
-    for line in _LEFTOVER.findall(clean):
-        value = _LABEL_AT_START.sub("", line, count=1).replace(WITHHELD, "")
-        if re.sub(r"[|*:\s]", "", value):
+    clean = _PERSONAL_PAIR.sub(rf"\1 {WITHHELD}", clean)
+    for match in _LABEL_LINE.finditer(clean):
+        rest = match.group(1)
+        if (":" in rest or "|" in rest) and not _only_withheld(rest):
+            raise RedactionError("a personal field is not redacted; check the document format")
+    for match in _LABEL_COLON.finditer(clean):
+        if not _only_withheld(match.group(1)):
             raise RedactionError("a personal field is not redacted; check the document format")
     return clean
 
@@ -97,8 +99,21 @@ def split_text(
         raise ValueError("chunk_size must be positive")
     if not 0 <= chunk_overlap < chunk_size:
         raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
-    pieces = _split_pieces(text, chunk_size, separators)
-    return [c for c in (s.strip() for s in _merge(pieces, chunk_size, chunk_overlap)) if c]
+    return [body for _, body in _split_spans(text, chunk_size, chunk_overlap, separators)]
+
+
+def _split_spans(
+    text: str, chunk_size: int, chunk_overlap: int, separators: tuple[str, ...]
+) -> list[tuple[int, str]]:
+    """Chunks with the offset where each one starts in text, worked out while splitting."""
+    spans = []
+    for start, raw in _merge(
+        _split_pieces(text, chunk_size, separators), chunk_size, chunk_overlap
+    ):
+        body = raw.strip()
+        if body:
+            spans.append((start + len(raw) - len(raw.lstrip()), body))
+    return spans
 
 
 def _split_pieces(text: str, chunk_size: int, separators: tuple[str, ...]) -> list[str]:
@@ -141,18 +156,27 @@ def _tail(text: str, limit: int) -> str:
     return tail
 
 
-def _merge(pieces: list[str], chunk_size: int, chunk_overlap: int) -> list[str]:
+def _merge(pieces: list[str], chunk_size: int, chunk_overlap: int) -> list[tuple[int, str]]:
     """Pack pieces into chunks of at most chunk_size; each new chunk opens with the tail of
-    the one before it (up to chunk_overlap characters) so a fact on the seam stays whole."""
-    chunks: list[str] = []
-    current = ""
+    the one before it (up to chunk_overlap characters) so a fact on the seam stays whole.
+
+    Pieces join back to the original text exactly, so each chunk's start offset is known
+    without searching for it.
+    """
+    chunks: list[tuple[int, str]] = []
+    current, start, pos = "", 0, 0
     for piece in pieces:
         if current and len(current) + len(piece) > chunk_size:
-            chunks.append(current)
-            current = _tail(current, min(chunk_overlap, chunk_size - len(piece)))
+            chunks.append((start, current))
+            tail = _tail(current, min(chunk_overlap, chunk_size - len(piece)))
+            start += len(current) - len(tail)
+            current = tail
+        if not current:
+            start = pos
         current += piece
+        pos += len(piece)
     if current:
-        chunks.append(current)
+        chunks.append((start, current))
     return chunks
 
 
@@ -163,21 +187,16 @@ def chunk_policy_document(
     chunk_size: int = CHUNK_SIZE,
     chunk_overlap: int = CHUNK_OVERLAP,
 ) -> list[Chunk]:
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    if not 0 <= chunk_overlap < chunk_size:
+        raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
     clean = redact_policy_document(text)
     headings = [(m.start(), m.group(2).strip()) for m in _HEADING.finditer(clean)]
     chunks: list[Chunk] = []
-    cursor = 0
-    for seq, body in enumerate(
-        split_text(clean, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    ):
-        # chunks come out in document order and overlap only backwards, so search forward
-        start = clean.find(body, cursor)
-        if start < 0:  # pragma: no cover - split_text only strips, it never rewrites text
-            raise ValueError(f"chunk {seq} of {doc_id} not found in its document")
+    spans = _split_spans(clean, chunk_size, chunk_overlap, SEPARATORS)
+    for seq, (start, body) in enumerate(spans):
         end = start + len(body)
-        # the next chunk can only start inside this one's overlap or after it, so repeated
-        # boilerplate earlier in the document can't be matched by mistake
-        cursor = max(start + 1, end - chunk_overlap)
         opening = [name for pos, name in headings if pos <= start]
         inside = [name for pos, name in headings if start < pos < end]
         first = opening[-1] if opening else "Document header"

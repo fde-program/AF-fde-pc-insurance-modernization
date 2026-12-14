@@ -213,3 +213,42 @@ def test_an_unknown_row_shape_fails_instead_of_leaking():
 
     with pytest.raises(RedactionError):
         redact_policy_document("| Named insured (second) | Jordan Reyes |\n")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "1. Named insured: Avery Holloway",
+        "2) **Residence premises:** 418 Lantern Pine Road",
+        "+ Garaging address: 92 Quarry Lane",
+        "> Named insured: Avery Holloway",
+    ],
+)
+def test_redaction_handles_numbered_and_other_list_shapes(line):
+    clean = redact_policy_document(f"{line}\n")
+    assert WITHHELD in clean
+    for secret in ("Avery", "Holloway", "Quarry", "Lantern"):
+        assert secret not in clean
+
+
+def test_a_label_with_a_value_mid_line_fails_closed():
+    from app.modernization.chunking import RedactionError
+
+    with pytest.raises(RedactionError):
+        redact_policy_document("Contact sheet. Named insured: Jordan Reyes\n")
+
+
+def test_every_chunk_text_sits_at_its_recorded_place():
+    # repeated text near a seam must not pull a chunk's section from the wrong position
+    from app.modernization.chunking import _split_spans
+
+    block = "Same boilerplate line here.\n\n"
+    text = "## One\n\n" + block * 6 + "## Two\n\n" + block * 6
+    for start, body in _split_spans(text, 120, 30, ("\n## ", "\n\n", "\n", " ", "")):
+        assert text[start : start + len(body)] == body
+    for path, doc in _documents():
+        clean = redact_policy_document(doc)
+        for start, body in _split_spans(
+            clean, 800, 120, ("\n## ", "\n### ", "\n\n", "\n", " ", "")
+        ):
+            assert clean[start : start + len(body)] == body, path.name
