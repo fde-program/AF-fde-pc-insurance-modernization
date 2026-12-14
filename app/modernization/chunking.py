@@ -88,6 +88,13 @@ def redact_policy_document(text: str) -> str:
     return clean
 
 
+def _check_sizes(chunk_size: int, chunk_overlap: int) -> None:
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    if not 0 <= chunk_overlap < chunk_size:
+        raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
+
+
 def split_text(
     text: str,
     *,
@@ -95,10 +102,7 @@ def split_text(
     chunk_overlap: int = CHUNK_OVERLAP,
     separators: tuple[str, ...] = SEPARATORS,
 ) -> list[str]:
-    if chunk_size <= 0:
-        raise ValueError("chunk_size must be positive")
-    if not 0 <= chunk_overlap < chunk_size:
-        raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
+    _check_sizes(chunk_size, chunk_overlap)
     return [body for _, body in _split_spans(text, chunk_size, chunk_overlap, separators)]
 
 
@@ -187,10 +191,7 @@ def chunk_policy_document(
     chunk_size: int = CHUNK_SIZE,
     chunk_overlap: int = CHUNK_OVERLAP,
 ) -> list[Chunk]:
-    if chunk_size <= 0:
-        raise ValueError("chunk_size must be positive")
-    if not 0 <= chunk_overlap < chunk_size:
-        raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
+    _check_sizes(chunk_size, chunk_overlap)
     clean = redact_policy_document(text)
     headings = [(m.start(), m.group(2).strip()) for m in _HEADING.finditer(clean)]
     chunks: list[Chunk] = []
