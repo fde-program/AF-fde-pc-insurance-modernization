@@ -147,3 +147,69 @@ def test_size_holds_when_custom_separators_cannot_split():
         chunks = split_text(text, chunk_size=100, chunk_overlap=0, separators=separators)
         assert all(len(c) <= 100 for c in chunks)
         assert "".join(chunks) == text
+
+
+def test_each_chunk_opens_with_the_end_of_the_one_before():
+    for path, text in _documents():
+        chunks = chunk_policy_document(path.stem, text)
+        for before, after in zip(chunks, chunks[1:], strict=False):
+            shared = max(
+                (k for k in range(1, CHUNK_OVERLAP + 1) if before.text.endswith(after.text[:k])),
+                default=0,
+            )
+            assert shared >= 10, (path.name, after.seq)
+
+
+def test_overlap_costs_about_what_the_setting_says(capsys):
+    corpus_inventory.main([])
+    out = capsys.readouterr().out
+    growth = int(re.search(r"\(([+-]\d+)% against", out).group(1))
+    assert 10 <= growth <= 25
+
+
+def test_overlap_cut_starts_at_a_word():
+    words = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima"
+    chunks = split_text(words, chunk_size=30, chunk_overlap=12)
+    for chunk in chunks[1:]:
+        assert chunk.split()[0] in words.split()
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "| Named insured | Avery Holloway |",
+        "| **Named insured** | Avery Holloway |",
+        "| NAMED INSURED | Avery Holloway |",
+        "| Named insured | Avery Holloway | since 2019 |",
+        "| Garaging address | 92 Quarry Lane |",
+        "- **Named insured:** Avery Holloway",
+        "- Residence premises: 418 Lantern Pine Road",
+        "Named insured: Avery Holloway",
+        "**Garaging address:** 92 Quarry Lane",
+    ],
+)
+def test_redaction_handles_other_row_shapes(row):
+    clean = redact_policy_document(f"## Declarations\n\n{row}\n")
+    assert WITHHELD in clean
+    for secret in ("Avery", "Holloway", "Quarry", "Lantern", "2019"):
+        assert secret not in clean
+
+
+def test_prose_that_mentions_a_label_is_left_alone():
+    for text in (
+        "Coverage A covers the dwelling on the residence premises.",
+        "Residence premises means the one-family dwelling where you reside.",
+    ):
+        assert redact_policy_document(text) == text
+
+
+def test_inventory_refuses_an_empty_folder(tmp_path, capsys):
+    assert corpus_inventory.main(["--docs", str(tmp_path)]) == 1
+    assert "No policy documents" in capsys.readouterr().out
+
+
+def test_an_unknown_row_shape_fails_instead_of_leaking():
+    from app.modernization.chunking import RedactionError
+
+    with pytest.raises(RedactionError):
+        redact_policy_document("| Named insured (second) | Jordan Reyes |\n")

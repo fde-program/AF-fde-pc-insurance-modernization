@@ -39,9 +39,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
     parser.add_argument("--overlap", type=int, default=CHUNK_OVERLAP)
+    parser.add_argument("--docs", type=Path, default=DOCS, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
-    paths = policy_document_paths(DOCS)
+    paths = policy_document_paths(args.docs)
+    if not paths:
+        print(f"No policy documents found under {args.docs}")
+        return 1
     texts = {p: p.read_text(encoding="utf-8") for p in paths}
     chars = sum(len(t) for t in texts.values())
     tokens = chars // CHARS_PER_TOKEN

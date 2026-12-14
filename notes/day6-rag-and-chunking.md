@@ -90,17 +90,24 @@ Numbers on the sample:
 
 | Setting | Chunks | Median size | Stored vs original |
 | --- | --- | --- | --- |
-| 800 / 120 (baseline) | 1,659 | 670 chars | about the same |
-| 500 / 75 (lesson's example) | 2,511 | 413 chars | +1% |
+| 800 / 120 (baseline) | 1,892 | 650 chars | +19% |
+| 500 / 75 (lesson's example) | 3,133 | 404 chars | +20% |
 | 800 / 0 | 1,657 | 670 chars | -1% |
 
-What surprised me: overlap barely changes anything here. The splitter cuts at headings and
-paragraphs, and it only carries over whole pieces that fit in the overlap. Most sections are
-longer than 120 characters, so there's usually nothing to carry. That's fine for these
-documents, because a cut never lands mid-sentence unless a single paragraph is over 800. If we
-load messier text later (PDF extracts, adjuster notes), overlap will matter more. I'm keeping
-it at 15% and I'll tune both numbers against the retrieval eval later this week instead of
-guessing.
+A bug I had in the first version: overlap only carried over *whole* pieces that fit in 120
+characters. My pieces are mostly whole sections (median 367), so almost nothing fit, and the
+inventory said "-0%" stored with 15% overlap set. That's the overlap setting doing nothing. Now
+each new chunk opens with the last 120 characters of the one before (cut at a word or line
+break), every neighbouring pair shares text (1,677 of 1,677), and the cost is +19%, close to the
+lesson's worked example of about 18%. A test checks every chunk starts with the end of the last
+one, and another fails if the storage cost drifts out of 10-25%.
+
+I'm keeping 800 / 120 for now and I'll tune both numbers against the retrieval eval later this
+week instead of guessing.
+
+Redaction also got stricter: it handles bold labels, any capitals, extra table columns and
+"- **Label:** value" list items and plain "Label: value" lines, and if a personal label shows up in a shape it doesn't know, it
+raises instead of letting the value through.
 
 ## 5. Open questions / next
 

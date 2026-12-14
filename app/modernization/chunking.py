@@ -24,10 +24,30 @@ CHUNK_OVERLAP = 120  # 15% of CHUNK_SIZE
 SEPARATORS = ("\n## ", "\n### ", "\n\n", "\n", " ", "")
 
 WITHHELD = "[withheld]"
-_PERSONAL_ROWS = ("Named insured", "Residence premises", "Garaging address", "Vehicle reference")
+_PERSONAL_LABELS = ("named insured", "residence premises", "garaging address", "vehicle reference")
+_LABEL = "|".join(re.escape(label) for label in _PERSONAL_LABELS)
+# a table row whose first cell is a personal label, any number of columns, bold or not
 _PERSONAL_ROW = re.compile(
-    r"^(\|\s*(?:" + "|".join(map(re.escape, _PERSONAL_ROWS)) + r")\s*\|)[^|\n]*(\|)\s*$",
-    re.MULTILINE,
+    r"^(\|\s*\**\s*(?:" + _LABEL + r")\s*:?\s*\**\s*)((?:\|[^|\n]*)+?)\|?[ \t]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+# a list item like "- **Named insured:** Avery Holloway"
+_PERSONAL_ITEM = re.compile(
+    r"^(\s*[-*]\s+\**\s*(?:" + _LABEL + r")\s*:?\s*\**\s*:?)[^\n]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_LABEL_AT_START = re.compile(r"^\s*(?:\||[-*]\s)?\s*\**\s*(?:" + _LABEL + r")", re.IGNORECASE)
+# a plain key-value line like "Named insured: Avery Holloway" (the colon is required, so prose
+# that happens to start with "Residence premises ..." is left alone)
+_PERSONAL_PLAIN = re.compile(
+    r"^(\s*\**\s*(?:" + _LABEL + r")\s*\**\s*:\s*\**)[^\n]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+# anything that still looks like a label at the start of a row or list item after redaction
+_LEFTOVER = re.compile(
+    r"^\s*(?:(?:\||[-*]\s)\s*\**\s*(?:" + _LABEL + r")\b"
+    r"|\**\s*(?:" + _LABEL + r")\s*\**\s*:)[^\n]*$",
+    re.MULTILINE | re.IGNORECASE,
 )
 _HEADING = re.compile(r"^(#{2,3}) (.+)$", re.MULTILINE)
 
@@ -41,9 +61,29 @@ class Chunk:
     text: str
 
 
+class RedactionError(ValueError):
+    """A personal label was found in a shape the redactor doesn't handle."""
+
+
+def _withhold_cells(match: re.Match[str]) -> str:
+    cells = match.group(2).split("|")[1:]
+    return match.group(1) + "".join(f"| {WITHHELD} " for _ in cells) + "|"
+
+
 def redact_policy_document(text: str) -> str:
-    """Replace the detail cell of every personal row in the declarations table."""
-    return _PERSONAL_ROW.sub(rf"\1 {WITHHELD} \2", text)
+    """Withhold the value of every personal row (table) or item (list) in a document.
+
+    Fails loudly instead of letting a new document format slip through: if a personal label
+    still sits at the start of a row or list item afterwards with a value next to it, it raises.
+    """
+    clean = _PERSONAL_ROW.sub(_withhold_cells, text)
+    clean = _PERSONAL_ITEM.sub(rf"\1 {WITHHELD}", clean)
+    clean = _PERSONAL_PLAIN.sub(rf"\1 {WITHHELD}", clean)
+    for line in _LEFTOVER.findall(clean):
+        value = _LABEL_AT_START.sub("", line, count=1).replace(WITHHELD, "")
+        if re.sub(r"[|*:\s]", "", value):
+            raise RedactionError("a personal field is not redacted; check the document format")
+    return clean
 
 
 def split_text(
@@ -89,20 +129,30 @@ def _split_pieces(text: str, chunk_size: int, separators: tuple[str, ...]) -> li
     return [text[j : j + chunk_size] for j in range(0, len(text), chunk_size)]
 
 
+def _tail(text: str, limit: int) -> str:
+    """The last `limit` characters of text, starting at a line or word break when there is one."""
+    if limit <= 0:
+        return ""
+    tail = text[-limit:]
+    if len(text) > limit and not text[-limit - 1].isspace():
+        breaks = [i for i, ch in enumerate(tail) if ch.isspace()]
+        if breaks:
+            tail = tail[breaks[0] + 1 :]
+    return tail
+
+
 def _merge(pieces: list[str], chunk_size: int, chunk_overlap: int) -> list[str]:
+    """Pack pieces into chunks of at most chunk_size; each new chunk opens with the tail of
+    the one before it (up to chunk_overlap characters) so a fact on the seam stays whole."""
     chunks: list[str] = []
-    current: list[str] = []
-    length = 0
+    current = ""
     for piece in pieces:
-        if current and length + len(piece) > chunk_size:
-            chunks.append("".join(current))
-            # carry whole trailing pieces into the next chunk, up to chunk_overlap characters
-            while current and (length > chunk_overlap or length + len(piece) > chunk_size):
-                length -= len(current.pop(0))
-        current.append(piece)
-        length += len(piece)
+        if current and len(current) + len(piece) > chunk_size:
+            chunks.append(current)
+            current = _tail(current, min(chunk_overlap, chunk_size - len(piece)))
+        current += piece
     if current:
-        chunks.append("".join(current))
+        chunks.append(current)
     return chunks
 
 
@@ -125,7 +175,9 @@ def chunk_policy_document(
         if start < 0:  # pragma: no cover - split_text only strips, it never rewrites text
             raise ValueError(f"chunk {seq} of {doc_id} not found in its document")
         end = start + len(body)
-        cursor = start + 1
+        # the next chunk can only start inside this one's overlap or after it, so repeated
+        # boilerplate earlier in the document can't be matched by mistake
+        cursor = max(start + 1, end - chunk_overlap)
         opening = [name for pos, name in headings if pos <= start]
         inside = [name for pos, name in headings if start < pos < end]
         first = opening[-1] if opening else "Document header"
