@@ -21,7 +21,7 @@ most policies line up, but not all:
 - Claims 250871 and 250902 still carry their pre-January coverage. On 250902 the dwelling limit
   never came over.
 - 35 of the 215 documents cover 2023 and 2024 terms, before the January move. We don't know yet if
-  every older term is in the store (asked Agnes Mulvaney, 14 December).
+  every older term is in the store. Agnes Mulvaney is checking with her team (14 December).
 - One policy can have several documents. JVM-HO-20481 was amended on 28 October
   (JVM-DOC-HO-20481-2026-A1 replaces the original), after claim 260014's loss on 24 October.
 
@@ -29,6 +29,10 @@ most policies line up, but not all:
 
 - [ ] A short report lists, for every policy in the desk and in the Polaris extracts, which
       documents it has, and flags any policy with none.
+- [ ] Until Agnes's team confirms, JVM-HO-22118 and the 2023 and 2024 terms are marked
+      **unknown**, not missing and not complete, and the screen says which.
+- [ ] The JVM-HO-22118 row stays set aside and visible in the import rejects. We don't drop it or
+      guess the date (Agnes thinks day and month may be swapped; that's not confirmed).
 - [ ] It lists every policy with more than one document (renewals and amendments) and the dates
       each one is in force.
 - [ ] It says which claims depend on old-format coverage or older documents, and what the adjuster

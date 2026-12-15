@@ -30,6 +30,11 @@ words. A search by meaning (embeddings) fixes that. Two things make it harder th
       claim 260014 and its amendment.
 - [ ] If a claim's policy has no document (see T9), the search says so plainly and returns
       nothing. It never borrows another policy's wording.
+- [ ] When nothing matches well, the adjuster sees "No clear match in this policy" with the
+      closest passages marked as weak, not a confident answer. The cut-off for "weak" is set from
+      the T12 questions and written down.
+- [ ] When a policy's documents are unknown (T9), the result says so, so the adjuster knows to
+      check the paper file instead of trusting an empty result.
 - [ ] Policyholder names and addresses are taken out of the chunks before anything is embedded,
       and never go into a log.
 - [ ] If we use a hosted embedding service, the corpus is embedded once and cached, the key stays
