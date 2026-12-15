@@ -8,7 +8,7 @@ the pull request to main is due Friday 18 December at noon.
 | Ticket | What it is | Tomás's verdict | Status |
 | --- | --- | --- | --- |
 | T9 | [What's really in the policy library?](T9-policy-library-reality-check.md) | Waiting | Not started |
-| T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Waiting | Not started |
+| T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Approved (14 Dec) | Not started |
 | T11 | [Every answer opens the exact passage](T11-cite-the-exact-passage.md) | Waiting | Not started |
 | T12 | [Prove it finds the right thing, misses included](T12-prove-it-finds-the-right-thing.md) | Waiting | Not started |
 

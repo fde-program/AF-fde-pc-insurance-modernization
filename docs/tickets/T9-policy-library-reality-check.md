@@ -33,6 +33,9 @@ most policies line up, but not all:
       **unknown**, not missing and not complete, and the screen says which.
 - [ ] The JVM-HO-22118 row stays set aside and visible in the import rejects. We don't drop it or
       guess the date (Agnes thinks day and month may be swapped; that's not confirmed).
+- [ ] When a claim's policy has no document, or its documents are unknown, the search tells the
+      adjuster that plainly and returns no passage. It never shows a nearby policy's wording
+      instead (T10).
 - [ ] It lists every policy with more than one document (renewals and amendments) and the dates
       each one is in force.
 - [ ] It says which claims depend on old-format coverage or older documents, and what the adjuster
