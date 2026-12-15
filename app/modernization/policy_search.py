@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import struct
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -53,8 +54,11 @@ EMBED_DIMS = 512
 
 # Provisional cut-offs. T12 sets the real values from its questions and writes them down here.
 MEANING_WEAK_BELOW = 0.35
+MEANING_NOTHING_BELOW = 0.20  # below this not even weak passages are shown
 KEYWORD_WEAK_BELOW = 0.30
+KEYWORD_NOTHING_BELOW = 0.01
 TOP_K = 5
+HYBRID_DENSE_WEIGHT = 0.5
 
 OK = "ok"
 NO_CLEAR_MATCH = "no_clear_match"
@@ -168,17 +172,19 @@ class PolicyHit:
     text: str
     score: float
     weak: bool
+    sections: tuple[str, ...] = ()
 
 
 @dataclass(slots=True)
 class PolicySearchResult:
     status: str
-    mode: str  # meaning | keyword
+    mode: str  # hybrid | meaning | keyword
     question: str
     policy_number: str
     loss_date: date
     document_id: str | None = None
     message: str = ""
+    note: str = ""  # e.g. claim 250902: a limit that never came over
     hits: list[PolicyHit] = field(default_factory=list)
 
 
@@ -200,6 +206,9 @@ class PassageView:
     replaced_reason: str
 
 
+LIMIT_SECTIONS = ("Coverages and limits", "Deductibles")
+
+
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
     """Take the claim's policyholder name and address words out before anything is embedded."""
     clean = question
@@ -215,10 +224,12 @@ class PolicySearch:
         self.library = load_documents(document_folders)
         self.embedder = embedder
         self._chunks: dict[str, list[Chunk]] = {}
+        self._idf: dict[str, float] | None = None
+        self._avg_len = 1.0
 
     @property
     def mode(self) -> str:
-        return "meaning" if self.embedder is not None else "keyword"
+        return "hybrid" if self.embedder is not None else "keyword"
 
     def chunks(self, document: PolicyDocument) -> list[Chunk]:
         if document.document_id not in self._chunks:
@@ -271,6 +282,8 @@ class PolicySearch:
         question: str,
         *,
         personal: Iterable[str] = (),
+        withhold_sections: Iterable[str] = (),
+        note: str = "",
         mode: str | None = None,
         limit: int = TOP_K,
     ) -> PolicySearchResult:
@@ -281,6 +294,7 @@ class PolicySearch:
             question=question,
             policy_number=policy_number,
             loss_date=loss_date,
+            note=note,
         )
         documents = self.library.get(policy_number, [])
         document = None
@@ -295,29 +309,77 @@ class PolicySearch:
             return result
 
         result.document_id = document.document_id
-        chunks = self.chunks(document)
+        hidden = set(withhold_sections)
+        chunks = [c for c in self.chunks(document) if not hidden & set(c.sections)]
         clean = withhold_from_question(question, personal)
-        scores = None
-        if mode == "meaning" and self.embedder is not None:
+        lexical = self.bm25_scores(clean, chunks)
+        dense = None
+        if mode in ("meaning", "hybrid") and self.embedder is not None:
             try:
-                scores = self._meaning_scores(clean, chunks)
-                weak_below = MEANING_WEAK_BELOW
+                dense = self._meaning_scores(clean, chunks)
             except EmbeddingUnavailable:
-                scores = None  # the desk can't stop: fall back to the keyword baseline
-        if scores is None:
+                dense = None  # the desk can't stop: fall back to the keyword baseline
+        if dense is None:
             result.mode = "keyword"
-            scores = keyword_scores(clean, chunks)
+            scores = lexical
+            confidence = keyword_scores(clean, chunks)
             weak_below = KEYWORD_WEAK_BELOW
-        ranked = sorted(zip(scores, chunks, strict=True), key=lambda p: (-p[0], p[1].seq))
+            nothing_below = KEYWORD_NOTHING_BELOW
+        else:
+            top = max(lexical, default=0.0) or 1.0
+            if mode == "meaning":
+                scores = dense
+            else:  # hybrid: dense and BM25 each count half, BM25 scaled to 0..1 for this query
+                scores = [
+                    HYBRID_DENSE_WEIGHT * d + (1 - HYBRID_DENSE_WEIGHT) * (b / top)
+                    for d, b in zip(dense, lexical, strict=True)
+                ]
+            confidence = dense  # how sure we are comes from meaning, not word counts
+            weak_below = MEANING_WEAK_BELOW
+            nothing_below = MEANING_NOTHING_BELOW
+        ranked = sorted(
+            zip(scores, confidence, chunks, strict=True), key=lambda p: (-p[0], p[2].seq)
+        )
         result.hits = [
-            PolicyHit(c.doc_id, c.seq, c.section, c.text, round(s, 3), s < weak_below)
-            for s, c in ranked[:limit]
+            PolicyHit(
+                c.doc_id, c.seq, c.section, c.text, round(s, 3), conf < weak_below, c.sections
+            )
+            for s, conf, c in ranked[:limit]
         ]
         if not result.hits or result.hits[0].weak:
             result.status = NO_CLEAR_MATCH
             result.message = MESSAGES[NO_CLEAR_MATCH]
-            result.hits = [hit for hit in result.hits[:3] if hit.score > 0]
+            kept = [(h, conf) for h, (_, conf, _) in zip(result.hits[:3], ranked, strict=False)]
+            result.hits = [h for h, conf in kept if conf >= nothing_below]
         return result
+
+    def bm25_scores(self, question: str, chunks: list[Chunk]) -> list[float]:
+        """Okapi BM25 (k1=1.2, b=0.75), with word rarity measured across the whole library."""
+        if self._idf is None:
+            every = self.all_chunks()
+            df: dict[str, int] = {}
+            for chunk in every:
+                for word in set(words(chunk.text)):
+                    df[word] = df.get(word, 0) + 1
+            n = len(every) or 1
+            self._idf = {w: math.log(1 + (n - f + 0.5) / (f + 0.5)) for w, f in df.items()}
+            self._avg_len = sum(len(words(c.text)) for c in every) / n or 1.0
+        asked = set(words(question))
+        out = []
+        for chunk in chunks:
+            tokens = words(chunk.text)
+            counts: dict[str, int] = {}
+            for token in tokens:
+                counts[token] = counts.get(token, 0) + 1
+            norm = 1.2 * (1 - 0.75 + 0.75 * len(tokens) / self._avg_len)
+            out.append(
+                sum(
+                    self._idf.get(w, 0.0) * counts[w] * 2.2 / (counts[w] + norm)
+                    for w in asked
+                    if w in counts
+                )
+            )
+        return out
 
     def _meaning_scores(self, question: str, chunks: list[Chunk]) -> list[float]:
         vectors = self.embedder.embed([question, *(c.text for c in chunks)])
@@ -335,14 +397,50 @@ def keyword_scores(question: str, chunks: list[Chunk]) -> list[float]:
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT_FOLDERS = (ROOT / "fixtures/policy_documents", ROOT / "fixtures/policy_documents/corpus")
 VECTOR_CACHE = ROOT / ".local" / f"policy-vectors-titan-{EMBED_DIMS}.json"
-SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "meaning" turns on search by meaning; else keyword
+SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "hybrid" (or "meaning") turns on embeddings
 
 
 def build_policy_search() -> PolicySearch:
     """Keyword search unless search by meaning is switched on and every chunk is embedded."""
     search = PolicySearch(DOCUMENT_FOLDERS)
-    if os.environ.get(SEARCH_ENV, "").strip().lower() == "meaning":
+    if os.environ.get(SEARCH_ENV, "").strip().lower() in ("meaning", "hybrid"):
         cached = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
         if not cached.missing(c.text for c in search.all_chunks()):
             search.embedder = cached
     return search
+
+
+SNAPSHOT_VECTORS = ROOT / "training/evaluation/policy_vectors_titan512.f16"
+SNAPSHOT_KEYS = ROOT / "training/evaluation/policy_vectors_titan512.keys.json"
+
+
+class SnapshotEmbedder:
+    """Offline vectors for the tests and the T12 run: no network, no key.
+
+    A committed float16 copy of the Titan vectors for every chunk and every T12 question,
+    looked up by the hash of the text. Text it doesn't hold is "unavailable", like an outage.
+    """
+
+    name = f"{EMBED_MODEL}@{EMBED_DIMS} (snapshot)"
+
+    def __init__(self, vectors: Path = SNAPSHOT_VECTORS, keys: Path = SNAPSHOT_KEYS) -> None:
+        order = json.loads(keys.read_text(encoding="utf-8"))
+        raw = vectors.read_bytes()
+        size = EMBED_DIMS * 2
+        self.vectors = {
+            key: list(struct.unpack(f"<{EMBED_DIMS}e", raw[i * size : (i + 1) * size]))
+            for i, key in enumerate(order)
+        }
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        try:
+            return [self.vectors[CachedEmbedder.key(t)] for t in texts]
+        except KeyError:
+            raise EmbeddingUnavailable("text not in the snapshot") from None
+
+
+def write_snapshot(vectors: dict[str, list[float]], keys: Iterable[str]) -> None:
+    order = sorted(dict.fromkeys(keys))
+    data = b"".join(struct.pack(f"<{EMBED_DIMS}e", *vectors[k]) for k in order)
+    SNAPSHOT_VECTORS.write_bytes(data)
+    SNAPSHOT_KEYS.write_text(json.dumps(order), encoding="utf-8")

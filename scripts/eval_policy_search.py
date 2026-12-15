@@ -1,0 +1,61 @@
+"""T12: run the policy search questions and show every miss.
+
+    uv run python -m scripts.eval_policy_search              # keyword, meaning and hybrid
+    uv run --env-file .env python -m scripts.eval_policy_search --refresh-snapshot
+
+Meaning and hybrid use the committed vector snapshot, so the run needs no network.
+--refresh-snapshot embeds anything missing (chunks and questions) through the gateway and
+rewrites the snapshot. Exits 1 if any passage comes from the wrong policy or version.
+"""
+
+from __future__ import annotations
+
+import sys
+
+from app.modernization.policy_eval import load_cases, recall_at_5, run
+from app.modernization.policy_search import (
+    DOCUMENT_FOLDERS,
+    VECTOR_CACHE,
+    CachedEmbedder,
+    PolicySearch,
+    SnapshotEmbedder,
+    TitanEmbedder,
+    write_snapshot,
+)
+
+
+def refresh_snapshot(search: PolicySearch) -> None:
+    cache = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
+    texts = [c.text for c in search.all_chunks()] + [c["question"] for c in load_cases()]
+    cache.embed(texts)
+    cache.save()
+    write_snapshot(cache.vectors, (CachedEmbedder.key(t) for t in texts))
+    print(f"Snapshot written: {len(set(texts))} vectors")
+
+
+def main(argv: list[str]) -> int:
+    search = PolicySearch(DOCUMENT_FOLDERS)
+    if "--refresh-snapshot" in argv:
+        refresh_snapshot(search)
+    search.embedder = SnapshotEmbedder()
+    failed = False
+    for mode in ("keyword", "meaning", "hybrid"):
+        rows = run(search, mode)
+        print(
+            f"\n== {mode}: recall@5 {recall_at_5(rows):.0%} "
+            f"({sum(r.hit for r in rows)}/{len(rows)})"
+        )
+        for r in rows:
+            flag = "HIT " if r.hit else "MISS"
+            print(
+                f"{flag} {r.case_id}  {r.question}\n"
+                f"       expected: {r.expected}\n       got:      {r.got}"
+            )
+            if r.wrong_policy:
+                print("       WRONG POLICY OR VERSION")
+                failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -25,7 +25,7 @@ from app.modernization.policy_search import (
 
 PRICE_PER_MILLION_TOKENS = 0.02  # Titan Text Embeddings V2, on-demand
 BATCH = 10
-PAUSE = 1.0  # seconds between batches, to stay under the gateway's rate limit
+PAUSE = 5.0  # seconds between batches, to stay under the gateway's rate limit
 
 
 def main(argv: list[str]) -> None:
@@ -47,7 +47,7 @@ def main(argv: list[str]) -> None:
         try:
             cache.embed(batch)
         except EmbeddingUnavailable as exc:
-            if "429" not in str(exc) or wait > 120:
+            if "429" not in str(exc) or wait > 600:
                 cache.save()
                 raise
             time.sleep(wait)  # the gateway is rate limited: back off, then retry
