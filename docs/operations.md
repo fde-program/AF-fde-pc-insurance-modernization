@@ -97,3 +97,11 @@ outcome=...`, and nothing about the policyholder or the evidence text.
 `uv run python -m scripts.reset_db` recreates the database and clears the
 dispatch ledger. Fixtures under `fixtures/` are committed and never mutated by
 the scripts.
+
+## Policy library check (T9)
+
+`uv run python -m scripts.policy_library_check` reports, for every policy in the desk and the
+Polaris extracts, which policy documents it has, which policies have more than one document and the
+dates each is in force, and which claims rely on old-format coverage or older documents. JVM-HO-22118
+and the 2023 and 2024 terms show as **unknown** until Agnes Mulvaney's team confirms the store. It
+prints ids and counts only, never policyholder details, and changes no record.
