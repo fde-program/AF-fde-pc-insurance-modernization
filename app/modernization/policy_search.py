@@ -401,11 +401,16 @@ SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "hybrid" (or "meaning") turns on embed
 
 
 def build_policy_search() -> PolicySearch:
-    """Keyword search unless search by meaning is switched on and every chunk is embedded."""
+    """Keyword (BM25) search unless hybrid is switched on and vectors have been made.
+
+    Chunks not yet embedded are embedded when first searched. The gateway has a daily request
+    allowance, so the whole library isn't embedded up front; if a call is refused, that search
+    falls back to BM25.
+    """
     search = PolicySearch(DOCUMENT_FOLDERS)
     if os.environ.get(SEARCH_ENV, "").strip().lower() in ("meaning", "hybrid"):
         cached = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
-        if not cached.missing(c.text for c in search.all_chunks()):
+        if cached.vectors:
             search.embedder = cached
     return search
 

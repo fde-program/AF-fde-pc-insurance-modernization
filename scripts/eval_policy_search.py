@@ -4,8 +4,9 @@
     uv run --env-file .env python -m scripts.eval_policy_search --refresh-snapshot
 
 Meaning and hybrid use the committed vector snapshot, so the run needs no network.
---refresh-snapshot embeds anything missing (chunks and questions) through the gateway and
-rewrites the snapshot. Exits 1 if any passage comes from the wrong policy or version.
+--refresh-snapshot embeds anything missing (the question set's policy documents and the
+questions) through the gateway and rewrites the snapshot.
+Exits 1 if any passage comes from the wrong policy or version.
 """
 
 from __future__ import annotations
@@ -22,11 +23,20 @@ from app.modernization.policy_search import (
     TitanEmbedder,
     write_snapshot,
 )
+from app.seed import CLAIMS
 
 
 def refresh_snapshot(search: PolicySearch) -> None:
+    # Only what the question set touches: the gateway allows a limited number of calls a day.
     cache = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
-    texts = [c.text for c in search.all_chunks()] + [c["question"] for c in load_cases()]
+    policies = set()
+    for case in load_cases():
+        policies.add(
+            case.get("policy")
+            or next(c["policy"] for c in CLAIMS if c["claim_number"] == case["claim"])
+        )
+    chunks = [c.text for p in policies for d in search.library.get(p, []) for c in search.chunks(d)]
+    texts = chunks + [c["question"] for c in load_cases()]
     cache.embed(texts)
     cache.save()
     write_snapshot(cache.vectors, (CachedEmbedder.key(t) for t in texts))
