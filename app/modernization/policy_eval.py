@@ -15,13 +15,14 @@ Hit rules:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.policy_library import document_in_force
-from app.modernization.policy_search import LIMIT_SECTIONS, OK, PolicySearch
+from app.modernization.policy_search import LIMIT_SECTIONS, OK, PolicySearch, words
 from app.seed import CLAIMS, POLICIES
 
 CASES = Path(__file__).resolve().parents[2] / "training/evaluation/policy_search_cases.json"
@@ -35,6 +36,9 @@ class EvalRow:
     got: str
     hit: bool
     wrong_policy: bool
+    context_recall: float | None = None  # share of the reference's key facts in the top 5
+    context_precision: float | None = None  # Ragas: mean precision@k at each relevant rank
+    pollution: float | None = None  # share of the top 5 that is not a right section
 
 
 def load_cases(path: Path = CASES) -> list[dict]:
@@ -71,7 +75,17 @@ def run_case(search: PolicySearch, case: dict, mode: str) -> EvalRow:
     got = result.status + (
         f": {result.hits[0].document_id} / {result.hits[0].section}" if result.hits else ""
     )
+    recall = precision = pollution = None
     if "sections" in case:
+        relevant = [
+            h.document_id == case["document"] and bool(set(case["sections"]) & set(h.sections))
+            for h in result.hits
+        ]
+        precision = context_precision(relevant)
+        pollution = (1 - sum(relevant) / len(relevant)) if relevant else None
+        if case.get("claims"):
+            context = " ".join(h.text for h in result.hits).lower()
+            recall = sum(c.lower() in context for c in case["claims"]) / len(case["claims"])
         expected = f"{case['document']} / {' or '.join(case['sections'])}"
         hit = result.status == OK and any(
             h.document_id == case["document"] and set(case["sections"]) & set(h.sections)
@@ -88,7 +102,9 @@ def run_case(search: PolicySearch, case: dict, mode: str) -> EvalRow:
     else:
         expected = f"{case['status']}, no passage"
         hit = result.status == case["status"] and not result.hits
-    return EvalRow(case["id"], case["question"], expected, got, hit, wrong)
+    return EvalRow(
+        case["id"], case["question"], expected, got, hit, wrong, recall, precision, pollution
+    )
 
 
 def run(search: PolicySearch, mode: str, cases: list[dict] | None = None) -> list[EvalRow]:
@@ -98,3 +114,63 @@ def run(search: PolicySearch, mode: str, cases: list[dict] | None = None) -> lis
 
 def recall_at_5(rows: list[EvalRow]) -> float:
     return sum(r.hit for r in rows) / len(rows) if rows else 0.0
+
+
+def context_precision(relevant: list[bool]) -> float:
+    """Ragas context precision: mean of precision@k at every rank k holding a relevant chunk."""
+    scores, found = [], 0
+    for k, is_relevant in enumerate(relevant, start=1):
+        if is_relevant:
+            found += 1
+            scores.append(found / k)
+    return sum(scores) / len(scores) if scores else 0.0
+
+
+def mean(values: list[float | None]) -> float | None:
+    kept = [v for v in values if v is not None]
+    return sum(kept) / len(kept) if kept else None
+
+
+def scorecard(rows: list[EvalRow]) -> dict[str, float | None]:
+    """Retrieval scores, reported apart from any generation scores (Day 9)."""
+    return {
+        "recall@5": recall_at_5(rows),
+        "context_recall": mean([r.context_recall for r in rows]),
+        "context_precision": mean([r.context_precision for r in rows]),
+        "pollution": mean([r.pollution for r in rows]),
+        "wrong_policy_runs": float(sum(r.wrong_policy for r in rows)),
+    }
+
+
+# ---- Generation side: ready for when the desk writes answers (not in T10's scope) ----------
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+def faithfulness(answer: str, contexts: list[str], support: float = 0.8) -> float:
+    """Share of the answer's sentences grounded in the retrieved passages.
+
+    A deterministic stand-in for an LLM judge: a sentence counts as supported when at least
+    `support` of its content words, and every number in it, appear in the passages.
+    """
+    context_words = set(words(" ".join(contexts)))
+    context_text = " ".join(contexts)
+    sentences = [x for x in _SENTENCE.split(answer.strip()) if words(x)]
+    if not sentences:
+        return 0.0
+    supported = 0
+    for sentence in sentences:
+        said = set(words(sentence))
+        numbers = re.findall(r"\$?\d[\d,]*", sentence)
+        if len(said & context_words) / len(said) >= support and all(
+            n in context_text for n in numbers
+        ):
+            supported += 1
+    return supported / len(sentences)
+
+
+def answer_relevance(answer: str, case: dict) -> float:
+    """Share of the reference answer's key facts that the answer actually states."""
+    claims = case.get("claims") or []
+    if not claims:
+        return 0.0
+    return sum(c.lower() in answer.lower() for c in claims) / len(claims)

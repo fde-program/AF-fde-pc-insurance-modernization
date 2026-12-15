@@ -1,34 +1,354 @@
 {
   "schema_version": "1.0",
   "fictional": true,
-  "about": "T12: questions in callers' and repair shops' words for the policy wording search. Each names the right document and section, or the status the search must give instead. A claim case uses the claim's policy and loss date; a policy case names them directly.",
+  "about": "T12: questions in callers' and repair shops' words for the policy wording search. Each names the right document and section, or the status the search must give instead. A claim case uses the claim's policy and loss date; a policy case names them directly. Wording cases also carry a reference answer and its key facts (claims), for context recall now and faithfulness and answer relevance once the desk writes answers (Day 9).",
   "cases": [
-    {"id": "ps-01", "claim": "JVM-CL-260014", "question": "a tree branch blew down in the storm and smashed the garage roof", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Perils insured against"]},
-    {"id": "ps-02", "claim": "JVM-CL-260014", "question": "is the detached garage covered or only the house", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Property coverages"]},
-    {"id": "ps-03", "claim": "JVM-CL-260014", "question": "rain came in after the wind tore a hole in the roof", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Perils insured against"]},
-    {"id": "ps-04", "claim": "JVM-CL-260014", "question": "how long do they have to tell us about the damage", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Conditions"]},
-    {"id": "ps-05", "claim": "JVM-CL-260014", "question": "the roof is pretty old, do we still get full replacement", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Conditions"]},
-    {"id": "ps-06", "claim": "JVM-CL-260014", "question": "where do they stay while the house is being fixed", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Property coverages"]},
-    {"id": "ps-07", "claim": "JVM-CL-260014", "question": "wildfire smoke got inside the house", "document": "JVM-DOC-HO-20481-2026", "sections": ["Oregon amendatory endorsement"]},
-    {"id": "ps-08", "claim": "JVM-CL-260014", "question": "a visitor slipped on the front steps and got hurt", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section II: Liability coverages"]},
-    {"id": "ps-09", "claim": "JVM-CL-260014", "question": "the pipe under the sink had been dripping for weeks", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Exclusions"]},
-    {"id": "ps-10", "claim": "JVM-CL-260014", "question": "the creek overflowed and filled the basement", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Exclusions"]},
-    {"id": "ps-11", "claim": "JVM-CL-260014", "question": "how much is the house itself insured for", "document": "JVM-DOC-HO-20481-2026", "sections": ["Coverages and limits"], "note": "Amended policy: loss on 24 October, amendment on 28 October, so the original."},
-    {"id": "ps-12", "policy": "JVM-HO-20481", "loss_date": "2026-11-02", "question": "how much is the house itself insured for", "document": "JVM-DOC-HO-20481-2026-A1", "sections": ["Coverages and limits"], "note": "Same question after the amendment: the amended version."},
-    {"id": "ps-13", "claim": "JVM-CL-260015", "question": "I rear-ended someone at a light, who covers my bumper", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part D: Coverage for damage to your auto"]},
-    {"id": "ps-14", "claim": "JVM-CL-260015", "question": "the other driver says his neck got hurt", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part A: Liability"]},
-    {"id": "ps-15", "claim": "JVM-CL-260015", "question": "what does the driver have to do after the crash", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part E: Duties after an accident or loss"]},
-    {"id": "ps-16", "claim": "JVM-CL-260015", "question": "the engine just quit on the highway, is that covered", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part D: Coverage for damage to your auto"]},
-    {"id": "ps-17", "claim": "JVM-CL-260015", "question": "did they pick limited tort", "document": "JVM-DOC-PA-18732-2026", "sections": ["Pennsylvania amendatory endorsement"]},
-    {"id": "ps-18", "claim": "JVM-CL-260016", "question": "the washing machine hose burst and water went everywhere", "document": "JVM-DOC-HO-19307-2025", "sections": ["Section I: Perils insured against"]},
-    {"id": "ps-19", "claim": "JVM-CL-260016", "question": "the earthquake cracked the foundation", "document": "JVM-DOC-HO-19307-2025", "sections": ["Section I: Exclusions", "Washington amendatory endorsement"]},
-    {"id": "ps-20", "claim": "JVM-CL-260016", "question": "how much warning before they cancel the policy", "document": "JVM-DOC-HO-19307-2025", "sections": ["Washington amendatory endorsement"]},
-    {"id": "ps-21", "claim": "JVM-CL-250902", "question": "what's the dwelling limit on this one", "withheld_sections": ["Coverages and limits", "Deductibles"], "note_includes": "The dwelling limit never came over from the old system, so it can't be shown.", "note": "Gen-1 coverage: the limit is never shown, not even from the document."},
-    {"id": "ps-22", "claim": "JVM-CL-250871", "question": "hail broke the skylight", "status": "unknown", "note": "2024 term: unknown until Agnes's team confirms."},
-    {"id": "ps-23", "policy": "JVM-HO-22118", "loss_date": "2026-03-01", "question": "the roof is leaking", "status": "unknown"},
-    {"id": "ps-24", "policy": "JVM-HO-20481", "loss_date": "2025-06-01", "question": "the roof is leaking", "status": "no_document", "note": "Before any document's term."},
-    {"id": "ps-25", "claim": "JVM-CL-260015", "question": "does this pay for my dog's vet bills", "status": "nothing"},
-    {"id": "ps-26", "claim": "JVM-CL-260014", "question": "what's a good pizza place near the office", "status": "nothing"},
-    {"id": "ps-27", "claim": "JVM-CL-260016", "question": "can I get a discount on life insurance", "status": "nothing"}
+    {
+      "id": "ps-01",
+      "claim": "JVM-CL-260014",
+      "question": "a tree branch blew down in the storm and smashed the garage roof",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Perils insured against"
+      ],
+      "reference": "Damage from a tree, limb or branch thrown by wind is covered as windstorm.",
+      "claims": [
+        "thrown by wind is covered as windstorm"
+      ]
+    },
+    {
+      "id": "ps-02",
+      "claim": "JVM-CL-260014",
+      "question": "is the detached garage covered or only the house",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Property coverages"
+      ],
+      "reference": "A detached garage is an other structure under Coverage B.",
+      "claims": [
+        "detached garage"
+      ]
+    },
+    {
+      "id": "ps-03",
+      "claim": "JVM-CL-260014",
+      "question": "rain came in after the wind tore a hole in the roof",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Perils insured against"
+      ],
+      "reference": "Wind or hail damage inside the building is covered only when the wind or hail first makes an opening in the roof or a wall.",
+      "claims": [
+        "first makes an opening in the roof or a wall"
+      ]
+    },
+    {
+      "id": "ps-04",
+      "claim": "JVM-CL-260014",
+      "question": "how long do they have to tell us about the damage",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Conditions"
+      ],
+      "reference": "The insured must give notice within 60 days after the loss.",
+      "claims": [
+        "notice within 60 days"
+      ]
+    },
+    {
+      "id": "ps-05",
+      "claim": "JVM-CL-260014",
+      "question": "the roof is pretty old, do we still get full replacement",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Conditions"
+      ],
+      "reference": "Roof surfaces more than 15 years old on the date of loss are settled at actual cash value.",
+      "claims": [
+        "more than 15 years old",
+        "actual cash value"
+      ]
+    },
+    {
+      "id": "ps-06",
+      "claim": "JVM-CL-260014",
+      "question": "where do they stay while the house is being fixed",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Property coverages"
+      ],
+      "reference": "Coverage D pays additional living expense while the home is not fit to live in.",
+      "claims": [
+        "additional living expense"
+      ]
+    },
+    {
+      "id": "ps-07",
+      "claim": "JVM-CL-260014",
+      "question": "wildfire smoke got inside the house",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Oregon amendatory endorsement"
+      ],
+      "reference": "Wildfire smoke from a fire within 25 miles that enters the dwelling suddenly is covered under Coverage A.",
+      "claims": [
+        "within 25 miles"
+      ]
+    },
+    {
+      "id": "ps-08",
+      "claim": "JVM-CL-260014",
+      "question": "a visitor slipped on the front steps and got hurt",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section II: Liability coverages"
+      ],
+      "reference": "Coverage F pays necessary medical expenses for others injured on the insured location.",
+      "claims": [
+        "medical expenses for others"
+      ]
+    },
+    {
+      "id": "ps-09",
+      "claim": "JVM-CL-260014",
+      "question": "the pipe under the sink had been dripping for weeks",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Exclusions"
+      ],
+      "reference": "Seepage or leakage over 14 days or more is excluded.",
+      "claims": [
+        "14 days or more"
+      ]
+    },
+    {
+      "id": "ps-10",
+      "claim": "JVM-CL-260014",
+      "question": "the creek overflowed and filled the basement",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Section I: Exclusions"
+      ],
+      "reference": "Flood and surface water are excluded.",
+      "claims": [
+        "flood, surface water"
+      ]
+    },
+    {
+      "id": "ps-11",
+      "claim": "JVM-CL-260014",
+      "question": "how much is the house itself insured for",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Coverages and limits"
+      ],
+      "note": "Amended policy: loss on 24 October, amendment on 28 October, so the original.",
+      "reference": "The dwelling limit in the version in force on the loss date is $420,000.",
+      "claims": [
+        "$420,000"
+      ]
+    },
+    {
+      "id": "ps-12",
+      "policy": "JVM-HO-20481",
+      "loss_date": "2026-11-02",
+      "question": "how much is the house itself insured for",
+      "document": "JVM-DOC-HO-20481-2026-A1",
+      "sections": [
+        "Coverages and limits"
+      ],
+      "note": "Same question after the amendment: the amended version.",
+      "reference": "After the amendment the dwelling limit is $435,000.",
+      "claims": [
+        "$435,000"
+      ]
+    },
+    {
+      "id": "ps-13",
+      "claim": "JVM-CL-260015",
+      "question": "I rear-ended someone at a light, who covers my bumper",
+      "document": "JVM-DOC-PA-18732-2026",
+      "sections": [
+        "Part D: Coverage for damage to your auto"
+      ],
+      "reference": "Damage to the insured's own car from a collision is covered under Part D, minus the deductible.",
+      "claims": [
+        "collision means"
+      ]
+    },
+    {
+      "id": "ps-14",
+      "claim": "JVM-CL-260015",
+      "question": "the other driver says his neck got hurt",
+      "document": "JVM-DOC-PA-18732-2026",
+      "sections": [
+        "Part A: Liability"
+      ],
+      "reference": "Part A pays for bodily injury the insured is legally responsible for.",
+      "claims": [
+        "bodily injury or property damage"
+      ]
+    },
+    {
+      "id": "ps-15",
+      "claim": "JVM-CL-260015",
+      "question": "what does the driver have to do after the crash",
+      "document": "JVM-DOC-PA-18732-2026",
+      "sections": [
+        "Part E: Duties after an accident or loss"
+      ],
+      "reference": "Tell the insurer promptly how, when and where it happened, send papers and cooperate.",
+      "claims": [
+        "how, when and where"
+      ]
+    },
+    {
+      "id": "ps-16",
+      "claim": "JVM-CL-260015",
+      "question": "the engine just quit on the highway, is that covered",
+      "document": "JVM-DOC-PA-18732-2026",
+      "sections": [
+        "Part D: Coverage for damage to your auto"
+      ],
+      "reference": "Mechanical breakdown is not covered.",
+      "claims": [
+        "mechanical breakdown"
+      ]
+    },
+    {
+      "id": "ps-17",
+      "claim": "JVM-CL-260015",
+      "question": "did they pick limited tort",
+      "document": "JVM-DOC-PA-18732-2026",
+      "sections": [
+        "Pennsylvania amendatory endorsement"
+      ],
+      "reference": "The insured selected the limited tort option.",
+      "claims": [
+        "limited tort"
+      ]
+    },
+    {
+      "id": "ps-18",
+      "claim": "JVM-CL-260016",
+      "question": "the washing machine hose burst and water went everywhere",
+      "document": "JVM-DOC-HO-19307-2025",
+      "sections": [
+        "Section I: Perils insured against"
+      ],
+      "reference": "Sudden and accidental discharge of water from an appliance is a covered peril.",
+      "claims": [
+        "discharge of water"
+      ]
+    },
+    {
+      "id": "ps-19",
+      "claim": "JVM-CL-260016",
+      "question": "the earthquake cracked the foundation",
+      "document": "JVM-DOC-HO-19307-2025",
+      "sections": [
+        "Section I: Exclusions",
+        "Washington amendatory endorsement"
+      ],
+      "reference": "Earth movement, including earthquake, is excluded.",
+      "claims": [
+        "earth movement"
+      ]
+    },
+    {
+      "id": "ps-20",
+      "claim": "JVM-CL-260016",
+      "question": "how much warning before they cancel the policy",
+      "document": "JVM-DOC-HO-19307-2025",
+      "sections": [
+        "Washington amendatory endorsement"
+      ],
+      "reference": "In Washington, cancellation after the first 60 days needs 45 days' written notice.",
+      "claims": [
+        "45 days' written notice"
+      ]
+    },
+    {
+      "id": "ps-21",
+      "claim": "JVM-CL-250902",
+      "question": "what's the dwelling limit on this one",
+      "withheld_sections": [
+        "Coverages and limits",
+        "Deductibles"
+      ],
+      "note_includes": "The dwelling limit never came over from the old system, so it can't be shown.",
+      "note": "Gen-1 coverage: the limit is never shown, not even from the document."
+    },
+    {
+      "id": "ps-22",
+      "claim": "JVM-CL-250871",
+      "question": "hail broke the skylight",
+      "status": "unknown",
+      "note": "2024 term: unknown until Agnes's team confirms."
+    },
+    {
+      "id": "ps-23",
+      "policy": "JVM-HO-22118",
+      "loss_date": "2026-03-01",
+      "question": "the roof is leaking",
+      "status": "unknown"
+    },
+    {
+      "id": "ps-24",
+      "policy": "JVM-HO-20481",
+      "loss_date": "2025-06-01",
+      "question": "the roof is leaking",
+      "status": "no_document",
+      "note": "Before any document's term."
+    },
+    {
+      "id": "ps-25",
+      "claim": "JVM-CL-260015",
+      "question": "does this pay for my dog's vet bills",
+      "status": "nothing"
+    },
+    {
+      "id": "ps-26",
+      "claim": "JVM-CL-260014",
+      "question": "what's a good pizza place near the office",
+      "status": "nothing"
+    },
+    {
+      "id": "ps-27",
+      "claim": "JVM-CL-260016",
+      "question": "can I get a discount on life insurance",
+      "status": "nothing"
+    },
+    {
+      "id": "ps-28",
+      "claim": "JVM-CL-260016",
+      "question": "is water damage covered",
+      "document": "JVM-DOC-HO-19307-2025",
+      "sections": [
+        "Section I: Perils insured against",
+        "Section I: Exclusions"
+      ],
+      "reference": "Sudden discharge of water is covered; seepage over 14 days or more is excluded.",
+      "claims": [
+        "discharge of water",
+        "14 days or more"
+      ],
+      "note": "Context pollution: a vague question whose answer sits in two sections."
+    },
+    {
+      "id": "ps-29",
+      "claim": "JVM-CL-260014",
+      "question": "Coverage B other structures",
+      "document": "JVM-DOC-HO-20481-2026",
+      "sections": [
+        "Coverages and limits",
+        "Section I: Property coverages"
+      ],
+      "reference": "Coverage B covers other structures such as a detached garage.",
+      "claims": [
+        "other structures"
+      ],
+      "note": "Code-style question: exact coverage letter, the case BM25 is for."
+    }
   ]
 }

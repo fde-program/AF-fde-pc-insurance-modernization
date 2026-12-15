@@ -58,3 +58,16 @@ Its three questions are about claim **evidence notes**, not policy documents:
 - **What they don't test:** policy wording, document versions, unknown or missing documents,
   questions with no answer, or citations. Nothing in the repo runs them, and rag-001 fails on
   today's keyword search.
+
+## Day 9 scorecards
+
+Retrieval and generation are scored separately.
+
+- **Retrieval (runs today):** recall@5; context recall (share of each case's key facts, `claims`,
+  found in the top 5 passages); context precision (Ragas: mean precision@k at each relevant rank);
+  pollution (share of the top 5 outside the expected document and sections); wrong-policy runs.
+  Keyword baseline on 29 cases: recall@5 0.52, context recall 0.64, context precision 0.65,
+  pollution 0.65, wrong policy 0.
+- **Generation (ready for later):** the desk does not write answers yet. `faithfulness` counts
+  answer sentences whose words and numbers are in the retrieved passages; `answer_relevance` counts
+  the case's key facts the answer states. Both are deterministic and tested on sample answers.

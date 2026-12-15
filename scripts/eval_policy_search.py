@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import sys
 
-from app.modernization.policy_eval import load_cases, recall_at_5, run
+from app.modernization.policy_eval import load_cases, recall_at_5, run, scorecard
 from app.modernization.policy_search import (
     DOCUMENT_FOLDERS,
     VECTOR_CACHE,
@@ -51,6 +51,11 @@ def main(argv: list[str]) -> int:
     failed = False
     for mode in ("keyword", "meaning", "hybrid", "rrf"):
         rows = run(search, mode)
+        card = scorecard(rows)
+        print(
+            f"\n== {mode} retrieval scorecard: "
+            + ", ".join(f"{k} {v:.2f}" for k, v in card.items() if v is not None)
+        )
         print(
             f"\n== {mode}: recall@5 {recall_at_5(rows):.0%} "
             f"({sum(r.hit for r in rows)}/{len(rows)})"
