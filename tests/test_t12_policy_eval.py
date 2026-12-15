@@ -111,7 +111,7 @@ needs_snapshot = pytest.mark.skipif(
 
 
 @needs_snapshot
-@pytest.mark.parametrize("mode", ["meaning", "hybrid"])
+@pytest.mark.parametrize("mode", ["meaning", "hybrid", "rrf"])
 def test_meaning_and_hybrid_run_offline_with_no_wrong_policy(mode):
     search = PolicySearch(ps.DOCUMENT_FOLDERS, ps.SnapshotEmbedder())
     rows = pe.run(search, mode)
@@ -120,3 +120,13 @@ def test_meaning_and_hybrid_run_offline_with_no_wrong_policy(mode):
     assert pe.recall_at_5(rows) >= pe.recall_at_5(
         pe.run(PolicySearch(ps.DOCUMENT_FOLDERS), "keyword")
     )
+
+
+def test_rrf_fuses_by_rank_not_by_score():
+    dense = [0.9, 0.1, 0.5]
+    sparse = [1.0, 40.0, 2.0]
+    fused = ps.rrf_scores(dense, sparse)
+    # scaling BM25 up a hundredfold changes nothing: only the order counts
+    assert ps.rrf_scores(dense, [x * 100 for x in sparse]) == fused
+    assert fused[0] == pytest.approx(fused[1])  # 1st + 3rd ties 3rd + 1st
+    assert fused[0] == pytest.approx(1 / 61 + 1 / 63)

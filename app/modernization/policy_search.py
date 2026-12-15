@@ -58,7 +58,8 @@ MEANING_NOTHING_BELOW = 0.20  # below this not even weak passages are shown
 KEYWORD_WEAK_BELOW = 0.30
 KEYWORD_NOTHING_BELOW = 0.01
 TOP_K = 5
-HYBRID_DENSE_WEIGHT = 0.5
+HYBRID_DENSE_WEIGHT = 0.5  # alpha: 0.5 weighs meaning and exact words evenly (Day 8)
+RRF_K = 60  # reciprocal rank fusion constant
 
 OK = "ok"
 NO_CLEAR_MATCH = "no_clear_match"
@@ -178,7 +179,7 @@ class PolicyHit:
 @dataclass(slots=True)
 class PolicySearchResult:
     status: str
-    mode: str  # hybrid | meaning | keyword
+    mode: str  # hybrid | rrf | meaning | keyword
     question: str
     policy_number: str
     loss_date: date
@@ -314,7 +315,7 @@ class PolicySearch:
         clean = withhold_from_question(question, personal)
         lexical = self.bm25_scores(clean, chunks)
         dense = None
-        if mode in ("meaning", "hybrid") and self.embedder is not None:
+        if mode in ("meaning", "hybrid", "rrf") and self.embedder is not None:
             try:
                 dense = self._meaning_scores(clean, chunks)
             except EmbeddingUnavailable:
@@ -329,6 +330,8 @@ class PolicySearch:
             top = max(lexical, default=0.0) or 1.0
             if mode == "meaning":
                 scores = dense
+            elif mode == "rrf":  # fuse by rank, so the two score scales never meet
+                scores = rrf_scores(dense, lexical)
             else:  # hybrid: dense and BM25 each count half, BM25 scaled to 0..1 for this query
                 scores = [
                     HYBRID_DENSE_WEIGHT * d + (1 - HYBRID_DENSE_WEIGHT) * (b / top)
@@ -384,6 +387,16 @@ class PolicySearch:
     def _meaning_scores(self, question: str, chunks: list[Chunk]) -> list[float]:
         vectors = self.embedder.embed([question, *(c.text for c in chunks)])
         return [cosine(vectors[0], v) for v in vectors[1:]]
+
+
+def rrf_scores(*score_lists: list[float], k: int = RRF_K) -> list[float]:
+    """Reciprocal Rank Fusion: each list adds 1 / (k + rank) for every chunk, rank from 1."""
+    fused = [0.0] * len(score_lists[0])
+    for scores in score_lists:
+        order = sorted(range(len(scores)), key=lambda i: -scores[i])
+        for rank, i in enumerate(order, start=1):
+            fused[i] += 1 / (k + rank)
+    return fused
 
 
 def keyword_scores(question: str, chunks: list[Chunk]) -> list[float]:

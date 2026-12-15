@@ -49,7 +49,7 @@ def main(argv: list[str]) -> int:
         refresh_snapshot(search)
     search.embedder = SnapshotEmbedder()
     failed = False
-    for mode in ("keyword", "meaning", "hybrid"):
+    for mode in ("keyword", "meaning", "hybrid", "rrf"):
         rows = run(search, mode)
         print(
             f"\n== {mode}: recall@5 {recall_at_5(rows):.0%} "
