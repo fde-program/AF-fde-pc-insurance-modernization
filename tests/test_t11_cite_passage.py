@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from app.modernization import policy_search as ps
-from app.modernization.chunking import redact_policy_document
+from app.modernization.chunking import Chunk, redact_policy_document
 from app.modernization.policy_search import PolicySearch
 from tests.conftest import choose_role
 
@@ -69,3 +69,25 @@ def test_passage_page_rejects_other_policy_and_signed_out(client):
     assert signed_out.status_code == 401
     choose_role(client, "eli.brooks")
     assert client.get("/claims/JVM-CL-260014/policy/JVM-DOC-PA-18732-2026").status_code == 404
+
+
+def test_repeated_wording_opens_its_own_place(tmp_path):
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    source = next(ps.DOCUMENT_FOLDERS[0].glob("JVM-DOC-HO-20481-2026.md")).read_text()
+    words = "This exact wording appears twice in the document."
+    (folder / "JVM-DOC-HO-20481-2026.md").write_text(
+        f"{source}\n\n### First copy\n\n{words}\n\n### Second copy\n\n{words}\n"
+    )
+    search = PolicySearch([folder])
+    document = search.library["JVM-HO-20481"][0]
+    clean = redact_policy_document(document.path.read_text(encoding="utf-8"))
+    first, second = clean.find(words), clean.rfind(words)
+    assert first < second
+    search._chunks[document.document_id] = [
+        Chunk(document.document_id, 0, "First copy", ("First copy",), words, first),
+        Chunk(document.document_id, 1, "Second copy", ("Second copy",), words, second),
+    ]
+    view = search.open_passage("JVM-HO-20481", LOSS_260014, document.document_id, 1)
+    assert view.section == "Second copy"
+    assert "### Second copy" in view.before  # highlighted at the second copy, not the first

@@ -55,6 +55,7 @@ class Chunk:
     section: str  # the section the chunk starts in
     sections: tuple[str, ...]  # every section the chunk touches, in order
     text: str
+    start: int = -1  # where the chunk starts in the redacted document text
 
 
 class RedactionError(ValueError):
@@ -238,7 +239,9 @@ def chunk_policy_document(
         inside = [name for pos, name in headings if start < pos < end]
         first = opening[-1] if opening else "Document header"
         names = tuple(dict.fromkeys([first, *inside]))
-        chunks.append(Chunk(doc_id=doc_id, seq=seq, section=first, sections=names, text=body))
+        chunks.append(
+            Chunk(doc_id=doc_id, seq=seq, section=first, sections=names, text=body, start=start)
+        )
     return chunks
 
 

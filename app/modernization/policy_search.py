@@ -250,8 +250,8 @@ class PolicySearch:
             return None
         clean = redact_policy_document(document.path.read_text(encoding="utf-8"))
         chunk = chunks[seq]
-        start = clean.find(chunk.text)
-        if start < 0:
+        start = chunk.start  # this chunk's own place, not the first copy of the same words
+        if start < 0 or clean[start : start + len(chunk.text)] != chunk.text:
             return None
         end = start + len(chunk.text)
         replacement = next((d for d in documents if d.replaces == document_id), None)
