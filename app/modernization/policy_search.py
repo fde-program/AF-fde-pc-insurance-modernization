@@ -76,8 +76,8 @@ class EmbeddingUnavailable(RuntimeError):
 class TitanEmbedder:
     """Titan Text Embeddings V2 on Bedrock: 512 dimensions, normalized (Day 7 choices)."""
 
-    def __init__(self, region: str = "us-east-1", http: httpx.Client | None = None) -> None:
-        self.region = region
+    def __init__(self, region: str | None = None, http: httpx.Client | None = None) -> None:
+        self.region = region or os.getenv("AWS_REGION") or "us-east-1"
         self.http = http
         self.name = f"{EMBED_MODEL}@{EMBED_DIMS}"
 
