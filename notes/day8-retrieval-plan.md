@@ -53,6 +53,39 @@ latency and cost per search against the desk's response time first (asked Wen, 1
 | BM25 | In the app, over one document's chunks | Postgres full-text search, or the vector store's own sparse search |
 | Region | us-east-1 | The same region as the desk's database, so a search doesn't cross regions |
 
+## Storage decision (after Wen's numbers, 12/15)
+
+**Decision: pgvector in the desk's existing Postgres. No separate vector store for now.**
+
+Wen's numbers: about 60 staff at once, 150 new claims a day, 2,000 open, 120,000 active policies,
+no growth forecast, answer ready within 2 minutes for 95 of 100 claims, and the desk app was never
+built for heavy load.
+
+Working assumption (from the sample: about 1.5 documents a policy, about 3.5 chunks a document):
+
+| | Today | If volume doubled |
+| --- | --- | --- |
+| Policies | 120,000 | 240,000 |
+| Chunks (vectors) | about 650,000 | about 1.3 million |
+| Vector storage, 512 dims as float32 | about 1.3 GB | about 2.7 GB |
+| With row overhead and index, rough | about 3 GB | about 6 GB |
+
+Why it copes:
+- A desk search is always for **one claim's policy**, so it filters by policy number first and
+  scores a few dozen chunks. That is a normal indexed lookup, not a nearest-neighbour search over
+  the whole library, and it stays the same speed when volume doubles. Search time is well inside
+  the 2-minute budget.
+- An HNSW index is only needed for a search across all policies, which the desk doesn't do yet.
+  If it comes, build it outside working hours (`CREATE INDEX CONCURRENTLY`), so a rebuild doesn't
+  compete with staff.
+- New documents are embedded as they arrive (a few hundred a day at most), in a background job,
+  not during an adjuster's search.
+- Each vector row keeps `document_id`, `seq` and the passage's start, so every hit links back to
+  its source document and passage (Wen's ask).
+
+What would change the decision: cross-policy search at high volume, or database load from the
+desk itself. Then move vectors to a separate store (OpenSearch Serverless does hybrid in one place).
+
 Names and addresses are withheld before anything is embedded, so nothing personal sits in the
 vector store or goes to Bedrock.
 
