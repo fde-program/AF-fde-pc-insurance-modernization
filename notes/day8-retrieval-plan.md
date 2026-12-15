@@ -61,7 +61,8 @@ Wen's numbers: about 60 staff at once, 150 new claims a day, 2,000 open, 120,000
 no growth forecast, answer ready within 2 minutes for 95 of 100 claims, and the desk app was never
 built for heavy load.
 
-Working assumption (from the sample: about 1.5 documents a policy, about 3.5 chunks a document):
+Working assumption, **not measured library numbers**: the counts below scale up the sample
+(about 1.5 documents a policy, about 3.5 chunks a document). Re-measure on the first full load.
 
 | | Today | If volume doubled |
 | --- | --- | --- |
@@ -83,6 +84,19 @@ Why it copes:
   not during an adjuster's search.
 - Each vector row keeps `document_id`, `seq` and the passage's start, so every hit links back to
   its source document and passage (Wen's ask).
+
+Wen's review (12/15, accepted), and how each point is handled:
+- **Background job vs staff at midday.** Embedding runs as a separate job with its own small
+  batches, one at a time, and a pause between batches. It writes in short transactions, so it never
+  holds locks staff need. The big load (first full library, any index rebuild) runs overnight only;
+  during the working day the job only embeds new or changed documents, and it can be paused.
+- **Policy details arrive overnight and can be a day old.** The nightly Polaris load marks new and
+  changed documents; the job embeds them right after the load, before the desk opens. A changed
+  document becomes a new version (the old one is kept, never edited), so a claim still finds the
+  version in force on its loss date. Until a document is embedded, search for it falls back to
+  word search, and the screen says the policy details can be up to a day old.
+- **Misses one by one.** The evaluation lists every miss first, each with the question, the
+  expected document and section, and what came back.
 
 What would change the decision: cross-policy search at high volume, or database load from the
 desk itself. Then move vectors to a separate store (OpenSearch Serverless does hybrid in one place).
