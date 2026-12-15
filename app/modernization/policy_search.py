@@ -31,11 +31,17 @@ from typing import Protocol
 
 import httpx
 
-from app.modernization.chunking import WITHHELD, Chunk, chunk_policy_document
+from app.modernization.chunking import (
+    WITHHELD,
+    Chunk,
+    chunk_policy_document,
+    redact_policy_document,
+)
 from app.modernization.policy_library import (
     UNKNOWN_POLICIES,
     PolicyDocument,
     document_in_force,
+    in_force_until,
     is_unknown_term,
     load_documents,
 )
@@ -152,6 +158,7 @@ def words(text: str) -> list[str]:
 @dataclass(frozen=True, slots=True)
 class PolicyHit:
     document_id: str
+    seq: int
     section: str
     text: str
     score: float
@@ -168,6 +175,24 @@ class PolicySearchResult:
     document_id: str | None = None
     message: str = ""
     hits: list[PolicyHit] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class PassageView:
+    document_id: str
+    policy_number: str
+    section: str
+    before: str
+    passage: str
+    after: str
+    loss_date: date
+    in_force_from: date
+    in_force_until: date
+    in_force_on_loss_date: bool
+    replaces: str | None
+    reason: str
+    replaced_by: str | None
+    replaced_reason: str
 
 
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
@@ -195,6 +220,41 @@ class PolicySearch:
             text = document.path.read_text(encoding="utf-8") if document.path else ""
             self._chunks[document.document_id] = chunk_policy_document(document.document_id, text)
         return self._chunks[document.document_id]
+
+    def open_passage(
+        self, policy_number: str, loss_date: date, document_id: str, seq: int
+    ) -> PassageView | None:
+        """T11: the document a citation names, with its passage marked, for this claim only."""
+        documents = self.library.get(policy_number, [])
+        document = next((d for d in documents if d.document_id == document_id), None)
+        if document is None or document.path is None:
+            return None  # never open another policy's document from this claim
+        chunks = self.chunks(document)
+        if not 0 <= seq < len(chunks):
+            return None
+        clean = redact_policy_document(document.path.read_text(encoding="utf-8"))
+        chunk = chunks[seq]
+        start = clean.find(chunk.text)
+        if start < 0:
+            return None
+        end = start + len(chunk.text)
+        replacement = next((d for d in documents if d.replaces == document_id), None)
+        return PassageView(
+            document_id=document_id,
+            policy_number=policy_number,
+            section=chunk.section,
+            before=clean[:start],
+            passage=chunk.text,
+            after=clean[end:],
+            loss_date=loss_date,
+            in_force_from=document.effective,
+            in_force_until=in_force_until(document, documents),
+            in_force_on_loss_date=document_in_force(documents, loss_date) == document,
+            replaces=document.replaces,
+            reason=document.reason,
+            replaced_by=replacement.document_id if replacement else None,
+            replaced_reason=replacement.reason if replacement else "",
+        )
 
     def all_chunks(self) -> list[Chunk]:
         return [c for docs in self.library.values() for d in docs for c in self.chunks(d)]
@@ -245,7 +305,7 @@ class PolicySearch:
             weak_below = KEYWORD_WEAK_BELOW
         ranked = sorted(zip(scores, chunks, strict=True), key=lambda p: (-p[0], p[1].seq))
         result.hits = [
-            PolicyHit(c.doc_id, c.section, c.text, round(s, 3), s < weak_below)
+            PolicyHit(c.doc_id, c.seq, c.section, c.text, round(s, 3), s < weak_below)
             for s, c in ranked[:limit]
         ]
         if not result.hits or result.hits[0].weak:

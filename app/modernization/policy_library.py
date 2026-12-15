@@ -52,6 +52,7 @@ class PolicyDocument:
     replaces: str | None
     effective: date  # term start for an original; the amendment's effective date otherwise
     path: Path | None = None
+    reason: str = ""
 
 
 def parse_document(path: Path) -> PolicyDocument:
@@ -79,6 +80,7 @@ def parse_document(path: Path) -> PolicyDocument:
         replaces=replaces,
         effective=effective,
         path=path,
+        reason=header.get("Reason for this version", ""),
     )
 
 

@@ -88,7 +88,7 @@
   {% if policy_search %}
   <p class="policy-search__meta">{% if policy_search.mode == 'meaning' %}Search by meaning{% else %}Word matching{% endif %}{% if policy_search.document_id %} in <code>{{ policy_search.document_id }}</code>, in force on {{ policy_search.loss_date }}{% endif %}.</p>
   {% if policy_search.message %}<p class="constraint-note constraint-note--warning">{{ policy_search.message }}</p>{% endif %}
-  {% if policy_search.hits %}<ol class="policy-hits">{% for hit in policy_search.hits %}<li{% if hit.weak %} class="policy-hit--weak"{% endif %}><strong>{{ hit.section }}</strong> <code>{{ hit.document_id }}</code>{% if hit.weak %} <span class="ai-label">Weak match</span>{% endif %}<blockquote>{{ hit.text }}</blockquote></li>{% endfor %}</ol>{% endif %}
+  {% if policy_search.hits %}<ol class="policy-hits">{% for hit in policy_search.hits %}<li{% if hit.weak %} class="policy-hit--weak"{% endif %}><a href="/claims/{{ claim.claim_number }}/policy/{{ hit.document_id }}?seq={{ hit.seq }}#passage"><strong>{{ hit.section }}</strong> <code>{{ hit.document_id }}</code></a>{% if hit.weak %} <span class="ai-label">Weak match</span>{% endif %}<blockquote>{{ hit.text }}</blockquote></li>{% endfor %}</ol>{% endif %}
   {% endif %}
 </section>
 {% endif %}

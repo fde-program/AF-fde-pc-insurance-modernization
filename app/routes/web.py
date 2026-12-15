@@ -166,6 +166,24 @@ def create_claim(
     return redirect(f"/claims/{claim_number}", notice="First notice recorded.")
 
 
+@router.get("/claims/{claim_number}/policy/{document_id}", response_class=HTMLResponse)
+def claim_policy_passage(request: Request, claim_number: str, document_id: str, seq: int = 0):
+    require_permission(request, Permission.VIEW_CLAIM)
+    claim = request.app.state.repositories.get_claim(claim_number)
+    if claim is None:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    view = request.app.state.policy_search.open_passage(
+        claim["policy_number"], date.fromisoformat(claim["incident_date"][:10]), document_id, seq
+    )
+    if view is None:
+        raise HTTPException(status_code=404, detail="Passage not found for this claim's policy.")
+    return templates(request).TemplateResponse(
+        request,
+        "policy_passage.html",
+        page_context(request, title=document_id, claim=claim, view=view),
+    )
+
+
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
 def claim_detail(request: Request, claim_number: str, q: str = "", pq: str = ""):
     actor = require_permission(request, Permission.VIEW_CLAIM)
