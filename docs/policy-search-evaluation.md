@@ -71,3 +71,5 @@ Retrieval and generation are scored separately.
 - **Generation (ready for later):** the desk does not write answers yet. `faithfulness` counts
   answer sentences whose words and numbers are in the retrieved passages; `answer_relevance` counts
   the case's key facts the answer states. Both are deterministic and tested on sample answers.
+  They match exact wording, so a paraphrase scores as missing; each key fact is kept to one short
+  phrase from the policy, and an LLM judge can replace the matching later.
