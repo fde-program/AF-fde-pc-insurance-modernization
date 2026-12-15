@@ -11,17 +11,21 @@ Then start the desk with LOSS_DESK_POLICY_SEARCH=meaning to search by meaning.
 from __future__ import annotations
 
 import sys
+import time
 
 from app.modernization.chunking import WITHHELD
 from app.modernization.policy_search import (
     DOCUMENT_FOLDERS,
     VECTOR_CACHE,
     CachedEmbedder,
+    EmbeddingUnavailable,
     PolicySearch,
     TitanEmbedder,
 )
 
 PRICE_PER_MILLION_TOKENS = 0.02  # Titan Text Embeddings V2, on-demand
+BATCH = 10
+PAUSE = 1.0  # seconds between batches, to stay under the gateway's rate limit
 
 
 def main(argv: list[str]) -> None:
@@ -36,8 +40,24 @@ def main(argv: list[str]) -> None:
     if not todo or "--yes" not in argv:
         return
     assert all(WITHHELD in t or "Named insured" not in t for t in todo)
-    cache.embed(todo)
-    cache.save()
+    wait = 2.0
+    done = 0
+    while done < len(todo):
+        batch = todo[done : done + BATCH]
+        try:
+            cache.embed(batch)
+        except EmbeddingUnavailable as exc:
+            if "429" not in str(exc) or wait > 120:
+                cache.save()
+                raise
+            time.sleep(wait)  # the gateway is rate limited: back off, then retry
+            wait *= 2
+            continue
+        wait = 2.0
+        done += len(batch)
+        cache.save()  # keep progress, so a rerun picks up where this stopped
+        print(f"  {done}/{len(todo)}", flush=True)
+        time.sleep(PAUSE)
     print(f"Saved {len(cache.vectors)} vectors to {VECTOR_CACHE.name}")
 
 

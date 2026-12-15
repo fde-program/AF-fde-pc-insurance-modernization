@@ -169,6 +169,7 @@ def test_titan_request_shape_and_key_from_env(monkeypatch):
         return httpx.Response(200, json={"embedding": [0.1] * 512})
 
     monkeypatch.setenv(ps.KEY_ENV, "test-key")
+    monkeypatch.delenv(ps.GATEWAY_ENV, raising=False)
     client = httpx.Client(transport=httpx.MockTransport(handler))
     vectors = TitanEmbedder(http=client).embed(["roof leak"])
     assert len(vectors[0]) == 512
@@ -213,3 +214,19 @@ def test_results_carry_no_decision_wording(meaning):
     for text in (result.message, *ps.MESSAGES.values()):
         for word in ("approve", "deny", "denied", "pay "):
             assert word not in text.lower()
+
+
+def test_titan_goes_through_the_gateway_when_set(monkeypatch):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        return httpx.Response(200, json={"embedding": [0.1] * 512})
+
+    monkeypatch.setenv(ps.KEY_ENV, "test-key")
+    monkeypatch.setenv(ps.GATEWAY_ENV, "https://gateway.example/gateway/")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    TitanEmbedder(http=client).embed(["roof leak"])
+    assert seen["url"] == (
+        "https://gateway.example/gateway/bedrock/model/amazon.titan-embed-text-v2:0/invoke"
+    )

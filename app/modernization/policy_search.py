@@ -41,6 +41,7 @@ from app.modernization.policy_library import (
 )
 
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time
+GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
 EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 EMBED_DIMS = 512
 
@@ -85,7 +86,11 @@ class TitanEmbedder:
         token = os.environ.get(KEY_ENV)
         if not token:
             raise EmbeddingUnavailable("no embedding key configured")
-        url = f"https://bedrock-runtime.{self.region}.amazonaws.com/model/{EMBED_MODEL}/invoke"
+        gateway = os.environ.get(GATEWAY_ENV, "").rstrip("/")
+        if gateway:  # the FDE gateway (Dec 15): Bedrock embeddings live under /bedrock
+            url = f"{gateway}/bedrock/model/{EMBED_MODEL}/invoke"
+        else:
+            url = f"https://bedrock-runtime.{self.region}.amazonaws.com/model/{EMBED_MODEL}/invoke"
         post = self.http.post if self.http is not None else httpx.post
         vectors = []
         for text in texts:
