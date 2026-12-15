@@ -51,6 +51,7 @@ class PolicyDocument:
     term_end: date
     replaces: str | None
     effective: date  # term start for an original; the amendment's effective date otherwise
+    path: Path | None = None
 
 
 def parse_document(path: Path) -> PolicyDocument:
@@ -77,6 +78,7 @@ def parse_document(path: Path) -> PolicyDocument:
         term_end=_us_date(period["end"]),
         replaces=replaces,
         effective=effective,
+        path=path,
     )
 
 

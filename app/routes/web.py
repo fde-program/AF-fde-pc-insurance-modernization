@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
@@ -166,16 +167,23 @@ def create_claim(
 
 
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
-def claim_detail(request: Request, claim_number: str, q: str = ""):
+def claim_detail(request: Request, claim_number: str, q: str = "", pq: str = ""):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail="Claim not found.")
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    ai_summary = note_search = None
+    ai_summary = note_search = policy_search = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
+        if pq.strip():
+            policy_search = state.policy_search.search(
+                claim["policy_number"],
+                date.fromisoformat(claim["incident_date"][:10]),
+                pq.strip()[:200],
+                personal=(claim["holder_name"], claim["property_address"]),
+            )
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
@@ -197,6 +205,7 @@ def claim_detail(request: Request, claim_number: str, q: str = ""):
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
             note_search=note_search,
+            policy_search=policy_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),

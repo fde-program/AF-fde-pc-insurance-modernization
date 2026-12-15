@@ -25,6 +25,7 @@ from app.modernization.local_baseline import (
     DeterministicSummaryGateway,
     KeywordEvidenceRetriever,
 )
+from app.modernization.policy_search import build_policy_search
 from app.repositories import Repositories
 from app.routes import api, api_v1, web
 from app.routes.context import page_context
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
     app.state.retriever = KeywordEvidenceRetriever(repositories)
+    app.state.policy_search = build_policy_search()
     enable_summary_log()
     ai_settings = AiSettings.from_env()
     app.state.ai_settings = ai_settings

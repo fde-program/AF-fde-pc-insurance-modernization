@@ -105,3 +105,13 @@ Polaris extracts, which policy documents it has, which policies have more than o
 dates each is in force, and which claims rely on old-format coverage or older documents. JVM-HO-22118
 and the 2023 and 2024 terms show as **unknown** until Agnes Mulvaney's team confirms the store. It
 prints ids and counts only, never policyholder details, and changes no record.
+
+## Policy search (T10)
+
+Adjusters can search a claim's own policy from the claim page. The search looks only at that
+policy, in the document version in force on the loss date. Unknown or missing documents return
+no passage and say so. By default it matches words. To search by meaning, embed the chunks once
+with `uv run python -m scripts.embed_policies --yes` (Titan V2, 512 dimensions; costs a fraction
+of a cent for the sample), then start the desk with `LOSS_DESK_POLICY_SEARCH=meaning`. If the
+embedding service is down, the search falls back to word matching. The weak-match cut-offs in
+`app/modernization/policy_search.py` are provisional until T12 sets them.
