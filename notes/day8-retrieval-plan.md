@@ -66,14 +66,15 @@ Working assumption (from the sample: about 1.5 documents a policy, about 3.5 chu
 | | Today | If volume doubled |
 | --- | --- | --- |
 | Policies | 120,000 | 240,000 |
-| Chunks (vectors) | about 650,000 | about 1.3 million |
-| Vector storage, 512 dims as float32 | about 1.3 GB | about 2.7 GB |
+| Chunks (vectors) | about 630,000 | about 1.26 million |
+| Vector storage, 512 dims as float32 | about 1.3 GB | about 2.5 GB |
 | With row overhead and index, rough | about 3 GB | about 6 GB |
 
 Why it copes:
 - A desk search is always for **one claim's policy**, so it filters by policy number first and
-  scores a few dozen chunks. That is a normal indexed lookup, not a nearest-neighbour search over
-  the whole library, and it stays the same speed when volume doubles. Search time is well inside
+  scores only that policy's in-force document (a handful of chunks; about 5 a policy in the
+  sample). Today the app scores them in code; in Postgres it is a lookup on an index on policy
+  number, not a nearest-neighbour search over the whole library, and it stays the same speed when volume doubles. Search time is well inside
   the 2-minute budget.
 - An HNSW index is only needed for a search across all policies, which the desk doesn't do yet.
   If it comes, build it outside working hours (`CREATE INDEX CONCURRENTLY`), so a rebuild doesn't
