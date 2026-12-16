@@ -85,7 +85,7 @@ it still showed one.
 | ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match | 0.161 (Declarations) | 2, 0.146 |
 | ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match | 0.152 (Section I: Conditions) | 1, 0.152 |
 
-The cut-off is 0.17, so all three were close: within 0.01 to 0.02.
+The cut-off is 0.17, so all three were close: 0.008 to 0.018 below it.
 
 All three are found in the top 5 when there is no cut-off; they score just under it, in the same
 range as the off-topic questions. They are honest misses (the desk says it isn't sure), not wrong
