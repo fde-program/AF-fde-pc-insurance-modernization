@@ -48,6 +48,32 @@ The same checks run in the normal test suite (`tests/test_t12_policy_eval.py`).
 
 The misses come first; the averages are below them.
 
+### Side by side
+
+Every question either search missed. "Found" means the right passage was in the top 5, or, for an
+off-topic question, that no passage was shown.
+
+| Question | Word search | Meaning search |
+| --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | Miss | Miss |
+| ps-08 "a visitor slipped on the front steps and got hurt" | Miss | Found |
+| ps-09 "the pipe under the sink had been dripping for weeks" | Miss | Found |
+| ps-10 "the creek overflowed and filled the basement" | Miss | Miss |
+| ps-11 "how much is the house itself insured for (original)" | Miss | Found |
+| ps-12 "how much is the house itself insured for (amendment)" | Miss | Found |
+| ps-13 "I rear-ended someone at a light, who covers my bumper" | Miss | Found |
+| ps-14 "the other driver says his neck got hurt" | Miss | Found |
+| ps-16 "the engine just quit on the highway, is that covered" | Miss | Found |
+| ps-18 "the washing machine hose burst and water went everywhere" | Miss | Found |
+| ps-19 "the earthquake cracked the foundation" | Found | Miss |
+| ps-20 "how much warning before they cancel the policy" | Miss | Found |
+| ps-25 "does this pay for my dog's vet bills" | Miss | Found |
+| ps-26 "what's a good pizza place near the office" | Miss | Found |
+| ps-27 "can I get a discount on life insurance" | Miss | Found |
+
+Word search misses 14, meaning search 3. ps-06 and ps-10 are missed by both; ps-19 only by meaning
+search.
+
 ### Meaning search misses (3)
 
 | Question | Should have opened | What came back |
