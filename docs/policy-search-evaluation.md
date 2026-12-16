@@ -46,7 +46,44 @@ The same checks run in the normal test suite (`tests/test_t12_policy_eval.py`).
 
 ## Results and cut-offs
 
-RESULTS_PLACEHOLDER
+Run on 16 December 2026: Titan Text Embeddings V2, 512 dimensions, 29 questions, offline on the
+committed vector snapshot (`training/evaluation/policy_vectors_titan512.*`).
+
+| Mode | Found (recall@5) | Key facts found | Ranking (precision) | Noise in top 5 | Wrong policy |
+| --- | --- | --- | --- | --- | --- |
+| Keyword (BM25) | 15/29 (52%) | 0.64 | 0.65 | 0.65 | 0 |
+| **Meaning (chosen)** | **26/29 (90%)** | **0.82** | **0.74** | 0.66 | 0 |
+| Hybrid (alpha 0.5) | 24/29 (83%) | 0.77 | 0.67 | 0.62 | 0 |
+| RRF (k=60) | 24/29 (83%) | 0.77 | 0.64 | 0.62 | 0 |
+
+**Choice: meaning search.** It found the most and ranked best. The exact-term question
+("Coverage B other structures") still lands on the right section, which Jo asked for. Hybrid and
+RRF stay in the code (`LOSS_DESK_POLICY_SEARCH=hybrid` or `rrf`) to re-check when we have real
+adjuster searches.
+
+**Cut-off: 0.17** (meaning score of the best passage). Off-topic questions (the vet bill, the pizza
+place, life insurance) top out at 0.16; real questions start at 0.15. Below 0.17 the desk says
+there is no clear match and shows no passage, so an off-topic question never gets an answer that
+looks real. The first plan had a separate weak band (0.20 to 0.35); on this set it only turned
+right answers into misses, so it is one cut-off for now.
+
+Noise stays around 0.6 because the top 5 always has five passages and most questions need one or
+two sections. Ranking is the better signal here: the right passage is usually first.
+
+### The misses, one by one
+
+| Question | Should have opened | What came back |
+| --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages (loss of use) | No clear match (best score below 0.17) |
+| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match |
+| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match |
+
+All three are found in the top 5 when there is no cut-off; they score just under it, in the same
+range as the off-topic questions. They are honest misses (the desk says it isn't sure), not wrong
+answers. A re-ranker, or a few adjuster phrasings from Jo, is the next thing to try on them.
+
+**Caveat:** the cut-off was chosen on these same 29 questions. Re-check it on new questions before
+trusting the exact number.
 
 ## The contractor's three questions
 

@@ -19,7 +19,7 @@ adding them raw would make it keyword search in disguise. Two options, both buil
   (form numbers), so an even split is the starting point.
 - **RRF:** fuse by rank, `1 / (60 + rank)` from each list, no scaling needed.
 
-Tonight's T12 run compares keyword, meaning, weighted hybrid and RRF on the same 27 questions.
+The T12 run (16 Dec) compared keyword, meaning, weighted hybrid and RRF on 29 questions: meaning won (26/29, hybrid and RRF 24/29, keyword 15/29), so the desk uses meaning search. Results: docs/policy-search-evaluation.md.
 I keep whichever has the better recall@5 and fewer misses, and write the numbers in
 `docs/policy-search-evaluation.md`. If they tie, I keep the weighted one, because alpha can be
 tuned per query type later (0.25 for code-heavy questions, 0.75 for plain questions).

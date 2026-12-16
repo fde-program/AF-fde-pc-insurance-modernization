@@ -12,18 +12,21 @@ Exits 1 if any passage comes from the wrong policy or version.
 from __future__ import annotations
 
 import sys
+import time
 
 from app.modernization.policy_eval import load_cases, recall_at_5, run, scorecard
 from app.modernization.policy_search import (
     DOCUMENT_FOLDERS,
     VECTOR_CACHE,
     CachedEmbedder,
+    EmbeddingUnavailable,
     PolicySearch,
     SnapshotEmbedder,
     TitanEmbedder,
     write_snapshot,
 )
 from app.seed import CLAIMS
+from scripts.embed_policies import BATCH, PAUSE
 
 
 def refresh_snapshot(search: PolicySearch) -> None:
@@ -37,8 +40,24 @@ def refresh_snapshot(search: PolicySearch) -> None:
         )
     chunks = [c.text for p in policies for d in search.library.get(p, []) for c in search.chunks(d)]
     texts = chunks + [c["question"] for c in load_cases()]
-    cache.embed(texts)
-    cache.save()
+    todo = list(dict.fromkeys(cache.missing(texts)))
+    print(f"Still to embed: {len(todo)}", flush=True)
+    done, wait = 0, 2.0
+    while done < len(todo):
+        batch = todo[done : done + BATCH]
+        try:
+            cache.embed(batch)
+        except EmbeddingUnavailable as exc:
+            if "429" not in str(exc) or wait > 600:
+                cache.save()
+                raise
+            time.sleep(wait)  # the gateway's per-minute limit: back off, then retry
+            wait *= 2
+            continue
+        done, wait = done + len(batch), 2.0
+        cache.save()  # keep progress, so a rerun picks up where this stopped
+        print(f"  {done}/{len(todo)}", flush=True)
+        time.sleep(PAUSE)
     write_snapshot(cache.vectors, (CachedEmbedder.key(t) for t in texts))
     print(f"Snapshot written: {len(set(texts))} vectors")
 

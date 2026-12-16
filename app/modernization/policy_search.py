@@ -53,8 +53,11 @@ EMBED_MODEL = "amazon.titan-embed-text-v2:0"
 EMBED_DIMS = 512
 
 # Provisional cut-offs. T12 sets the real values from its questions and writes them down here.
-MEANING_WEAK_BELOW = 0.35
-MEANING_NOTHING_BELOW = 0.20  # below this not even weak passages are shown
+# Set from the T12 run (Titan V2, 512 dims, 29 questions): off-topic questions top out at 0.16,
+# real questions start at 0.15. Below 0.17 the desk says "no clear match" and shows nothing.
+# One cut-off, not two: on this set a separate weak band only turned right answers into misses.
+MEANING_WEAK_BELOW = 0.17
+MEANING_NOTHING_BELOW = 0.17
 KEYWORD_WEAK_BELOW = 0.30
 KEYWORD_NOTHING_BELOW = 0.01
 TOP_K = 5
@@ -224,13 +227,14 @@ class PolicySearch:
     def __init__(self, document_folders: Iterable[Path], embedder: Embedder | None = None):
         self.library = load_documents(document_folders)
         self.embedder = embedder
+        self.default_mode = "meaning"  # T12: meaning-only scored best (26/29); see the eval doc
         self._chunks: dict[str, list[Chunk]] = {}
         self._idf: dict[str, float] | None = None
         self._avg_len = 1.0
 
     @property
     def mode(self) -> str:
-        return "hybrid" if self.embedder is not None else "keyword"
+        return self.default_mode if self.embedder is not None else "keyword"
 
     def chunks(self, document: PolicyDocument) -> list[Chunk]:
         if document.document_id not in self._chunks:
@@ -410,21 +414,23 @@ def keyword_scores(question: str, chunks: list[Chunk]) -> list[float]:
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT_FOLDERS = (ROOT / "fixtures/policy_documents", ROOT / "fixtures/policy_documents/corpus")
 VECTOR_CACHE = ROOT / ".local" / f"policy-vectors-titan-{EMBED_DIMS}.json"
-SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "hybrid" (or "meaning") turns on embeddings
+SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "meaning", "hybrid" or "rrf" turns on embeddings
 
 
 def build_policy_search() -> PolicySearch:
-    """Keyword (BM25) search unless hybrid is switched on and vectors have been made.
+    """Keyword (BM25) search unless embeddings are switched on and vectors have been made.
 
     Chunks not yet embedded are embedded when first searched. The gateway has a daily request
     allowance, so the whole library isn't embedded up front; if a call is refused, that search
     falls back to BM25.
     """
     search = PolicySearch(DOCUMENT_FOLDERS)
-    if os.environ.get(SEARCH_ENV, "").strip().lower() in ("meaning", "hybrid"):
+    chosen = os.environ.get(SEARCH_ENV, "").strip().lower()
+    if chosen in ("meaning", "hybrid", "rrf"):
         cached = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
         if cached.vectors:
             search.embedder = cached
+            search.default_mode = chosen
     return search
 
 
