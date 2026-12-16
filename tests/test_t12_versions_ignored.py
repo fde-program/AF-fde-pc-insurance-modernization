@@ -42,6 +42,8 @@ def test_pooling_both_versions_mixes_two_limits_but_the_desk_does_not():
     scores = search._meaning_scores(QUESTION, chunks)
     top = [c for _, c in sorted(zip(scores, chunks, strict=True), key=lambda p: -p[0])[:5]]
     assert {c.doc_id for c in top} == {ORIGINAL, AMENDMENT}  # two versions, two answers
+    assert any("$420,000" in c.text for c in top)
+    assert any("$435,000" in c.text for c in top)  # the adjuster would see two limits
 
     newest = search.search("JVM-HO-20481", date(2026, 10, 28), QUESTION)  # amendment's own date
     assert newest.document_id == AMENDMENT
