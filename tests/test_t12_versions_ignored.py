@@ -43,6 +43,10 @@ def test_pooling_both_versions_mixes_two_limits_but_the_desk_does_not():
     top = [c for _, c in sorted(zip(scores, chunks, strict=True), key=lambda p: -p[0])[:5]]
     assert {c.doc_id for c in top} == {ORIGINAL, AMENDMENT}  # two versions, two answers
 
+    newest = search.search("JVM-HO-20481", date(2026, 10, 28), QUESTION)  # amendment's own date
+    assert newest.document_id == AMENDMENT
+    assert any("$435,000" in h.text for h in newest.hits)
+
     result = search.search("JVM-HO-20481", LOSS_260014, QUESTION)
     assert result.document_id == ORIGINAL
     assert {h.document_id for h in result.hits} == {ORIGINAL}

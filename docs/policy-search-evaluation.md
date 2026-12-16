@@ -5,7 +5,7 @@ How we know the policy wording search (T10) finds the right thing, and where it 
 ## The question set
 
 [`training/evaluation/policy_search_cases.json`](../training/evaluation/policy_search_cases.json)
-holds 27 questions on the made-up claims, written in callers' and repair shops' words. Each
+holds 29 questions on the made-up claims, written in callers' and repair shops' words. Each
 names the right document and section, or the status the search must give instead:
 
 - wording questions on homeowners claim 260014, auto claim 260015 and homeowners claim 260016;
@@ -84,9 +84,10 @@ it wasn't sure of; for the off-topic questions that still counts as a miss.
 
 ### Source and version of every result
 
-Every result line in the run names the source document and its version: the document id carries
-the version (`JVM-DOC-HO-20481-2026` is the original, `-A1` the 10/28/2026 amendment), followed by
-the passage's section. `uv run python -m scripts.eval_policy_search` prints it for all 29
+The desk searches one document version per question, the one in force on the loss date, so every
+passage in a result comes from that version. Each result line in the run names it and the top
+passage's section; the document id carries the version (`JVM-DOC-HO-20481-2026` is the original,
+`-A1` the 10/28/2026 amendment). `uv run python -m scripts.eval_policy_search` prints it for all 29
 questions in every mode.
 
 ### Averages
@@ -123,12 +124,12 @@ trusting the exact number.
 Policy JVM-HO-20481 was amended on 10/28/2026: Coverage A went from $420,000 to $435,000.
 Claim 260014's loss was on 10/24/2026, so only the original applies.
 
-- **Newest version only:** the desk would show the amendment's $435,000, which was not in force on
-  the loss date.
+- **Newest version only:** searching the amendment returns its $435,000 limit, which was not in
+  force on the loss date.
 - **Both versions searched together:** for "how much is the house itself insured for" the top 5
   mixes passages from both versions, so the adjuster sees two different limits.
 - **What the desk does:** it opens only the version in force on the loss date, so every passage is
-  from the original and shows $420,000. Pinned by `tests/test_t12_versions_ignored.py`.
+  from the original; $420,000 comes back and $435,000 never does. Pinned by `tests/test_t12_versions_ignored.py`.
 
 ## The contractor's three questions
 
