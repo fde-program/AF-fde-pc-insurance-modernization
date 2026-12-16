@@ -46,6 +46,51 @@ The same checks run in the normal test suite (`tests/test_t12_policy_eval.py`).
 
 ## Results and cut-offs
 
+The misses come first; the averages are below them.
+
+### Meaning search misses (3)
+
+| Question | Should have opened | What came back |
+| --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages (loss of use) | No clear match (best score below 0.17) |
+| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match |
+| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match |
+
+All three are found in the top 5 when there is no cut-off; they score just under it, in the same
+range as the off-topic questions. They are honest misses (the desk says it isn't sure), not wrong
+answers. A re-ranker, or a few adjuster phrasings from Jo, is the next thing to try on them.
+
+### Keyword search misses (14)
+
+The old word search, for comparison. "No clear match" with a document means it showed a passage
+it wasn't sure of; for the off-topic questions that still counts as a miss.
+
+| Question | Should have opened | What came back |
+| --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages | No clear match (Agreement) |
+| ps-08 "a visitor slipped on the front steps and got hurt" | JVM-DOC-HO-20481-2026, Section II: Liability coverages | No clear match |
+| ps-09 "the pipe under the sink had been dripping for weeks" | JVM-DOC-HO-20481-2026, Section I: Exclusions | No clear match (Section II: Liability coverages) |
+| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions | No clear match |
+| ps-11 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026, Coverages and limits | No clear match (Section I: Conditions) |
+| ps-12 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026-A1, Coverages and limits | No clear match (Section I: Conditions) |
+| ps-13 "I rear-ended someone at a light, who covers my bumper" | JVM-DOC-PA-18732-2026, Part D | No clear match |
+| ps-14 "the other driver says his neck got hurt" | JVM-DOC-PA-18732-2026, Part A: Liability | No clear match (Part A: Liability) |
+| ps-16 "the engine just quit on the highway, is that covered" | JVM-DOC-PA-18732-2026, Part D | No clear match (Part A: Liability) |
+| ps-18 "the washing machine hose burst and water went everywhere" | JVM-DOC-HO-19307-2025, Section I: Perils insured against | No clear match (right section, too unsure) |
+| ps-20 "how much warning before they cancel the policy" | JVM-DOC-HO-19307-2025, Washington amendatory endorsement | No clear match (Forms and endorsements) |
+| ps-25 "does this pay for my dog's vet bills" | No passage | Showed JVM-DOC-PA-18732-2026, Document header |
+| ps-26 "what's a good pizza place near the office" | No passage | Showed JVM-DOC-HO-20481-2026, Document header |
+| ps-27 "can I get a discount on life insurance" | No passage | Showed JVM-DOC-HO-19307-2025, Forms and endorsements |
+
+### Source and version of every result
+
+Every result line in the run names the source document and its version: the document id carries
+the version (`JVM-DOC-HO-20481-2026` is the original, `-A1` the 10/28/2026 amendment), followed by
+the passage's section. `uv run python -m scripts.eval_policy_search` prints it for all 29
+questions in every mode.
+
+### Averages
+
 Run on 16 December 2026: Titan Text Embeddings V2, 512 dimensions, 29 questions, offline on the
 committed vector snapshot (`training/evaluation/policy_vectors_titan512.*`).
 
@@ -70,20 +115,20 @@ right answers into misses, so it is one cut-off for now.
 Noise stays around 0.6 because the top 5 always has five passages and most questions need one or
 two sections. Ranking is the better signal here: the right passage is usually first.
 
-### The misses, one by one
-
-| Question | Should have opened | What came back |
-| --- | --- | --- |
-| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages (loss of use) | No clear match (best score below 0.17) |
-| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match |
-| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match |
-
-All three are found in the top 5 when there is no cut-off; they score just under it, in the same
-range as the off-topic questions. They are honest misses (the desk says it isn't sure), not wrong
-answers. A re-ranker, or a few adjuster phrasings from Jo, is the next thing to try on them.
-
 **Caveat:** the cut-off was chosen on these same 29 questions. Re-check it on new questions before
 trusting the exact number.
+
+## If versions were ignored (claim 260014)
+
+Policy JVM-HO-20481 was amended on 10/28/2026: Coverage A went from $420,000 to $435,000.
+Claim 260014's loss was on 10/24/2026, so only the original applies.
+
+- **Newest version only:** the desk would show the amendment's $435,000, which was not in force on
+  the loss date.
+- **Both versions searched together:** for "how much is the house itself insured for" the top 5
+  mixes passages from both versions, so the adjuster sees two different limits.
+- **What the desk does:** it opens only the version in force on the loss date, so every passage is
+  from the original and shows $420,000. Pinned by `tests/test_t12_versions_ignored.py`.
 
 ## The contractor's three questions
 
