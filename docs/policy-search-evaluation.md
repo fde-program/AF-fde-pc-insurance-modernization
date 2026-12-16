@@ -86,7 +86,8 @@ it wasn't sure of; for the off-topic questions that still counts as a miss.
 
 The desk searches one document version per question, the one in force on the loss date:
 `PolicySearch.search` ranks only that version's passages, and every T12 run checks that no other
-policy or version comes back (the "Wrong policy" column, 0 in every mode). Each result line in
+policy or version comes back (`app/modernization/policy_eval.py`; the "Wrong policy" column, 0
+in every mode). Each result line in
 the run names that version and the top passage's section; the document id carries the version (`JVM-DOC-HO-20481-2026` is the original,
 `-A1` the 10/28/2026 amendment). `uv run python -m scripts.eval_policy_search` prints it for all 29
 questions in every mode.
