@@ -50,63 +50,46 @@ The misses come first; the averages are below them.
 
 ### Side by side
 
-Every question either search missed. "Found" means the right passage was in the top 5, or, for an
-off-topic question, that no passage was shown.
+Every question either search missed, with what each search showed. "Found" means the right
+passage was in the top 5 (the rank says where), or, for an off-topic question, that nothing was
+shown. A passage is named by its document id, which carries the version, and its section. A passage
+can span two sections, so the top section named can differ from the one that counted.
 
-| Question | Word search | Meaning search |
-| --- | --- | --- |
-| ps-06 "where do they stay while the house is being fixed" | Miss | Miss |
-| ps-08 "a visitor slipped on the front steps and got hurt" | Miss | Found |
-| ps-09 "the pipe under the sink had been dripping for weeks" | Miss | Found |
-| ps-10 "the creek overflowed and filled the basement" | Miss | Miss |
-| ps-11 "how much is the house itself insured for (original)" | Miss | Found |
-| ps-12 "how much is the house itself insured for (amendment)" | Miss | Found |
-| ps-13 "I rear-ended someone at a light, who covers my bumper" | Miss | Found |
-| ps-14 "the other driver says his neck got hurt" | Miss | Found |
-| ps-16 "the engine just quit on the highway, is that covered" | Miss | Found |
-| ps-18 "the washing machine hose burst and water went everywhere" | Miss | Found |
-| ps-19 "the earthquake cracked the foundation" | Found | Miss |
-| ps-20 "how much warning before they cancel the policy" | Miss | Found |
-| ps-25 "does this pay for my dog's vet bills" | Miss | Found |
-| ps-26 "what's a good pizza place near the office" | Miss | Found |
-| ps-27 "can I get a discount on life insurance" | Miss | Found |
+| Question | Should have opened | Word search | Meaning search |
+| --- | --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages | **Miss**: right passage shown (rank 1) but marked unsure | **Miss**: nothing shown (no clear match) |
+| ps-08 "a visitor slipped on the front steps and got hurt" | JVM-DOC-HO-20481-2026, Section II: Liability coverages | **Miss**: nothing shown (no clear match) | Found: right passage at rank 5 (rank 1 was Section I: Property coverages) |
+| ps-09 "the pipe under the sink had been dripping for weeks" | JVM-DOC-HO-20481-2026, Section I: Exclusions | **Miss**: wrong passage shown (JVM-DOC-HO-20481-2026, Section II: Liability coverages), marked unsure | Found: right passage at rank 1 |
+| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions | **Miss**: nothing shown (no clear match) | **Miss**: nothing shown (no clear match) |
+| ps-11 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026, Coverages and limits | **Miss**: wrong passage shown (JVM-DOC-HO-20481-2026, Section I: Conditions), marked unsure | Found: right passage at rank 1 |
+| ps-12 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026-A1, Coverages and limits | **Miss**: wrong passage shown (JVM-DOC-HO-20481-2026-A1, Section I: Conditions), marked unsure | Found: right passage at rank 1 |
+| ps-13 "I rear-ended someone at a light, who covers my bumper" | JVM-DOC-PA-18732-2026, Part D: Coverage for damage to your auto | **Miss**: nothing shown (no clear match) | Found: right passage at rank 1 |
+| ps-14 "the other driver says his neck got hurt" | JVM-DOC-PA-18732-2026, Part A: Liability | **Miss**: right passage shown (rank 1) but marked unsure | Found: right passage at rank 1 |
+| ps-16 "the engine just quit on the highway, is that covered" | JVM-DOC-PA-18732-2026, Part D: Coverage for damage to your auto | **Miss**: right passage shown (rank 1) but marked unsure | Found: right passage at rank 1 |
+| ps-18 "the washing machine hose burst and water went everywhere" | JVM-DOC-HO-19307-2025, Section I: Perils insured against | **Miss**: right passage shown (rank 1) but marked unsure | Found: right passage at rank 1 |
+| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or Washington amendatory endorsement | Found: right passage at rank 1 | **Miss**: nothing shown (no clear match) |
+| ps-20 "how much warning before they cancel the policy" | JVM-DOC-HO-19307-2025, Washington amendatory endorsement | **Miss**: wrong passage shown (JVM-DOC-HO-19307-2025, Forms and endorsements), marked unsure | Found: right passage at rank 1 |
+| ps-25 "does this pay for my dog's vet bills" | No passage | **Miss**: showed JVM-DOC-PA-18732-2026, Document header for an off-topic question | Found: nothing shown (no clear match) |
+| ps-26 "what's a good pizza place near the office" | No passage | **Miss**: showed JVM-DOC-HO-20481-2026, Document header for an off-topic question | Found: nothing shown (no clear match) |
+| ps-27 "can I get a discount on life insurance" | No passage | **Miss**: showed JVM-DOC-HO-19307-2025, Forms and endorsements for an off-topic question | Found: nothing shown (no clear match) |
 
 Word search misses 14, meaning search 3. ps-06 and ps-10 are missed by both; ps-19 only by meaning
-search.
+search. Where word search showed a passage, it marked it as unsure; on the three off-topic questions
+it still showed one.
 
 ### Meaning search misses (3)
 
-| Question | Should have opened | What came back |
-| --- | --- | --- |
-| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages (loss of use) | No clear match (best score below 0.17) |
-| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match |
-| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match |
+| Question | Should have opened | What came back | Best score | Right passage (rank, score) |
+| --- | --- | --- | --- | --- |
+| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages (loss of use) | No clear match | 0.162 (Declarations) | 2, 0.131 |
+| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions (flood, surface water) | No clear match | 0.161 (Declarations) | 2, 0.146 |
+| ps-19 "the earthquake cracked the foundation" | JVM-DOC-HO-19307-2025, Section I: Exclusions or the Washington amendatory endorsement | No clear match | 0.152 (Section I: Conditions) | 1, 0.152 |
+
+The cut-off is 0.17, so all three were close: within 0.01 to 0.02.
 
 All three are found in the top 5 when there is no cut-off; they score just under it, in the same
 range as the off-topic questions. They are honest misses (the desk says it isn't sure), not wrong
 answers. A re-ranker, or a few adjuster phrasings from Jo, is the next thing to try on them.
-
-### Keyword search misses (14)
-
-The old word search, for comparison. "No clear match" with a document means it showed a passage
-it wasn't sure of; for the off-topic questions that still counts as a miss.
-
-| Question | Should have opened | What came back |
-| --- | --- | --- |
-| ps-06 "where do they stay while the house is being fixed" | JVM-DOC-HO-20481-2026, Section I: Property coverages | No clear match (Agreement) |
-| ps-08 "a visitor slipped on the front steps and got hurt" | JVM-DOC-HO-20481-2026, Section II: Liability coverages | No clear match |
-| ps-09 "the pipe under the sink had been dripping for weeks" | JVM-DOC-HO-20481-2026, Section I: Exclusions | No clear match (Section II: Liability coverages) |
-| ps-10 "the creek overflowed and filled the basement" | JVM-DOC-HO-20481-2026, Section I: Exclusions | No clear match |
-| ps-11 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026, Coverages and limits | No clear match (Section I: Conditions) |
-| ps-12 "how much is the house itself insured for" | JVM-DOC-HO-20481-2026-A1, Coverages and limits | No clear match (Section I: Conditions) |
-| ps-13 "I rear-ended someone at a light, who covers my bumper" | JVM-DOC-PA-18732-2026, Part D | No clear match |
-| ps-14 "the other driver says his neck got hurt" | JVM-DOC-PA-18732-2026, Part A: Liability | No clear match (Part A: Liability) |
-| ps-16 "the engine just quit on the highway, is that covered" | JVM-DOC-PA-18732-2026, Part D | No clear match (Part A: Liability) |
-| ps-18 "the washing machine hose burst and water went everywhere" | JVM-DOC-HO-19307-2025, Section I: Perils insured against | No clear match (right section, too unsure) |
-| ps-20 "how much warning before they cancel the policy" | JVM-DOC-HO-19307-2025, Washington amendatory endorsement | No clear match (Forms and endorsements) |
-| ps-25 "does this pay for my dog's vet bills" | No passage | Showed JVM-DOC-PA-18732-2026, Document header |
-| ps-26 "what's a good pizza place near the office" | No passage | Showed JVM-DOC-HO-20481-2026, Document header |
-| ps-27 "can I get a discount on life insurance" | No passage | Showed JVM-DOC-HO-19307-2025, Forms and endorsements |
 
 ### Source and version of every result
 
@@ -149,7 +132,9 @@ trusting the exact number.
 
 ## If versions were ignored (claim 260014)
 
-Policy JVM-HO-20481 was amended on 10/28/2026: Coverage A went from $420,000 to $435,000.
+Policy JVM-HO-20481 was amended on 10/28/2026. The original document says Coverage A, Dwelling
+$420,000 (JVM-DOC-HO-20481-2026, Coverages and limits); the amendment says $435,000
+(JVM-DOC-HO-20481-2026-A1, Coverages and limits).
 Claim 260014's loss was on 10/24/2026, so only the original applies.
 
 - **Newest version only:** searching the amendment returns its $435,000 limit, which was not in
@@ -157,7 +142,11 @@ Claim 260014's loss was on 10/24/2026, so only the original applies.
 - **Both versions searched together:** for "how much is the house itself insured for" the top 5
   mixes passages from both versions, so the adjuster sees two different limits.
 - **What the desk does:** it opens only the version in force on the loss date, so every passage is
-  from the original; $420,000 comes back and $435,000 never does. Pinned by `tests/test_t12_versions_ignored.py`.
+  from the original; $420,000 comes back and $435,000 never does.
+
+Amounts here are quoted as what each document says, with its passage, not as the coverage recorded
+on the claim. Whether a version is the right one for a claim is for Agnes Mulvaney (Records) to
+confirm from the versions on file. Pinned by `tests/test_t12_versions_ignored.py`.
 
 ## The contractor's three questions
 
