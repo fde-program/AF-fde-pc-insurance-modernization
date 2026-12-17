@@ -38,6 +38,7 @@ from app.modernization.chunking import (
     chunk_policy_document,
     redact_policy_document,
 )
+from app.modernization.evidence_prompt import AS400_REF, EMAIL, PHONE
 from app.modernization.policy_library import (
     UNKNOWN_POLICIES,
     PolicyDocument,
@@ -222,8 +223,9 @@ NEAR_CHANGE_DAYS = 14
 
 
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
-    """Take the claim's policyholder name and address words out before anything is embedded."""
-    clean = question
+    """Take policyholder details and AS400 case references out before anything is embedded."""
+    clean = AS400_REF.sub(WITHHELD, question)
+    clean = EMAIL.sub(WITHHELD, PHONE.sub(WITHHELD, clean))
     for value in personal:
         for part in re.split(r"[\s,]+", value or ""):
             if len(part) > 2 and not part.isdigit():
