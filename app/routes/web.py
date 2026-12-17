@@ -174,8 +174,15 @@ def claim_policy_passage(request: Request, claim_number: str, document_id: str, 
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail="Claim not found.")
+    missing = required_coverage_note(claim["coverage_snapshot"])
     view = request.app.state.policy_search.open_passage(
-        claim["policy_number"], date.fromisoformat(claim["incident_date"][:10]), document_id, seq
+        claim["policy_number"],
+        date.fromisoformat(claim["incident_date"][:10]),
+        document_id,
+        seq,
+        # a limit that never came over is never shown, not even from the document (250902)
+        withhold_sections=LIMIT_SECTIONS if missing else (),
+        note=missing or "",
     )
     if view is None:
         raise HTTPException(status_code=404, detail="Passage not found for this claim's policy.")
@@ -187,7 +194,21 @@ def claim_policy_passage(request: Request, claim_number: str, document_id: str, 
 
 
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
-def claim_detail(request: Request, claim_number: str, q: str = "", pq: str = ""):
+def claim_detail(request: Request, claim_number: str, q: str = ""):
+    return _claim_page(request, claim_number, q=q, pq="")
+
+
+@router.post("/claims/{claim_number}/policy-search", response_class=HTMLResponse)
+def claim_policy_search(
+    request: Request, claim_number: str, pq: str = Form(""), csrf: str = Form(...)
+):
+    """POST, not GET: the question may hold personal details, so it never goes in a URL or log."""
+    actor = require_permission(request, Permission.VIEW_CLAIM)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    return _claim_page(request, claim_number, q="", pq=pq)
+
+
+def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:

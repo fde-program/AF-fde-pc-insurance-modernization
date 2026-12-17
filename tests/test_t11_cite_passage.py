@@ -9,7 +9,7 @@ import pytest
 from app.modernization import policy_search as ps
 from app.modernization.chunking import Chunk, redact_policy_document
 from app.modernization.policy_search import PolicySearch
-from tests.conftest import choose_role
+from tests.conftest import choose_role, csrf_from
 
 LOSS_260014 = date(2026, 10, 24)
 
@@ -52,7 +52,7 @@ def test_cannot_open_another_policys_document(search):
 
 def test_passage_page_highlights_and_withholds_details(client):
     choose_role(client, "eli.brooks")
-    page = client.get("/claims/JVM-CL-260014", params={"pq": "falling branch"}).text
+    page = search_policy(client, "JVM-CL-260014", "falling branch")
     assert "/claims/JVM-CL-260014/policy/JVM-DOC-HO-20481-2026?seq=" in page
     response = client.get("/claims/JVM-CL-260014/policy/JVM-DOC-HO-20481-2026?seq=0")
     assert response.status_code == 200
@@ -91,3 +91,11 @@ def test_repeated_wording_opens_its_own_place(tmp_path):
     view = search.open_passage("JVM-HO-20481", LOSS_260014, document.document_id, 1)
     assert view.section == "Second copy"
     assert "### Second copy" in view.before  # highlighted at the second copy, not the first
+
+
+def search_policy(client, claim_number: str, question: str) -> str:
+    """The policy search is a POST with the CSRF token (the question never goes in a URL)."""
+    token = csrf_from(client.get(f"/claims/{claim_number}"))
+    return client.post(
+        f"/claims/{claim_number}/policy-search", data={"pq": question, "csrf": token}
+    ).text
