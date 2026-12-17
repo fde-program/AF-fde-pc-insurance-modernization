@@ -1,7 +1,7 @@
 # Policy search: how it works
 
-Two pipelines. Ingestion runs once (and again when documents change); retrieval runs on every
-search. Code: `app/modernization/` (`policy_library.py`, `chunking.py`, `policy_search.py`).
+Two pipelines. Ingestion prepares the documents; retrieval runs on every search. A passage is
+embedded once, ahead of time or the first time a search needs it, and the vector is cached. Code: `app/modernization/` (`policy_library.py`, `chunking.py`, `policy_search.py`).
 
 ## Ingestion
 
@@ -10,7 +10,7 @@ flowchart LR
     A[Policy documents<br/>fixtures/policy_documents] --> B[Load and date each version<br/>policy_library.py]
     B --> C[Withhold policyholder details<br/>redact_policy_document]
     C --> D[Split by section heading<br/>chunking.py]
-    D --> E[Embed once: Titan Text V2<br/>512 dims, normalized]
+    D --> E[Embed with Titan Text V2, 512 dims:<br/>scripts.embed_policies ahead of time,<br/>or on first search; then cached]
     E --> F[(Vector cache<br/>keys are SHA-256 hashes only)]
     B --> G[Library check report<br/>scripts.policy_library_check]
 ```
