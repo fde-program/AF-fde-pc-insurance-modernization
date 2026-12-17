@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 
 import httpx
@@ -193,7 +194,8 @@ def test_adjuster_sees_policy_wording_on_the_claim_page(client):
     text = client.get("/claims/JVM-CL-260014", params={"pq": "falling branch"}).text
     assert "Search this claim&#39;s policy" in text or "Search this claim's policy" in text
     assert "JVM-DOC-HO-20481-2026" in text
-    assert "JVM-DOC-HO-20481-2026-A1" not in text
+    # Agnes, 16 Dec: the later amendment is shown as a marked link, never as a search result
+    assert not re.search(r"/policy/JVM-DOC-HO-20481-2026-A1\?seq=\d+#passage", text)
 
 
 def test_unknown_policy_message_on_the_claim_page(client):

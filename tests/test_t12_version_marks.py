@@ -41,6 +41,6 @@ def test_claim_page_shows_the_marks(client):
     choose_role(client, "eli.brooks")
     page = client.get("/claims/JVM-CL-260014", params={"pq": "falling branch"}).text
     assert "(effective 2026-01-01)" in page
-    assert "Later version on file" in page
+    assert "Next version on file" in page
     assert "/claims/JVM-CL-260014/policy/JVM-DOC-HO-20481-2026-A1?seq=0" in page
     assert "close to a policy version change" in page

@@ -191,7 +191,7 @@ class PolicySearchResult:
     note: str = ""  # e.g. claim 250902: a limit that never came over
     hits: list[PolicyHit] = field(default_factory=list)
     in_force_from: date | None = None  # Agnes, 16 Dec: effective date shown next to the citation
-    later_version: str | None = None  # a later version exists: marked, never hidden or opened
+    later_version: str | None = None  # the next version on file: marked, never hidden or searched
     later_effective: date | None = None
     near_change: bool = False  # loss date within NEAR_CHANGE_DAYS of a version change
 
@@ -326,7 +326,10 @@ class PolicySearch:
         later = next((d for d in documents if d.replaces == document.document_id), None)
         if later is not None:
             result.later_version, result.later_effective = later.document_id, later.effective
-        changes = [d.effective for d in documents if d.replaces]  # amendment effective dates
+        # only this version's own changes: when it took effect as an amendment, and when it ends
+        changes = ([document.effective] if document.replaces else []) + (
+            [later.effective] if later is not None else []
+        )
         result.near_change = any(abs((c - loss_date).days) <= NEAR_CHANGE_DAYS for c in changes)
         hidden = set(withhold_sections)
         chunks = [c for c in self.chunks(document) if not hidden & set(c.sections)]
