@@ -261,7 +261,14 @@ class PolicySearch:
         return self._chunks[document.document_id]
 
     def open_passage(
-        self, policy_number: str, loss_date: date, document_id: str, seq: int
+        self,
+        policy_number: str,
+        loss_date: date,
+        document_id: str,
+        seq: int,
+        *,
+        withhold_sections: Iterable[str] = (),
+        note: str = "",
     ) -> PassageView | None:
         """T11: the document a citation names, with its passage marked, for this claim only."""
         documents = self.library.get(policy_number, [])
@@ -277,14 +284,36 @@ class PolicySearch:
         if start < 0 or clean[start : start + len(chunk.text)] != chunk.text:
             return None
         end = start + len(chunk.text)
+        hidden = set(withhold_sections)
+        if hidden & set(chunk.sections):
+            return None  # a withheld section is never opened as a citation
+        # and never shown around (or overlapping) the citation either: mask by position, since
+        # chunks overlap and a withheld chunk's text may be cut at the citation's edges
+        cut = [False] * len(clean)
+        for other in chunks:
+            if hidden & set(other.sections) and other.start >= 0:
+                for i in range(other.start, min(len(clean), other.start + len(other.text))):
+                    cut[i] = True
+        gap = f"[{note or 'withheld'}]"
+
+        def masked(lo: int, hi: int) -> str:
+            out: list[str] = []
+            for i in range(lo, hi):
+                if not cut[i]:
+                    out.append(clean[i])
+                elif i == lo or not cut[i - 1]:
+                    out.append(gap)
+            return "".join(out)
+
+        before, passage, after = masked(0, start), masked(start, end), masked(end, len(clean))
         replacement = next((d for d in documents if d.replaces == document_id), None)
         return PassageView(
             document_id=document_id,
             policy_number=policy_number,
             section=chunk.section,
-            before=clean[:start],
-            passage=chunk.text,
-            after=clean[end:],
+            before=before,
+            passage=passage,
+            after=after,
             loss_date=loss_date,
             in_force_from=document.effective,
             in_force_until=in_force_until(document, documents),

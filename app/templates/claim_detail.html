@@ -81,7 +81,8 @@
 </section>
 <section class="policy-search" aria-labelledby="policy-search-title">
   <div class="section-heading"><h2 id="policy-search-title">Policy wording</h2></div>
-  <form class="note-search" action="/claims/{{ claim.claim_number }}" method="get">
+  <form class="note-search" action="/claims/{{ claim.claim_number }}/policy-search" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
     <div class="field field--grow"><label for="policy-q">Search this claim's policy</label><input id="policy-q" name="pq" maxlength="200" value="{{ policy_search.question if policy_search else '' }}" placeholder="Water came through the ceiling"><small>Searches only this claim's policy, in the version in force on the loss date. You get the policy's own wording, not an answer.</small></div>
     <button type="submit" class="button button--secondary">Search policy</button>
   </form>

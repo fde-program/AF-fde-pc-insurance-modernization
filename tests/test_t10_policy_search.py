@@ -21,7 +21,7 @@ from app.modernization.policy_search import (
     TitanEmbedder,
     withhold_from_question,
 )
-from tests.conftest import choose_role
+from tests.conftest import choose_role, csrf_from
 
 # A stand-in for Titan: one dimension per idea, so "ceiling" and "water" land near each other
 # the way a real embedding would put them. Tests never reach the network.
@@ -191,7 +191,7 @@ def test_app_defaults_to_keyword_search(app):
 
 def test_adjuster_sees_policy_wording_on_the_claim_page(client):
     choose_role(client, "eli.brooks")
-    text = client.get("/claims/JVM-CL-260014", params={"pq": "falling branch"}).text
+    text = search_policy(client, "JVM-CL-260014", "falling branch")
     assert "Search this claim&#39;s policy" in text or "Search this claim's policy" in text
     assert "JVM-DOC-HO-20481-2026" in text
     # Agnes, 16 Dec: the later amendment is shown as a marked link, never as a search result
@@ -200,13 +200,13 @@ def test_adjuster_sees_policy_wording_on_the_claim_page(client):
 
 def test_unknown_policy_message_on_the_claim_page(client):
     choose_role(client, "eli.brooks")
-    text = client.get("/claims/JVM-CL-250871", params={"pq": "hail"}).text
+    text = search_policy(client, "JVM-CL-250871", "hail")
     assert "paper file" in text
 
 
 def test_other_roles_get_no_policy_search(client):
     choose_role(client, "maya.chen")
-    text = client.get("/claims/JVM-CL-260014", params={"pq": "falling branch"}).text
+    text = search_policy(client, "JVM-CL-260014", "falling branch")
     assert "Search this claim&#39;s policy" not in text
     assert "JVM-DOC-HO-20481-2026" not in text
 
@@ -232,3 +232,11 @@ def test_titan_goes_through_the_gateway_when_set(monkeypatch):
     assert seen["url"] == (
         "https://gateway.example/gateway/bedrock/model/amazon.titan-embed-text-v2:0/invoke"
     )
+
+
+def search_policy(client, claim_number: str, question: str) -> str:
+    """The policy search is a POST with the CSRF token (the question never goes in a URL)."""
+    token = csrf_from(client.get(f"/claims/{claim_number}"))
+    return client.post(
+        f"/claims/{claim_number}/policy-search", data={"pq": question, "csrf": token}
+    ).text
