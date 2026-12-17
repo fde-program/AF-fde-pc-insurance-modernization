@@ -86,7 +86,9 @@
     <button type="submit" class="button button--secondary">Search policy</button>
   </form>
   {% if policy_search %}
-  <p class="policy-search__meta">{% if policy_search.mode == 'meaning' %}Search by meaning{% else %}Word matching{% endif %}{% if policy_search.document_id %} in <code>{{ policy_search.document_id }}</code>, in force on {{ policy_search.loss_date }}{% endif %}.</p>
+  <p class="policy-search__meta">{% if policy_search.mode == 'meaning' %}Search by meaning{% else %}Word matching{% endif %}{% if policy_search.document_id %} in <code>{{ policy_search.document_id }}</code> (effective {{ policy_search.in_force_from }}), the version in force on the loss date {{ policy_search.loss_date }}{% endif %}.</p>
+  {% if policy_search.later_version %}<p class="constraint-note">Later version on file: <a href="/claims/{{ claim.claim_number }}/policy/{{ policy_search.later_version }}?seq=0"><code>{{ policy_search.later_version }}</code></a>, effective {{ policy_search.later_effective }}. It applies to losses from that date, so it is not used for this claim.</p>{% endif %}
+  {% if policy_search.near_change %}<p class="constraint-note constraint-note--warning">The loss date is close to a policy version change. Check the loss date and the version dates against the source records.</p>{% endif %}
   {% if policy_search.message %}<p class="constraint-note constraint-note--warning">{{ policy_search.message }}</p>{% endif %}
   {% if policy_search.note %}<p class="constraint-note">{{ policy_search.note }}</p>{% endif %}
   {% if policy_search.hits %}<ol class="policy-hits">{% for hit in policy_search.hits %}<li{% if hit.weak %} class="policy-hit--weak"{% endif %}><a href="/claims/{{ claim.claim_number }}/policy/{{ hit.document_id }}?seq={{ hit.seq }}#passage"><strong>{{ hit.section }}</strong> <code>{{ hit.document_id }}</code></a>{% if hit.weak %} <span class="ai-label">Weak match</span>{% endif %}<blockquote>{{ hit.text }}</blockquote></li>{% endfor %}</ol>{% endif %}

@@ -190,6 +190,10 @@ class PolicySearchResult:
     message: str = ""
     note: str = ""  # e.g. claim 250902: a limit that never came over
     hits: list[PolicyHit] = field(default_factory=list)
+    in_force_from: date | None = None  # Agnes, 16 Dec: effective date shown next to the citation
+    later_version: str | None = None  # a later version exists: marked, never hidden or opened
+    later_effective: date | None = None
+    near_change: bool = False  # loss date within NEAR_CHANGE_DAYS of a version change
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +215,10 @@ class PassageView:
 
 
 LIMIT_SECTIONS = ("Coverages and limits", "Deductibles")
+
+# Agnes, 16 Dec: a loss date close to a version's effective date is the case a reviewer should
+# spot. 14 days is our working number, not a Juniper Vale rule; confirm it with Agnes.
+NEAR_CHANGE_DAYS = 14
 
 
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
@@ -314,6 +322,12 @@ class PolicySearch:
             return result
 
         result.document_id = document.document_id
+        result.in_force_from = document.effective
+        later = next((d for d in documents if d.replaces == document.document_id), None)
+        if later is not None:
+            result.later_version, result.later_effective = later.document_id, later.effective
+        changes = [d.effective for d in documents if d.replaces]  # amendment effective dates
+        result.near_change = any(abs((c - loss_date).days) <= NEAR_CHANGE_DAYS for c in changes)
         hidden = set(withhold_sections)
         chunks = [c for c in self.chunks(document) if not hidden & set(c.sections)]
         clean = withhold_from_question(question, personal)
