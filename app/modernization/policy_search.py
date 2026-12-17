@@ -227,8 +227,16 @@ def withhold_from_question(question: str, personal: Iterable[str]) -> str:
     clean = AS400_REF.sub(WITHHELD, question)
     clean = EMAIL.sub(WITHHELD, PHONE.sub(WITHHELD, clean))
     for value in personal:
-        for part in re.split(r"[\s,]+", value or ""):
-            if len(part) > 2 and not part.isdigit():
+        if value:  # the whole name or address first, then each word or number in it
+            clean = re.sub(re.escape(value), WITHHELD, clean, flags=re.IGNORECASE)
+        parts = [p for p in re.split(r"[\s,]+", value or "") if p]
+        for number, after in zip(parts, parts[1:], strict=False):
+            if number.isdigit():  # a house number, even one digit, next to its street name
+                clean = re.sub(
+                    rf"\b{number}\s+{re.escape(after)}\b", WITHHELD, clean, flags=re.IGNORECASE
+                )
+        for part in parts:
+            if len(part) > 2 or (part.isdigit() and len(part) > 1):  # street numbers too
                 clean = re.sub(rf"\b{re.escape(part)}\b", WITHHELD, clean, flags=re.IGNORECASE)
     return clean
 
