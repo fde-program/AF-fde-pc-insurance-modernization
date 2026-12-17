@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
@@ -16,6 +17,8 @@ from app.auth import (
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
+from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
 
 router = APIRouter()
@@ -165,23 +168,52 @@ def create_claim(
     return redirect(f"/claims/{claim_number}", notice="First notice recorded.")
 
 
+@router.get("/claims/{claim_number}/policy/{document_id}", response_class=HTMLResponse)
+def claim_policy_passage(request: Request, claim_number: str, document_id: str, seq: int = 0):
+    require_permission(request, Permission.VIEW_CLAIM)
+    claim = request.app.state.repositories.get_claim(claim_number)
+    if claim is None:
+        raise HTTPException(status_code=404, detail="Claim not found.")
+    view = request.app.state.policy_search.open_passage(
+        claim["policy_number"], date.fromisoformat(claim["incident_date"][:10]), document_id, seq
+    )
+    if view is None:
+        raise HTTPException(status_code=404, detail="Passage not found for this claim's policy.")
+    return templates(request).TemplateResponse(
+        request,
+        "policy_passage.html",
+        page_context(request, title=document_id, claim=claim, view=view),
+    )
+
+
 @router.get("/claims/{claim_number}", response_class=HTMLResponse)
-def claim_detail(request: Request, claim_number: str, q: str = ""):
+def claim_detail(request: Request, claim_number: str, q: str = "", pq: str = ""):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail="Claim not found.")
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    ai_summary = note_search = None
+    snapshot_view = coverage_view(claim["coverage_snapshot"])
+    ai_summary = note_search = policy_search = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
+        if pq.strip():
+            missing = required_coverage_note(claim["coverage_snapshot"]) or ""
+            policy_search = state.policy_search.search(
+                claim["policy_number"],
+                date.fromisoformat(claim["incident_date"][:10]),
+                pq.strip()[:200],
+                personal=(claim["holder_name"], claim["property_address"]),
+                # a limit that never came over is never shown, not even from the document
+                withhold_sections=LIMIT_SECTIONS if missing else (),
+                note=missing,
+            )
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
     current = ClaimStatus(claim["status"])
     transitions = [item.value for item in request.app.state.allowed_transitions[current]]
-    snapshot_view = coverage_view(claim["coverage_snapshot"])
     mirror_diverged = (
         claim["policy_status"] != "ACTIVE"
         or json.loads(claim["policy_coverage_json"]) != claim["coverage_snapshot"]
@@ -197,6 +229,7 @@ def claim_detail(request: Request, claim_number: str, q: str = ""):
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
             note_search=note_search,
+            policy_search=policy_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
         ),
