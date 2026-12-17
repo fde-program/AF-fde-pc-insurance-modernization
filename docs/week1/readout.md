@@ -22,7 +22,7 @@
 | Bounded retries, tested offline | `tests/test_llm_client.py` (429, 5xx, timeout, bad key, budget, invalid output) |
 | Prompt is versioned | `prompts/README.md`, `app/modernization/prompt_library.py` |
 | Provider swap is cheap | `docs/week1/provider-parity.md` |
-| Cost | `docs/cost-estimate.md`, `notes/day4-tokens-and-guardrails.md` |
+| Cost | `docs/cost-estimate.md` |
 | Reviewed, fixes tested | `docs/week1/code-review.md` (findings 1-22, follow-ups marked); `tests/test_day5_review_fixes.py`, `tests/test_week1_codex_fixes.py` |
 
 All checks: ruff, ruff format, pytest (190 passed), check_docs, gitleaks.
