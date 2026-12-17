@@ -1,7 +1,8 @@
 # Policy search: how it works
 
 Two pipelines. Ingestion prepares the documents; retrieval runs on every search. A passage is
-embedded once, ahead of time or the first time a search needs it, and the vector is cached. Code: `app/modernization/` (`policy_library.py`, `chunking.py`, `policy_search.py`).
+embedded once, ahead of time or the first time a search needs it, and the vector is cached.
+Code: `app/modernization/` (`policy_library.py`, `chunking.py`, `policy_search.py`).
 
 ## Ingestion
 
@@ -30,7 +31,7 @@ flowchart TD
     W --> V[Pick the claim's policy and the<br/>version in force on the loss date]
     V -->|no document or unknown| U[Say so plainly,<br/>show no passage]
     V --> S[Score that version's passages:<br/>meaning search, keyword fallback]
-    S --> T{Best meaning score<br/>at least 0.17?}
+    S --> T{Best score above the cut-off?<br/>meaning 0.17, keyword its own}
     T -->|no| N[No clear match,<br/>show nothing]
     T -->|yes| R[Top 5 passages, each a citation:<br/>document id, version, section]
     R --> P[Passage page: document opened at the<br/>passage, effective dates, next version marked]
