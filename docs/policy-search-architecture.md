@@ -20,8 +20,7 @@ flowchart LR
   its effective date, and a version ends the day before the next one starts.
 - Older 2023/2024 terms and JVM-HO-22118 are marked **unknown**, never "no policy".
 - Names, addresses and contact details are removed before anything is chunked or embedded.
-- Production plan (not built): pgvector in the existing Postgres, filtered by policy first
-  (`notes/day8-retrieval-plan.md`).
+- Production plan (not built): pgvector in the existing Postgres, filtered by policy first.
 
 ## Retrieval
 
