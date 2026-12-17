@@ -1,6 +1,7 @@
 # Day 7: embedding and vector store choices for the policy documents
 
-What I'm going with for the policy search (T10), and why. Nothing is built yet. Tomás hasn't
+What I'm going with for the policy search (T10), and why. Written on Day 7, before anything was
+built; the build is T9 to T12 (see `docs/policy-search-evaluation.md`). Tomás hasn't
 approved the tickets, so this is the plan on paper. Several of these choices get locked once the
 index is created, which is why I'm writing them down before loading anything.
 
