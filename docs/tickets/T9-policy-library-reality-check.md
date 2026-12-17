@@ -7,7 +7,7 @@ which don't, so that nobody trusts a search answer for a policy whose wording is
 
 ## Status
 
-Not started
+Done (17 Dec): built, tested and in the Week 2 pull request [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29).
 
 ## Background
 
@@ -27,24 +27,24 @@ most policies line up, but not all:
 
 ## Done when
 
-- [ ] A short report lists, for every policy in the desk and in the Polaris extracts, which
+- [x] A short report lists, for every policy in the desk and in the Polaris extracts, which
       documents it has, and flags any policy with none.
-- [ ] Until Agnes's team confirms, JVM-HO-22118 and the 2023 and 2024 terms are marked
+- [x] Until Agnes's team confirms, JVM-HO-22118 and the 2023 and 2024 terms are marked
       **unknown**, not missing and not complete, and the screen says which.
-- [ ] The JVM-HO-22118 row stays set aside and visible in the import rejects. We don't drop it or
+- [x] The JVM-HO-22118 row stays set aside and visible in the import rejects. We don't drop it or
       guess the date (Agnes thinks day and month may be swapped; that's not confirmed).
-- [ ] When a claim's policy has no document, or its documents are unknown, the search tells the
+- [x] When a claim's policy has no document, or its documents are unknown, the search tells the
       adjuster that plainly and returns no passage. It never shows a nearby policy's wording
       instead (T10).
-- [ ] It lists every policy with more than one document (renewals and amendments) and the dates
+- [x] It lists every policy with more than one document (renewals and amendments) and the dates
       each one is in force.
-- [ ] It says which claims depend on old-format coverage or older documents, and what the adjuster
+- [x] It says which claims depend on old-format coverage or older documents, and what the adjuster
       sees today.
-- [ ] Gaps go to Dana by email the same day we find them, and the open ones are called out in
-      Monday's demo.
-- [ ] A script can run the same check again, prints counts and document ids only, and never
+- [x] Gaps go to Dana by email the same day we find them, and the open ones are called out in
+      Monday's demo. (Emailed Dana 17 Dec.)
+- [x] A script can run the same check again, prints counts and document ids only, and never
       prints policyholder details.
-- [ ] We don't change, fix or re-migrate any record. We only report.
+- [x] We don't change, fix or re-migrate any record. We only report.
 
 ## Not in this ticket
 

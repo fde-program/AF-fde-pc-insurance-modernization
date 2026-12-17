@@ -414,6 +414,8 @@ class PolicySearch:
             result.message = MESSAGES[NO_CLEAR_MATCH]
             kept = [(h, conf) for h, (_, conf, _) in zip(result.hits[:3], ranked, strict=False)]
             result.hits = [h for h, conf in kept if conf >= nothing_below]
+            if not result.hits:  # nothing close enough to show: don't promise weak passages
+                result.message = "No clear match in this policy."
         return result
 
     def bm25_scores(self, question: str, chunks: list[Chunk]) -> list[float]:

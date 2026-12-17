@@ -53,3 +53,14 @@ def test_a_question_in_the_url_is_ignored(client):
     choose_role(client, "eli.brooks")
     page = client.get(f"/claims/{CLAIM}", params={"pq": "water"}).text
     assert "policy-hits" not in page
+
+
+def test_no_clear_match_message_only_promises_weak_passages_when_shown(app):
+    from datetime import date
+
+    search = app.state.policy_search
+    result = search.search("JVM-HO-20481", date(2026, 10, 24), "what's a good pizza place")
+    if result.hits:
+        assert "shown as weak" in result.message and all(h.weak for h in result.hits)
+    else:
+        assert result.message == "No clear match in this policy."
