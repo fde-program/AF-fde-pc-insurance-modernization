@@ -8,7 +8,7 @@ searching the same policy twice.
 
 ## Status
 
-Not started
+Done (17 Dec): built, tested and in the Week 2 pull request [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29).
 
 ## Background
 
@@ -22,24 +22,25 @@ words. A search by meaning (embeddings) fixes that. Two things make it harder th
 
 ## Done when
 
-- [ ] The policy documents are split into chunks (the Day 6 chunker) and searched by meaning.
-- [ ] Keyword search stays as the baseline, so we can compare the two on the same questions.
-- [ ] A search for a claim only returns chunks from that claim's policy, and a test proves it
+- [x] The policy documents are split into chunks (the Day 6 chunker) and searched by meaning.
+- [x] Keyword search stays as the baseline, so we can compare the two on the same questions.
+- [x] A search for a claim only returns chunks from that claim's policy, and a test proves it
       can't return another policy's documents.
-- [ ] A search picks the document version in force on the claim's loss date, and a test covers
+- [x] A search picks the document version in force on the claim's loss date, and a test covers
       claim 260014 and its amendment.
-- [ ] If a claim's policy has no document (see T9), the search says so plainly and returns
+- [x] If a claim's policy has no document (see T9), the search says so plainly and returns
       nothing. It never borrows another policy's wording.
-- [ ] When nothing matches well, the adjuster sees "No clear match in this policy" with the
+- [x] When nothing matches well, the adjuster sees "No clear match in this policy" with the
       closest passages marked as weak, not a confident answer. The cut-off for "weak" is set from
-      the T12 questions and written down.
-- [ ] When a policy's documents are unknown (T9), the result says so, so the adjuster knows to
+      the T12 questions and written down. (T12 set one cut-off, 0.17: below it the desk shows
+      nothing, which is stricter than showing weak passages.)
+- [x] When a policy's documents are unknown (T9), the result says so, so the adjuster knows to
       check the paper file instead of trusting an empty result.
-- [ ] Policyholder names and addresses are taken out of the chunks before anything is embedded,
+- [x] Policyholder names and addresses are taken out of the chunks before anything is embedded,
       and never go into a log.
-- [ ] If we use a hosted embedding service, the corpus is embedded once and cached, the key stays
+- [x] If we use a hosted embedding service, the corpus is embedded once and cached, the key stays
       in an environment variable only, and the tests run without a network.
-- [ ] Results only show policy wording. Nothing reads like approve, deny or pay.
+- [x] Results only show policy wording. Nothing reads like approve, deny or pay.
 
 ## Not in this ticket
 

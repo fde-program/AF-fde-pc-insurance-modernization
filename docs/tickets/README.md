@@ -7,10 +7,10 @@ the pull request to main is due Friday 18 December at noon.
 
 | Ticket | What it is | Tomás's verdict | Status (15 Dec) |
 | --- | --- | --- | --- |
-| T9 | [What's really in the policy library?](T9-policy-library-reality-check.md) | Approved (14 Dec) | In review: [#25](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/25) |
-| T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Approved (14 Dec) | In review: [#26](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/26) |
-| T11 | [Every answer opens the exact passage](T11-cite-the-exact-passage.md) | Approved (14 Dec) | In review: [#27](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/27) |
-| T12 | [Prove it finds the right thing, misses included](T12-prove-it-finds-the-right-thing.md) | Approved (15 Dec) | In review: [#28](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/28) |
+| T9 | [What's really in the policy library?](T9-policy-library-reality-check.md) | Approved (14 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
+| T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Approved (14 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
+| T11 | [Every answer opens the exact passage](T11-cite-the-exact-passage.md) | Approved (14 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
+| T12 | [Prove it finds the right thing, misses included](T12-prove-it-finds-the-right-thing.md) | Approved (15 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
 
 What we checked before writing these (14 December):
 

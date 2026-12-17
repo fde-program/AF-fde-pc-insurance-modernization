@@ -7,7 +7,7 @@ it came from, so that I can check it in one click instead of hunting through a w
 
 ## Status
 
-Not started
+Done (17 Dec): built, tested and in the Week 2 pull request [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29).
 
 ## Background
 
@@ -16,14 +16,14 @@ chunk already keeps its document id and section, so the link can point straight 
 
 ## Done when
 
-- [ ] Every result shows the document id (like JVM-DOC-HO-20481-2026), the section heading and the
+- [x] Every result shows the document id (like JVM-DOC-HO-20481-2026), the section heading and the
       passage text.
-- [ ] Clicking it opens that document scrolled to that passage, with the passage highlighted.
-- [ ] If the document was later replaced, the page says which version this is and why it's the one
+- [x] Clicking it opens that document scrolled to that passage, with the passage highlighted.
+- [x] If the document was later replaced, the page says which version this is and why it's the one
       used (in force on the loss date).
-- [ ] A test checks that each citation's passage really is in the document it names.
-- [ ] Policyholder details on the declarations page stay withheld in what we show and log.
-- [ ] Only signed-in desk users can open the documents, the same as claims.
+- [x] A test checks that each citation's passage really is in the document it names.
+- [x] Policyholder details on the declarations page stay withheld in what we show and log.
+- [x] Only signed-in desk users can open the documents, the same as claims.
 
 ## Not in this ticket
 
