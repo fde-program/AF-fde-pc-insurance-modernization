@@ -195,6 +195,7 @@ class PolicySearchResult:
     later_version: str | None = None  # the next version on file: marked, never hidden or searched
     later_effective: date | None = None
     near_change: bool = False  # loss date within NEAR_CHANGE_DAYS of a version change
+    browse_seq: int | None = None  # "not sure" with nothing shown: where the document starts
 
 
 @dataclass(frozen=True, slots=True)
@@ -416,6 +417,8 @@ class PolicySearch:
             result.hits = [h for h, conf in kept if conf >= nothing_below]
             if not result.hits:  # nothing close enough to show: don't promise weak passages
                 result.message = "No clear match in this policy."
+                # Gareth, 17 Dec: point somewhere an adjuster can go, never a withheld section
+                result.browse_seq = chunks[0].seq if chunks else None
         return result
 
     def bm25_scores(self, question: str, chunks: list[Chunk]) -> list[float]:
