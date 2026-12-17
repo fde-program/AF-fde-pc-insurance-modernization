@@ -26,12 +26,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Q[Adjuster question<br/>POST with CSRF, never in a URL] --> W[Withhold names, address,<br/>phones, emails, AS400 refs]
+    Q[Adjuster question<br/>POST with CSRF, never in a URL] --> W[Withhold this claim's policyholder<br/>name and address, phones,<br/>emails, AS400 refs]
     W --> V[Pick the claim's policy and the<br/>version in force on the loss date]
     V -->|no document or unknown| U[Say so plainly,<br/>show no passage]
     V --> S[Score that version's passages:<br/>meaning search, keyword fallback]
     S --> T{Best score above the cut-off?<br/>meaning 0.17, keyword its own}
-    T -->|no| N[No clear match,<br/>show nothing]
+    T -->|no| N[No clear match: no passage,<br/>a link to read the in-force<br/>document from the start]
     T -->|yes| R[Top 5 passages, each a citation:<br/>document id, version, section]
     R --> P[Passage page: document opened at the<br/>passage, effective dates, next version marked]
 ```
