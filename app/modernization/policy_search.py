@@ -248,8 +248,11 @@ STREET_SUFFIXES = {
 
 def _drop(text: str, phrase: str) -> str:
     """Withhold a phrase however it's spaced or capitalised."""
-    words = r"[\s,]+".join(re.escape(w) for w in re.split(r"[\s,]+", phrase.strip()) if w)
-    return re.sub(rf"\b{words}\b", WITHHELD, text, flags=re.IGNORECASE) if words else text
+    words = r"[\s,_]+".join(re.escape(w) for w in re.split(r"[\s,_]+", phrase.strip()) if w)
+    if not words:
+        return text
+    edge = "[A-Za-z0-9]"  # not \b: an underscore must count as a gap between words
+    return re.sub(rf"(?<!{edge}){words}(?!{edge})", WITHHELD, text, flags=re.IGNORECASE)
 
 
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:

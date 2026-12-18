@@ -60,3 +60,9 @@ def test_extra_spaces_and_case_do_not_let_the_address_through():
 def test_a_number_on_its_own_stays():
     question = "is the 418 day waiting period in the policy"
     assert withhold_from_question(question, (ADDRESS,)) == question
+
+
+def test_underscores_do_not_let_the_address_through():
+    for question in ("water at 418_Lantern_Pine", "roof at 418_Lantern", "leak at lantern_pine"):
+        clean = withhold_from_question(question, (ADDRESS,))
+        assert "lantern" not in clean.lower(), clean
