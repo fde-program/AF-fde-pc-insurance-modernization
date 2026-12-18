@@ -44,3 +44,19 @@ def test_name_parts_still_go():
     clean = withhold_from_question("Avery says Holloway's roof leaked", (NAME, ADDRESS))
     assert "Avery" not in clean and "Holloway" not in clean
     assert "roof leaked" in clean
+
+
+def test_extra_spaces_and_case_do_not_let_the_address_through():
+    for question in (
+        "water at 418   Lantern  Pine",
+        "water at 418 LANTERN PINE ROAD",
+        "water at 418 Lantern Pine Road,   Alder Fork,  OR",
+        "water came in at lantern\tpine",
+    ):
+        clean = withhold_from_question(question, (ADDRESS,))
+        assert "418" not in clean and "lantern" not in clean.lower(), clean
+
+
+def test_a_number_on_its_own_stays():
+    question = "is the 418 day waiting period in the policy"
+    assert withhold_from_question(question, (ADDRESS,)) == question

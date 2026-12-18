@@ -247,7 +247,9 @@ STREET_SUFFIXES = {
 
 
 def _drop(text: str, phrase: str) -> str:
-    return re.sub(rf"\b{re.escape(phrase)}\b", WITHHELD, text, flags=re.IGNORECASE)
+    """Withhold a phrase however it's spaced or capitalised."""
+    words = r"[\s,]+".join(re.escape(w) for w in re.split(r"[\s,]+", phrase.strip()) if w)
+    return re.sub(rf"\b{words}\b", WITHHELD, text, flags=re.IGNORECASE) if words else text
 
 
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
@@ -257,7 +259,7 @@ def withhold_from_question(question: str, personal: Iterable[str]) -> str:
     for value in personal:
         if not value:
             continue
-        clean = re.sub(re.escape(value), WITHHELD, clean, flags=re.IGNORECASE)
+        clean = _drop(clean, value)
         street = value.split(",")[0].split()
         if len(street) > 1 and street[0].isdigit():
             # Charles, 18 Dec: an address goes as a whole, or as its house number and street
@@ -270,8 +272,6 @@ def withhold_from_question(question: str, personal: Iterable[str]) -> str:
                 if len(phrase.split()) > 1:  # a one-word street name is also an ordinary word
                     clean = _drop(clean, phrase)
             clean = _drop(clean, f"{number} {name[0]}")  # even a one-digit house number
-            if len(number) > 1:
-                clean = _drop(clean, number)
         else:  # a name: each part of it
             for part in re.split(r"[\s,]+", value):
                 if len(part) > 2:
