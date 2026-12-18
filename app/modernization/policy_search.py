@@ -223,22 +223,62 @@ LIMIT_SECTIONS = ("Coverages and limits", "Deductibles")
 NEAR_CHANGE_DAYS = 14
 
 
+STREET_SUFFIXES = {
+    "road",
+    "rd",
+    "street",
+    "st",
+    "lane",
+    "ln",
+    "avenue",
+    "ave",
+    "drive",
+    "dr",
+    "court",
+    "ct",
+    "way",
+    "place",
+    "pl",
+    "boulevard",
+    "blvd",
+    "circle",
+    "loop",
+}
+
+
+def _drop(text: str, phrase: str) -> str:
+    """Withhold a phrase however it's spaced or capitalised."""
+    words = r"[\s,_]+".join(re.escape(w) for w in re.split(r"[\s,_]+", phrase.strip()) if w)
+    if not words:
+        return text
+    edge = "[A-Za-z0-9]"  # not \b: an underscore must count as a gap between words
+    return re.sub(rf"(?<!{edge}){words}(?!{edge})", WITHHELD, text, flags=re.IGNORECASE)
+
+
 def withhold_from_question(question: str, personal: Iterable[str]) -> str:
     """Take policyholder details and AS400 case references out before anything is embedded."""
     clean = AS400_REF.sub(WITHHELD, question)
     clean = EMAIL.sub(WITHHELD, PHONE.sub(WITHHELD, clean))
     for value in personal:
-        if value:  # the whole name or address first, then each word or number in it
-            clean = re.sub(re.escape(value), WITHHELD, clean, flags=re.IGNORECASE)
-        parts = [p for p in re.split(r"[\s,]+", value or "") if p]
-        for number, after in zip(parts, parts[1:], strict=False):
-            if number.isdigit():  # a house number, even one digit, next to its street name
-                clean = re.sub(
-                    rf"\b{number}\s+{re.escape(after)}\b", WITHHELD, clean, flags=re.IGNORECASE
-                )
-        for part in parts:
-            if len(part) > 2 or (part.isdigit() and len(part) > 1):  # street numbers too
-                clean = re.sub(rf"\b{re.escape(part)}\b", WITHHELD, clean, flags=re.IGNORECASE)
+        if not value:
+            continue
+        clean = _drop(clean, value)
+        street = value.split(",")[0].split()
+        if len(street) > 1 and street[0].isdigit():
+            # Charles, 18 Dec: an address goes as a whole, or as its house number and street
+            # name, never word by word, so "a tree fell on the road" keeps "road"
+            number, name = street[0], street[1:]
+            core = name[:-1] if len(name) > 1 and name[-1].lower() in STREET_SUFFIXES else name
+            for phrase in (" ".join(street), f"{number} {' '.join(core)}"):
+                clean = _drop(clean, phrase)
+            for phrase in (" ".join(name), " ".join(core)):
+                if len(phrase.split()) > 1:  # a one-word street name is also an ordinary word
+                    clean = _drop(clean, phrase)
+            clean = _drop(clean, f"{number} {name[0]}")  # even a one-digit house number
+        else:  # a name: each part of it
+            for part in re.split(r"[\s,]+", value):
+                if len(part) > 2:
+                    clean = _drop(clean, part)
     return clean
 
 
