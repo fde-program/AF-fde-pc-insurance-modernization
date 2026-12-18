@@ -104,6 +104,7 @@ def run_case(search: PolicySearch, case: dict, mode: str) -> EvalRow:
     else:
         expected = f"{case['status']}, no passage"
         hit = result.status == case["status"] and not result.hits
+    hit = hit and not wrong  # Charles, 18 Dec: a wrong-policy passage fails the run outright
     return EvalRow(
         case["id"], case["question"], expected, got, hit, wrong, recall, precision, pollution
     )
