@@ -426,3 +426,7 @@ details summary { cursor: pointer; font-weight: 700; }
 .ai-summary { margin-block: 1.5rem; }
 .ai-label { font-weight: 600; padding: 0.1rem 0.5rem; border: 1px solid currentColor; border-radius: 0.25rem; }
 .ai-facts li { margin-block: 0.25rem; }
+
+/* T11: policy document with the cited passage marked */
+.policy-document { white-space: pre-wrap; max-width: 80ch; line-height: 1.5; }
+.policy-document mark { scroll-margin-top: 6rem; }
