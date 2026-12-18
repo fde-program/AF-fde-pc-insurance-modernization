@@ -130,6 +130,58 @@ two sections. Ranking is the better signal here: the right passage is usually fi
 **Caveat:** the cut-off was chosen on these same 29 questions. Re-check it on new questions before
 trusting the exact number.
 
+## New caller questions, run once (17 December)
+
+Dana asked how we'd show the search handles callers' words in general, not just the 29 above.
+So 18 new caller-style questions were written and committed on their own
+([`policy_search_heldout_cases.json`](../training/evaluation/policy_search_heldout_cases.json))
+before the search was run on them. They were run once, with the 0.17 cut-off and every other
+setting unchanged, and nothing was tuned on them. Same hit rules as the first set.
+
+```bash
+uv run python -m scripts.eval_policy_search --heldout
+```
+
+| | Word search | Meaning search |
+| --- | --- | --- |
+| Right passage found (or rightly nothing) | 2/18 | 11/18 |
+| Result from the wrong policy or version | 0 | 0 |
+
+### Misses first (meaning search, 7)
+
+Every miss says "No clear match in this policy." and shows no passage: in meaning search the
+weak and nothing cut-offs are both 0.17, so nothing below the cut-off is shown (only the word
+matching fallback shows passages marked weak). None gives a wrong passage, and
+`tests/test_heldout_caller_questions.py` checks it. The best score is the top passage's; the right passage's score and rank are its own.
+
+| Question | Right passage | Best score | Right passage: score, rank |
+| --- | --- | --- | --- |
+| hc-03 can we stay in a hotel until the place is livable again | Section I: Property coverages | 0.113 | 0.060, 7th |
+| hc-05 the mail carrier tripped on our walkway and broke his wrist | Section II: Liability coverages | 0.127 | 0.070, 5th |
+| hc-09 ash and smoke from the fires up the valley came in through the vents | Oregon amendatory endorsement | 0.136 | 0.081, 4th |
+| hc-11 do I have to let you look at the car before the shop fixes it | Part E: Duties after an accident or loss | 0.164 | 0.164, 1st |
+| hc-12 my transmission died on the way to work, will you fix it | Part D: Coverage for damage to your auto | 0.138 | 0.138, 1st |
+| hc-14 the dishwasher leaked all over the kitchen floor last night | Section I: Perils insured against | 0.152 | 0.106, 6th |
+| hc-16 how many days notice do I get if you drop me | Washington amendatory endorsement | 0.151 | 0.151, 1st |
+
+### Hits (11)
+
+hc-01, hc-02, hc-04, hc-06, hc-07, hc-08, hc-10, hc-13 and hc-15 found a right passage in the
+top 5. hc-17 (a sports question) and hc-18 (a mechanic recommendation) rightly returned nothing.
+In hc-02, hc-04, hc-10, hc-13 and hc-15 the right passage is in the top 5 but not first.
+
+### What this shows
+
+- On questions it was never tuned on, meaning search finds the right wording 11 times out of
+  18, against 2 for word search. That is lower than 26/29 on the first set, which is what we
+  expected: the cut-off was picked on those 29, so that number was optimistic.
+- When it misses, it says it isn't sure. It never showed a wrong passage or another policy's
+  wording.
+- In 3 misses (hc-11, hc-12, hc-16) the right passage was ranked first but scored under 0.17.
+  The cut-off is not changed on the strength of these questions. A change would need a fresh
+  set again, run the same way.
+- Next: Jo's adjuster phrasings, if they arrive, go in as a third set, run the same way.
+
 ## If versions were ignored (claim 260014)
 
 Policy JVM-HO-20481 was amended on 10/28/2026. The original document says Coverage A, Dwelling

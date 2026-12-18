@@ -26,6 +26,8 @@ from app.modernization.policy_search import LIMIT_SECTIONS, OK, PolicySearch, wo
 from app.seed import CLAIMS, POLICIES
 
 CASES = Path(__file__).resolve().parents[2] / "training/evaluation/policy_search_cases.json"
+# Dana, 17 Dec: caller-style questions written before any run, never used to pick a setting
+HELDOUT = CASES.with_name("policy_search_heldout_cases.json")
 
 
 @dataclass(slots=True)
