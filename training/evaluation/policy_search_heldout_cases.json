@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "fictional": true,
+  "about": "Held-out caller-style questions (Dana, 17 December). Written and committed before any search was run on them. Never used to pick the cut-off or any setting: they are run once, with the settings chosen on the first 29 (policy_search_cases.json), and reported question by question, misses first. Same case format and hit rules as the first set.",
+  "cases": [
+    {"id": "hc-01", "claim": "JVM-CL-260014", "question": "my shed got crushed when the big oak came down in the wind", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Perils insured against", "Section I: Property coverages"]},
+    {"id": "hc-02", "claim": "JVM-CL-260014", "question": "the hail punched holes in the roof and now the bedroom ceiling is soaked", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Perils insured against"]},
+    {"id": "hc-03", "claim": "JVM-CL-260014", "question": "can we stay in a hotel until the place is livable again", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Property coverages"]},
+    {"id": "hc-04", "claim": "JVM-CL-260014", "question": "the new shingles won't match the old ones on that side of the house", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Conditions"]},
+    {"id": "hc-05", "claim": "JVM-CL-260014", "question": "the mail carrier tripped on our walkway and broke his wrist", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section II: Liability coverages"]},
+    {"id": "hc-06", "claim": "JVM-CL-260014", "question": "the toilet has been leaking slowly behind the wall for a couple of months", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Exclusions"]},
+    {"id": "hc-07", "claim": "JVM-CL-260014", "question": "is there a deadline to take you to court if we disagree", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Conditions"]},
+    {"id": "hc-08", "claim": "JVM-CL-260014", "question": "there's mold in the bathroom from an old leak", "document": "JVM-DOC-HO-20481-2026", "sections": ["Section I: Exclusions"]},
+    {"id": "hc-09", "claim": "JVM-CL-260014", "question": "ash and smoke from the fires up the valley came in through the vents", "document": "JVM-DOC-HO-20481-2026", "sections": ["Oregon amendatory endorsement"]},
+    {"id": "hc-10", "claim": "JVM-CL-260015", "question": "somebody backed into my parked car at the grocery store", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part D: Coverage for damage to your auto"]},
+    {"id": "hc-11", "claim": "JVM-CL-260015", "question": "do I have to let you look at the car before the shop fixes it", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part E: Duties after an accident or loss"]},
+    {"id": "hc-12", "claim": "JVM-CL-260015", "question": "my transmission died on the way to work, will you fix it", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part D: Coverage for damage to your auto"]},
+    {"id": "hc-13", "claim": "JVM-CL-260015", "question": "I knocked down my neighbor's fence with the car", "document": "JVM-DOC-PA-18732-2026", "sections": ["Part A: Liability"]},
+    {"id": "hc-14", "claim": "JVM-CL-260016", "question": "the dishwasher leaked all over the kitchen floor last night", "document": "JVM-DOC-HO-19307-2025", "sections": ["Section I: Perils insured against"]},
+    {"id": "hc-15", "claim": "JVM-CL-260016", "question": "the hillside slid and cracked the back patio", "document": "JVM-DOC-HO-19307-2025", "sections": ["Section I: Exclusions", "Washington amendatory endorsement"]},
+    {"id": "hc-16", "claim": "JVM-CL-260016", "question": "how many days notice do I get if you drop me", "document": "JVM-DOC-HO-19307-2025", "sections": ["Washington amendatory endorsement"]},
+    {"id": "hc-17", "claim": "JVM-CL-260014", "question": "what time does the game start tonight", "status": "nothing"},
+    {"id": "hc-18", "claim": "JVM-CL-260015", "question": "can you recommend a good mechanic nearby", "status": "nothing"}
+  ]
+}
