@@ -6,7 +6,9 @@ As a claim supervisor, I want a short summary of a claim's evidence and answers 
 
 ## Status
 
-In progress. The summary prompt, its output check and the claim 250902 wording are built and tested on Amazon Nova Lite. The supervisor page, questions and the reading-time check are not built yet.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+
+Status on 9 Dec: In progress. The summary prompt, its output check and the claim 250902 wording are built and tested on Amazon Nova Lite. The supervisor page, questions and the reading-time check are not built yet.
 
 Pull requests:
 

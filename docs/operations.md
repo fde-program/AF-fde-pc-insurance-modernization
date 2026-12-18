@@ -97,3 +97,25 @@ outcome=...`, and nothing about the policyholder or the evidence text.
 `uv run python -m scripts.reset_db` recreates the database and clears the
 dispatch ledger. Fixtures under `fixtures/` are committed and never mutated by
 the scripts.
+
+## Policy library check (T9)
+
+`uv run python -m scripts.policy_library_check` reports, for every policy in the desk and the
+Polaris extracts, which policy documents it has, which policies have more than one document and the
+dates each is in force, and which claims rely on old-format coverage or older documents. JVM-HO-22118
+and the 2023 and 2024 terms show as **unknown** until Agnes Mulvaney's team confirms the store. It
+prints ids and counts only, never policyholder details, and changes no record.
+
+## Policy search (T10)
+
+Adjusters can search a claim's own policy from the claim page. The search looks only at that
+policy, in the document version in force on the loss date. Unknown or missing documents return
+no passage and say so. By default it matches words (BM25). With embeddings it runs **meaning**
+search (Titan V2, 512 dimensions, cosine), which scored best in T12; `hybrid` (meaning and BM25
+half each) and `rrf` are kept for comparison. How sure it is always comes from the meaning score. To turn it on, put the gateway settings from the platform's Model
+key panel in `.env`, embed the chunks once with
+`uv run --env-file .env python -m scripts.embed_policies --yes` (slow on purpose, because of the
+gateway's rate limit; it resumes where it stopped), then start the desk with
+`LOSS_DESK_POLICY_SEARCH=meaning` (or `hybrid`, `rrf`). If the embedding service is down, the search falls back to
+BM25. The cut-offs and how they were chosen are in
+[policy-search-evaluation.md](policy-search-evaluation.md).

@@ -6,7 +6,9 @@ As the Claims Operations Director, I want to know which kinds of gaps the Januar
 
 ## Status
 
-Not started
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+
+Status on 9 Dec: Not started
 
 Pull requests:
 

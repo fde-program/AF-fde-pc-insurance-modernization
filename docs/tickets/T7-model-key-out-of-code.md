@@ -6,7 +6,9 @@ As the Claims Operations Director, I want the AI key never saved in the code, so
 
 ## Status
 
-In progress. The key file is kept out of the code and a check blocks any save that contains a key (done). A guard that stops the coding assistant from ever reading the key is being tested.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+
+Status on 9 Dec: In progress. The key file is kept out of the code and a check blocks any save that contains a key (done). A guard that stops the coding assistant from ever reading the key is being tested.
 
 Pull requests:
 
