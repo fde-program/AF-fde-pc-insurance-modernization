@@ -2,6 +2,7 @@
 
     uv run python -m scripts.eval_policy_search              # keyword, meaning and hybrid
     uv run --env-file .env python -m scripts.eval_policy_search --refresh-snapshot
+    uv run python -m scripts.eval_policy_search --heldout     # the held-out caller questions
 
 Meaning and hybrid use the committed vector snapshot, so the run needs no network.
 --refresh-snapshot embeds anything missing (the question set's policy documents and the
@@ -14,7 +15,7 @@ from __future__ import annotations
 import sys
 import time
 
-from app.modernization.policy_eval import load_cases, recall_at_5, run, scorecard
+from app.modernization.policy_eval import HELDOUT, load_cases, recall_at_5, run, scorecard
 from app.modernization.policy_search import (
     DOCUMENT_FOLDERS,
     VECTOR_CACHE,
@@ -32,14 +33,15 @@ from scripts.embed_policies import BATCH, PAUSE
 def refresh_snapshot(search: PolicySearch) -> None:
     # Only what the question set touches: the gateway allows a limited number of calls a day.
     cache = CachedEmbedder(TitanEmbedder(), VECTOR_CACHE)
+    every = load_cases() + load_cases(HELDOUT)  # one snapshot holds both sets
     policies = set()
-    for case in load_cases():
+    for case in every:
         policies.add(
             case.get("policy")
             or next(c["policy"] for c in CLAIMS if c["claim_number"] == case["claim"])
         )
     chunks = [c.text for p in policies for d in search.library.get(p, []) for c in search.chunks(d)]
-    texts = chunks + [c["question"] for c in load_cases()]
+    texts = chunks + [c["question"] for c in every]
     todo = list(dict.fromkeys(cache.missing(texts)))
     print(f"Still to embed: {len(todo)}", flush=True)
     done, wait = 0, 2.0
@@ -68,8 +70,10 @@ def main(argv: list[str]) -> int:
         refresh_snapshot(search)
     search.embedder = SnapshotEmbedder()
     failed = False
-    for mode in ("keyword", "meaning", "hybrid", "rrf"):
-        rows = run(search, mode)
+    heldout = "--heldout" in argv
+    cases = load_cases(HELDOUT) if heldout else None
+    for mode in ("keyword", "meaning") if heldout else ("keyword", "meaning", "hybrid", "rrf"):
+        rows = run(search, mode, cases)
         card = scorecard(rows)
         print(
             f"\n== {mode} retrieval scorecard: "
