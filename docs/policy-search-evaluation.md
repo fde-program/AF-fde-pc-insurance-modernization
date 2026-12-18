@@ -149,8 +149,10 @@ uv run python -m scripts.eval_policy_search --heldout
 
 ### Misses first (meaning search, 7)
 
-Every miss says "No clear match in this policy." and shows no passage. None gives a wrong
-passage. The best score is the top passage's; the right passage's score and rank are its own.
+Every miss says "No clear match in this policy." and shows no passage: in meaning search the
+weak and nothing cut-offs are both 0.17, so nothing below the cut-off is shown (only the word
+matching fallback shows passages marked weak). None gives a wrong passage, and
+`tests/test_heldout_caller_questions.py` checks it. The best score is the top passage's; the right passage's score and rank are its own.
 
 | Question | Right passage | Best score | Right passage: score, rank |
 | --- | --- | --- | --- |
