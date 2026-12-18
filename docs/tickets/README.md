@@ -56,7 +56,7 @@ PR #4.
 | T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
 | T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 
-Verdicts are as of Thursday 10 December 2026; the Status column is as of Wednesday 9 December. A ticket is done only when every box in its
+Verdicts are as of Thursday 10 December 2026; the Status column is as of Wednesday 9 December. Update 18 December: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15); the checklists have not been re-checked box by box, so T1 to T8 stay open and the statuses below are the 9 December ones. A ticket is done only when every box in its
 checklist is ticked and all automated checks pass.
 
 ## What we need from you

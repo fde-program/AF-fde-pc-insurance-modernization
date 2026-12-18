@@ -6,7 +6,9 @@ As the Claims Operations Director, I want customer details kept private and the 
 
 ## Status
 
-In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI is **waiting on Dana** (question 1); nothing is built on it until she answers. While building, the made-up demo claims were already run through the AI service in our own account, with personal details removed; that has stopped until she answers.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+
+Status on 9 Dec: In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI is **waiting on Dana** (question 1); nothing is built on it until she answers. While building, the made-up demo claims were already run through the AI service in our own account, with personal details removed; that has stopped until she answers.
 
 Pull requests:
 

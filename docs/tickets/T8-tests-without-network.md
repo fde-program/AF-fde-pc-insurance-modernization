@@ -6,7 +6,9 @@ As the Claims Operations Director, I want our tests never to depend on the AI se
 
 ## Status
 
-In progress. All current tests run without the network or the key; the AI is only called on demand. The guard that fails any test reaching the network is not built yet.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+
+Status on 9 Dec: In progress. All current tests run without the network or the key; the AI is only called on demand. The guard that fails any test reaching the network is not built yet.
 
 Pull requests:
 
