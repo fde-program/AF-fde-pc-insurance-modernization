@@ -140,3 +140,48 @@ def test_a_bug_is_not_turned_into_a_polite_message(db, monkeypatch):
 def test_agent_has_read_tools_only(db):
     tools = claim_agent.build_tools(claim_agent.ClaimReader(claim_agent.Repositories(db)))
     assert sorted(t.name for t in tools) == ["get_claim_status", "list_claim_evidence"]
+
+
+CLIENT_SENTENCE = "The dwelling limit never came over from the old system, so it can't be shown."
+
+
+def final_reply(db, model, claim="JVM-CL-250902"):
+    agent = build_agent(db, model=model)
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": f"Where does {claim} stand?"}]},
+        context=Asker(actor_id="eli.brooks"),
+    )
+    return result["messages"][-1].content
+
+
+def test_paraphrased_coverage_gets_the_clients_exact_sentence(db):
+    reply = final_reply(
+        db,
+        scripted(
+            ("get_claim_status", {"claim_number": "JVM-CL-250902"}),
+            answer="It is DENIED. The limits are not migrated, so they cannot be shown.",
+        ),
+    )
+    assert reply.startswith("It is DENIED.")
+    assert CLIENT_SENTENCE in reply
+
+
+def test_exact_sentence_is_not_added_twice(db):
+    note = (
+        CLIENT_SENTENCE + " The deductible never came over from the old system, so it can't be"
+        " shown."
+    )
+    reply = final_reply(
+        db,
+        scripted(("get_claim_status", {"claim_number": "JVM-CL-250902"}), answer=note),
+    )
+    assert reply.count(CLIENT_SENTENCE) == 1
+
+
+def test_migrated_claim_reply_is_left_alone(db):
+    reply = final_reply(
+        db,
+        scripted(("get_claim_status", {"claim_number": "JVM-CL-260014"}), answer="Under review."),
+        claim="JVM-CL-260014",
+    )
+    assert reply == "Under review."

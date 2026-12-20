@@ -24,7 +24,8 @@ Two read tools, nothing that writes:
 - The person asking comes from the sign-in as runtime context, never from a tool argument.
 - Deny by default: unknown people, system accounts and roles without `view_claim` are refused
   before any claim is read, with the same words used for a claim that doesn't exist.
-- A generation-1 limit of 0 comes back as not migrated, with the client's exact sentence.
+- A generation-1 limit of 0 comes back as not migrated. Code (not the model) makes sure the
+  final reply holds the client's exact sentence, adding it if the model reworded it.
 - If the database is unavailable the tool says so, and the model is told not to guess.
 
 ## Open questions for the client lead

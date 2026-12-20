@@ -22,6 +22,7 @@ Rules the code enforces, not the prompt:
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import sqlite3
@@ -30,9 +31,9 @@ from pathlib import Path
 from typing import Any
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import wrap_tool_call
+from langchain.agents.middleware import after_agent, wrap_tool_call
 from langchain.tools import ToolRuntime, tool
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel, Field
 
 from app.domain import Permission, can
@@ -190,6 +191,42 @@ def claim_guard(request, handler):
         return ToolMessage(content=UNAVAILABLE, tool_call_id=call["id"], status="error")
 
 
+def _text(message: AIMessage) -> str:
+    """The reply's plain text, without any reasoning blocks the model sent."""
+    if isinstance(message.content, str):
+        return message.content.strip()
+    parts = [b.get("text", "") for b in message.content if isinstance(b, dict)]
+    return "".join(p for p in parts if p).strip()
+
+
+@after_agent
+def exact_coverage_wording(state, runtime):
+    """The client's sentence for a limit that never came over is code's job, not the model's.
+
+    If a tool returned ``say_exactly`` and the final reply doesn't hold that exact text, the
+    reply is replaced by its own text plus the sentence, so no paraphrase is the last word.
+    """
+    notes = []
+    for message in state["messages"]:
+        if isinstance(message, ToolMessage) and message.status != "error":
+            try:
+                data = json.loads(message.content)
+            except (TypeError, ValueError):
+                continue
+            note = data.get("coverage", {}).get("say_exactly") if isinstance(data, dict) else None
+            if note and note not in notes:
+                notes.append(note)
+    final = state["messages"][-1]
+    if not notes or not isinstance(final, AIMessage) or final.tool_calls:
+        return None
+    text = _text(final)
+    missing = [n for n in notes if n not in text]
+    if not missing:
+        return None
+    fixed = "\n\n".join([text, *missing]) if text else "\n\n".join(missing)
+    return {"messages": [AIMessage(content=fixed, id=final.id)]}
+
+
 def build_model():
     """The real model, Bedrock through the FDE gateway key in .env. Tests pass a fake."""
     from langchain_aws import ChatBedrockConverse
@@ -211,6 +248,6 @@ def build_agent(database_path: Path, model=None):
         model=model or build_model(),
         tools=build_tools(reader),
         system_prompt=SYSTEM_PROMPT,
-        middleware=[claim_guard],
+        middleware=[claim_guard, exact_coverage_wording],
         context_schema=Asker,
     )
