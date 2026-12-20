@@ -134,11 +134,25 @@ class ClaimService:
         claim_number: str,
         target: ClaimStatus,
         note: str,
-    ) -> None:
+        idempotency_key: str | None = None,
+    ) -> str:
+        """Move a claim to ``target``. Returns what happened, as one plain sentence.
+
+        With ``idempotency_key`` (a server-issued request id), a repeat of the same request
+        returns the first result and changes nothing: the key is stored in the same
+        transaction as the change, so a crash can't leave one without the other.
+        """
         if len(note.strip()) < 8:
             raise DomainError("Add a short reason for the state change.")
         now = utc_now()
         with self.repositories.write() as connection:
+            if idempotency_key:
+                done = connection.execute(
+                    "SELECT result FROM write_requests WHERE idempotency_key = ?",
+                    (idempotency_key,),
+                ).fetchone()
+                if done is not None:
+                    return done["result"]
             claim = connection.execute(
                 "SELECT * FROM claims WHERE claim_number = ?", (claim_number,)
             ).fetchone()
@@ -175,6 +189,14 @@ class ClaimService:
                 details={"from": current.value, "to": target.value, "note": note.strip()},
                 created_at=now,
             )
+            result = f"{claim_number} moved from {current.value} to {target.value}."
+            if idempotency_key:
+                connection.execute(
+                    "INSERT INTO write_requests(idempotency_key, claim_number, result, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    (idempotency_key, claim_number, result, now),
+                )
+            return result
 
     def decide(
         self,

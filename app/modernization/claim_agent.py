@@ -1,4 +1,4 @@
-"""Claim desk agent on two read tools (Week 3, Days 11 and 12).
+"""Claim desk agent: two read tools and one approved write (Week 3, Days 11 to 13).
 
 An adjuster asks about a claim in plain words; the model picks which read tool to call next,
 our code runs it, and the result goes back until the model can answer. The agent only reads:
@@ -16,8 +16,12 @@ Rules the code enforces, not the prompt:
   never $0, and comes with the client's exact sentence.
 - Nothing personal reaches the model: no policyholder name, address, claim narrative,
   evidence body text, decision reason or AS400 case reference.
-- Expected failures (refusal, database unavailable) come back to the model as error results;
-  anything else is a bug and stops the run.
+- Expected failures (refusal, database unavailable, a business rule saying no) come back to
+  the model as error results; anything else is a bug and stops the run.
+- The one write, ``change_claim_status``, pauses for a person (``HumanInTheLoopMiddleware``,
+  per call). It runs only when an adjuster's approval is already recorded in
+  ``agent_drafts`` for this request, and a server-issued request id makes it run once. It can
+  never approve, deny or pay a claim. Review and resume live in ``claim_review``.
 """
 
 from __future__ import annotations
@@ -28,20 +32,22 @@ import os
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import after_agent, wrap_tool_call
+from langchain.agents.middleware import HumanInTheLoopMiddleware, after_agent, wrap_tool_call
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import AIMessage, ToolMessage
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from app.domain import Permission, can
+from app.db import connect
+from app.domain import ClaimStatus, DomainError, Permission, can
 from app.legacy.coverage import UnknownCoverageShape, coverage_view
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.llm_client import DEFAULT_MODEL
 from app.modernization.policy_search import GATEWAY_ENV
 from app.repositories import Repositories
+from app.services.claims import ClaimService
 
 LOG = logging.getLogger("loss_desk.agent")
 
@@ -59,8 +65,16 @@ SYSTEM_PROMPT = (
     "coverage and its evidence. Use the tools; never guess a value they didn't return. "
     "If a tool says a value is not migrated or missing, say so in those words. State facts "
     "only: never recommend or predict an outcome, and never say a claim should be approved, "
-    "denied or paid. A person decides."
+    "denied or paid. A person decides. You may propose a status change with "
+    "change_claim_status; an adjuster approves or rejects it. If it is rejected, tell the "
+    "person the reason and don't propose it again."
 )
+WRITE_TOOL = "change_claim_status"
+BAD_PROPOSAL = (
+    "That status change isn't one you can propose. Only UNDER_REVIEW, EVIDENCE_REQUIRED or "
+    "READY_DECISION, with a full claim number and a one-sentence reason."
+)
+NOT_APPROVED = "This change has no recorded approval from an adjuster, so nothing was changed."
 
 
 class NotAllowed(Exception):
@@ -69,9 +83,30 @@ class NotAllowed(Exception):
 
 @dataclass(frozen=True)
 class Asker:
-    """Set by the server from the sign-in. The model never sees or sets it."""
+    """Set by the server from the sign-in. The model never sees or sets it.
+
+    ``actor_id`` is whoever makes this call: the person asking, or the reviewer on resume.
+    ``requester_id`` carries the person who asked onto the resume call. ``request_id`` is
+    issued by the server once per request and keys the write so it runs once.
+    """
 
     actor_id: str
+    requester_id: str = ""
+    request_id: str = ""
+
+    @property
+    def asker(self) -> str:
+        return self.requester_id or self.actor_id
+
+
+class StatusChange(BaseModel):
+    claim_number: str = Field(pattern=CLAIM_NUMBER_PATTERN, description="Like JVM-CL-260014")
+    target_status: Literal["UNDER_REVIEW", "EVIDENCE_REQUIRED", "READY_DECISION"] = Field(
+        description="The status to move to. Decisions are not available here."
+    )
+    reason: str = Field(
+        min_length=8, max_length=300, description="One factual sentence: why this move now"
+    )
 
 
 class ClaimLookup(BaseModel):
@@ -154,41 +189,101 @@ def _coverage_for_model(snapshot: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_tools(reader: ClaimReader) -> list:
+    repositories = reader.repositories
+
     @tool(args_schema=ClaimLookup)
     def get_claim_status(claim_number: str, runtime: ToolRuntime[Asker]) -> dict:
         """Where one claim stands: status, loss type, incident date, decision date, how many
         evidence records are verified, and the coverage limits and deductibles frozen when the
         claim was opened. Use this first for any question about a claim's status or coverage."""
-        return reader.claim_status(runtime.context.actor_id, claim_number)
+        return reader.claim_status(runtime.context.asker, claim_number)
 
     @tool(args_schema=ClaimLookup)
     def list_claim_evidence(claim_number: str, runtime: ToolRuntime[Asker]) -> list:
         """Each evidence record on one claim: its number, category, status (RECEIVED, VERIFIED
         or REJECTED), when it arrived and was verified, and whether a checksum is on file. Use
         this when asked what evidence is in, missing, verified or rejected."""
-        return reader.claim_evidence(runtime.context.actor_id, claim_number)
+        return reader.claim_evidence(runtime.context.asker, claim_number)
 
-    return [get_claim_status, list_claim_evidence]
-
-
-@wrap_tool_call
-def claim_guard(request, handler):
-    """Refusals and an unavailable database become results; any other error is a bug."""
-    call = request.tool_call
-    try:
-        return handler(request)
-    except NotAllowed:
-        # Ids only: never a policyholder detail or the claim's contents.
-        LOG.warning(
-            "agent_refused actor=%s tool=%s claim=%s",
-            request.runtime.context.actor_id,
-            call["name"],
-            call["args"].get("claim_number"),
+    @tool(args_schema=StatusChange)
+    def change_claim_status(
+        claim_number: str, target_status: str, reason: str, runtime: ToolRuntime[Asker]
+    ) -> str:
+        """Propose moving one claim to UNDER_REVIEW, EVIDENCE_REQUIRED or READY_DECISION, with
+        a one-sentence factual reason. Nothing changes until an adjuster approves it. Use only
+        when the person asks for a status change; it can't approve, deny or pay a claim."""
+        ctx = runtime.context
+        # Rechecked here on the arguments that really run, not only in the middleware.
+        reader._claim_for(ctx.asker, claim_number)
+        reviewer = repositories.get_actor(ctx.actor_id)
+        if reviewer is None or not can(reviewer.role, Permission.TRANSITION_CLAIM):
+            raise NotAllowed()
+        if not _approval_recorded(repositories, ctx, reviewer.id, claim_number):
+            return NOT_APPROVED
+        return ClaimService(repositories).transition(
+            actor=reviewer,
+            claim_number=claim_number,
+            target=ClaimStatus(target_status),
+            note=f"{reason.strip()} (proposed via claim agent for {ctx.asker})",
+            idempotency_key=f"{ctx.request_id}:{claim_number}:{target_status}",
         )
-        return ToolMessage(content=NOT_ALLOWED, tool_call_id=call["id"], status="error")
-    except sqlite3.OperationalError:
-        LOG.warning("agent_unavailable tool=%s", call["name"])
-        return ToolMessage(content=UNAVAILABLE, tool_call_id=call["id"], status="error")
+
+    return [get_claim_status, list_claim_evidence, change_claim_status]
+
+
+def _approval_recorded(repositories, ctx: Asker, reviewer_id: str, claim_number: str) -> bool:
+    if not ctx.request_id:
+        return False
+    with connect(repositories.database_path) as connection:
+        row = connection.execute(
+            "SELECT 1 FROM agent_drafts WHERE request_id = ? AND claim_number = ? "
+            "AND requester_id = ? AND reviewer_id = ? AND status = 'approved'",
+            (ctx.request_id, claim_number, ctx.asker, reviewer_id),
+        ).fetchone()
+    return row is not None
+
+
+def make_guard(reader: ClaimReader):
+    @wrap_tool_call
+    def claim_guard(request, handler):
+        """Refusals, an unavailable database and business-rule refusals become results; any
+        other error is a bug. Listed before the approval pause, so a person is never asked
+        to approve a change on a claim the asker can't see. No side effects before handler."""
+        call = request.tool_call
+        try:
+            if call["name"] == WRITE_TOOL:
+                try:  # a malformed proposal never reaches a reviewer
+                    StatusChange.model_validate(call["args"])
+                except ValidationError:
+                    return ToolMessage(
+                        content=BAD_PROPOSAL, tool_call_id=call["id"], status="error"
+                    )
+                reader._claim_for(request.runtime.context.asker, call["args"].get("claim_number"))
+            return handler(request)
+        except DomainError as err:  # fixed business-rule wording, safe to show
+            return ToolMessage(content=str(err), tool_call_id=call["id"], status="error")
+        except NotAllowed:
+            # Ids only: never a policyholder detail or the claim's contents.
+            LOG.warning(
+                "agent_refused actor=%s tool=%s claim=%s",
+                request.runtime.context.actor_id,
+                call["name"],
+                call["args"].get("claim_number"),
+            )
+            return ToolMessage(content=NOT_ALLOWED, tool_call_id=call["id"], status="error")
+        except sqlite3.OperationalError:
+            LOG.warning("agent_unavailable tool=%s", call["name"])
+            return ToolMessage(content=UNAVAILABLE, tool_call_id=call["id"], status="error")
+
+    return claim_guard
+
+
+def _describe(tool_call, state, runtime) -> str:
+    """What the reviewer reads: words, not JSON."""
+    a = tool_call["args"]
+    return (
+        f"Move {a.get('claim_number')} to {a.get('target_status')}. Reason given: {a.get('reason')}"
+    )
 
 
 def _text(message: AIMessage) -> str:
@@ -242,12 +337,26 @@ def build_model():
     )
 
 
-def build_agent(database_path: Path, model=None):
+def build_agent(database_path: Path, model=None, checkpointer=None):
     reader = ClaimReader(Repositories(database_path))
     return create_agent(
         model=model or build_model(),
         tools=build_tools(reader),
         system_prompt=SYSTEM_PROMPT,
-        middleware=[claim_guard, exact_coverage_wording],
+        middleware=[
+            make_guard(reader),  # first: refuse before anyone is asked to approve
+            HumanInTheLoopMiddleware(
+                interrupt_on={
+                    WRITE_TOOL: {
+                        # Edit is a client question (who may change a proposal); not offered.
+                        "allowed_decisions": ["approve", "reject"],
+                        "description": _describe,
+                    }
+                },
+                interrupt_mode="per_call",
+            ),
+            exact_coverage_wording,
+        ],
         context_schema=Asker,
+        checkpointer=checkpointer,
     )

@@ -137,9 +137,13 @@ def test_a_bug_is_not_turned_into_a_polite_message(db, monkeypatch):
         run(db, scripted(("get_claim_status", {"claim_number": "JVM-CL-260014"})))
 
 
-def test_agent_has_read_tools_only(db):
+def test_agent_has_two_reads_and_one_gated_write(db):
     tools = claim_agent.build_tools(claim_agent.ClaimReader(claim_agent.Repositories(db)))
-    assert sorted(t.name for t in tools) == ["get_claim_status", "list_claim_evidence"]
+    assert sorted(t.name for t in tools) == [
+        "change_claim_status",
+        "get_claim_status",
+        "list_claim_evidence",
+    ]
 
 
 CLIENT_SENTENCE = "The dwelling limit never came over from the old system, so it can't be shown."
