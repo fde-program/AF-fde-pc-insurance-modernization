@@ -9,7 +9,10 @@ calls ``ClaimDesk.review``:
 2. A rejection needs a reason.
 3. The paused run must still be in the checkpointer; if not, it fails loudly and nothing changes.
 4. The decision is written to ``agent_drafts`` first, then the run resumes. The write tool
-   itself checks that this approval is on record before it changes the claim.
+   itself checks that this approval is on record before it changes the claim. If the process
+   stops in between, the same reviewer repeating the same decision finishes it.
+5. Any further change the model proposes after a decision is saved as a new draft, under the
+   same requester and request.
 
 The request id comes from the server once per request, never from the model, so a repeated
 resume or a retried request moves the claim once. The checkpointer holds the conversation, so
@@ -112,14 +115,20 @@ class ClaimDesk:
         if reviewer is None or not can(reviewer.role, Permission.TRANSITION_CLAIM):
             raise ReviewError("Only an adjuster may decide a status change.")
         draft = self._draft(draft_id)
-        if draft["status"] != "waiting":
-            raise ReviewError(f"Draft {draft_id} was already decided.")
         config = {"configurable": {"thread_id": draft["thread_id"]}}
-        paused = {i.id for i in self.agent.get_state(config).interrupts}
-        if draft["interrupt_id"] not in paused:
+        paused = draft["interrupt_id"] in {i.id for i in self.agent.get_state(config).interrupts}
+        status = "approved" if decision == "approve" else "rejected"
+
+        if draft["status"] != "waiting":
+            # Already decided. If the run is still paused, the process stopped between
+            # recording the decision and running it: finish the recorded decision (the
+            # request id keeps the write to one). A different decision is never applied.
+            if paused and draft["status"] == status and draft["reviewer_id"] == reviewer.id:
+                return self._resume(draft, config)
+            raise ReviewError(f"Draft {draft_id} was already decided.")
+        if not paused:
             raise ReviewError(f"No paused run for draft {draft_id}. Nothing was changed.")
 
-        status = "approved" if decision == "approve" else "rejected"
         now = utc_now()
         with transaction(self.database_path) as connection:  # record first, then resume
             updated = connection.execute(
@@ -138,19 +147,30 @@ class ClaimDesk:
                 details={"draft_id": draft_id, "reason": reason or None},
                 created_at=now,
             )
+        return self._resume(self._draft(draft_id), config)
+
+    def _resume(self, draft: dict[str, Any], config: dict[str, Any]):
+        """Run the recorded decision, then save any new proposal the model makes as a draft."""
         answer = (
-            {"type": "approve"} if decision == "approve" else {"type": "reject", "message": reason}
+            {"type": "approve"}
+            if draft["status"] == "approved"
+            else {"type": "reject", "message": draft["reason"]}
         )
-        return self.agent.invoke(
+        result = self.agent.invoke(
             Command(resume={draft["interrupt_id"]: answer}),
             config,
             context=Asker(
-                actor_id=reviewer.id,
+                actor_id=draft["reviewer_id"],
                 requester_id=draft["requester_id"],
                 request_id=draft["request_id"],
             ),
             version="v2",
         )
+        for waiting in result.interrupts:
+            self._save_draft(
+                waiting, draft["thread_id"], draft["request_id"], draft["requester_id"]
+            )
+        return result
 
     def _draft(self, draft_id: int) -> dict[str, Any]:
         with connect(self.database_path) as connection:

@@ -187,3 +187,48 @@ def test_same_request_id_moves_the_claim_once(paths):
     again = service.transition(**args)  # a retry after a dropped connection
     assert first == again == "JVM-CL-260016 moved from SUBMITTED to UNDER_REVIEW."
     assert len(events(paths)) == 1
+
+
+def test_an_approval_interrupted_before_it_runs_can_be_finished(paths, monkeypatch):
+    """Codex P1: the process stops after the approval is recorded but before the write."""
+    d = desk(paths, propose(), AIMessage(content="Moved to review."))
+    ask(d)
+    (draft,) = d.drafts()
+    real_invoke = d.agent.invoke
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("process stopped")
+
+    monkeypatch.setattr(d.agent, "invoke", crash)
+    with pytest.raises(RuntimeError):
+        d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="approve")
+    assert status(paths) == "SUBMITTED"
+    monkeypatch.setattr(d.agent, "invoke", real_invoke)
+    with pytest.raises(ReviewError, match="already decided"):  # a different decision: no
+        d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="reject", reason="x y")
+    with pytest.raises(ReviewError, match="adjuster"):  # someone else: no
+        d.review(draft_id=draft["id"], reviewer_id="theo.martin", decision="approve")
+    d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="approve")
+    assert status(paths) == "UNDER_REVIEW"
+    assert len(events(paths)) == 1
+    with pytest.raises(ReviewError, match="already decided"):  # finished: nothing left to run
+        d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="approve")
+
+
+def test_a_second_proposal_after_a_decision_becomes_a_draft(paths):
+    """Codex P1: an interrupt returned by review is saved, under the same requester."""
+    second = {**MOVE, "claim_number": "JVM-CL-260014", "target_status": "READY_DECISION"}
+    d = desk(
+        paths,
+        propose(),
+        AIMessage(
+            content="", tool_calls=[{"name": "change_claim_status", "args": second, "id": "w2"}]
+        ),
+    )
+    ask(d)
+    (first,) = d.drafts()
+    result = d.review(draft_id=first["id"], reviewer_id="eli.brooks", decision="approve")
+    assert len(result.interrupts) == 1
+    (nxt,) = d.drafts()
+    assert nxt["claim_number"] == "JVM-CL-260014"
+    assert nxt["requester_id"] == "maya.chen" and nxt["request_id"] == first["request_id"]
