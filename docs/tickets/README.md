@@ -10,7 +10,7 @@ T18 to T20 come from the client feedback at the 21 December demo.
 | Ticket | What it is | Luis's verdict | Status (21 Dec) |
 | --- | --- | --- | --- |
 | T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Not yet | In progress |
-| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Not started |
+| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Done (local) |
 | T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Not yet | Not started |
 | T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | Not started |
 | T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | Not started |

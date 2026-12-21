@@ -7,7 +7,8 @@ stop comparing coverage, evidence and status by hand.
 
 ## Status
 
-Not started (21 Dec).
+Done (21 Dec): `app/modernization/missing_item.py`, tests in
+`tests/test_t14_missing_item.py`. The "stuck status" rule waits on T13 question 2.
 
 ## Background
 
@@ -17,9 +18,9 @@ the one place it is).
 
 ## Done when
 
-- [ ] Each kind of missing item from T13 is a rule in code, with a test per rule.
-- [ ] For a claim, the check returns the missing items in priority order, or "nothing missing".
-- [ ] Coverage is read only through `coverage_view`. A gen-1 limit of 0 counts as "not
+- [x] Each kind of missing item from T13 is a rule in code, with a test per rule.
+- [x] For a claim, the check returns the missing items in priority order, or "nothing missing".
+- [x] Coverage is read only through `coverage_view`. A gen-1 limit of 0 counts as "not
       migrated", never as $0.
-- [ ] A decided claim is never reported as missing anything; it is shown as decided.
-- [ ] The check only reads. It never changes a claim, evidence, history or a payment.
+- [x] A decided claim is never reported as missing anything; it is shown as decided.
+- [x] The check only reads. It never changes a claim, evidence, history or a payment.
