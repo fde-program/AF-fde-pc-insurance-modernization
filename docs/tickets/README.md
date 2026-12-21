@@ -15,7 +15,7 @@ T18 to T20 come from the client feedback at the 21 December demo.
 | T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | In progress (local) |
 | T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | In progress (local) |
 | T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Not started |
-| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Not started |
+| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Done (local) |
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Not started |
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Not yet | Not started |
 
