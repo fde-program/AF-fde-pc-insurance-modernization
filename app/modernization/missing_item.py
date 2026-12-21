@@ -56,10 +56,10 @@ class GapCheck:
 
 
 def _coverage_items(raw_snapshot: str | Mapping[str, Any]) -> list[MissingItem]:
-    raw = json.loads(raw_snapshot) if isinstance(raw_snapshot, str) else dict(raw_snapshot)
     try:
+        raw = json.loads(raw_snapshot) if isinstance(raw_snapshot, str) else dict(raw_snapshot)
         view = coverage_view(raw)
-    except UnknownCoverageShape:
+    except (UnknownCoverageShape, ValueError, TypeError):  # bad JSON or a shape we don't know
         return [MissingItem("coverage_unreadable", COVERAGE_UNREADABLE)]
     items = []
     for line in view.lines:

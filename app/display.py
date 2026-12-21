@@ -16,10 +16,13 @@ def when(value: object) -> str:
         return ""
     try:
         if len(text) == 10:
-            return datetime.fromisoformat(text).strftime("%b %-d, %Y")
+            day = datetime.fromisoformat(text)
+            return f"{day:%b} {day.day}, {day.year}"
         moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
     except ValueError:
         return text
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC).strftime("%b %-d, %Y, %-I:%M %p UTC")
+    m = moment.astimezone(UTC)
+    hour = m.hour % 12 or 12  # portable: no %-I, which Windows strftime doesn't support
+    return f"{m:%b} {m.day}, {m.year}, {hour}:{m:%M} {m:%p} UTC"

@@ -96,3 +96,19 @@ def test_gaps_found_in_the_workflow_have_safe_defaults(tmp_path, monkeypatch):
 
     monkeypatch.setattr(repos, "get_actor", down)
     assert isinstance(suggest_next_step(repos, "eli.brooks", "JVM-CL-260015"), Unavailable)
+
+
+def test_malformed_coverage_json_falls_back_safely():
+    from app.modernization.missing_item import COVERAGE_UNREADABLE, find_missing
+
+    check = find_missing(
+        {"claim_number": "X", "status": "UNDER_REVIEW", "coverage_snapshot_json": "{not json"},
+        [{"status": "VERIFIED"}, {"status": "VERIFIED"}],
+    )
+    assert [i.message for i in check.items] == [COVERAGE_UNREADABLE]
+
+
+def test_dates_cover_midnight_and_noon():
+    assert when("2026-12-21T00:05:00Z") == "Dec 21, 2026, 12:05 AM UTC"
+    assert when("2026-12-21T12:00:00+00:00") == "Dec 21, 2026, 12:00 PM UTC"
+    assert when("2026-01-05") == "Jan 5, 2026"

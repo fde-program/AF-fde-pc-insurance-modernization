@@ -8,7 +8,7 @@ adjusters can check it and trust it.
 ## Status
 
 Done (21 Dec): `app/modernization/next_request.py` lists every record it read;
-tests in `tests/test_t16_t17_next_request.py`. Codex review pending.
+tests in `tests/test_t16_t17_next_request.py`.
 
 ## Done when
 

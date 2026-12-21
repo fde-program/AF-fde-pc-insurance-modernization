@@ -8,7 +8,7 @@ I can let adjusters use it.
 ## Status
 
 Done in code (21 Dec): `app/modernization/next_request.py`, tests in
-`tests/test_t16_t17_next_request.py`. The summary for Nadia is still to send. Codex review pending.
+`tests/test_t16_t17_next_request.py`. The summary for Nadia is still to send.
 
 ## Done when
 

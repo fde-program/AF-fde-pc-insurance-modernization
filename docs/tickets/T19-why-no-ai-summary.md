@@ -8,7 +8,7 @@ to wait, carry on, or ask for more AI budget.
 ## Status
 
 Done (21 Dec): reasons in `app/modernization/claim_summary.py`, tests in
-`tests/test_t19_no_summary_reason.py`. From the client feedback at the 21 Dec demo. Codex review pending.
+`tests/test_t19_no_summary_reason.py`. From the client feedback at the 21 Dec demo.
 
 ## Done when
 
