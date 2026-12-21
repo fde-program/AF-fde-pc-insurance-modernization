@@ -1,3 +1,24 @@
+# Week 3 tickets: the next-request assistant
+
+Dana's ask (21 December 2026): adjusters lose time comparing coverage, evidence and claim status
+by hand to find the one item still missing. Build an assistant that spots the gap and drafts the
+next-step note. It suggests and the adjuster decides: it never approves or denies a claim, never
+gives itself more access than it started with, and shows what it looked at. Tickets go to Luis
+Ortega; the pull request is due Thursday 24 December at noon; walkthrough the following Monday.
+T18 to T20 come from the client feedback at the 21 December demo.
+
+| Ticket | What it is | Luis's verdict | Status (21 Dec) |
+| --- | --- | --- | --- |
+| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Not yet | Not started |
+| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Not started |
+| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Not yet | Not started |
+| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | Not started |
+| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | Not started |
+| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Not started |
+| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Not started |
+| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Not started |
+| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Not yet | Not started |
+
 # Week 2 tickets: finding the right policy wording
 
 Dana's ask (14 December 2026): adjusters search the same policy twice because callers and policies

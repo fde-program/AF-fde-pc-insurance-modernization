@@ -1,0 +1,29 @@
+# T13: What's really missing on today's claims?
+
+## User story
+
+As Dana, I want to know which items are actually missing on open claims today, and how often,
+so that the assistant is built for the gaps adjusters really hit, not the ones we imagine.
+
+## Status
+
+Not started (21 Dec).
+
+## Background
+
+Adjusters compare coverage, evidence and claim status by hand to find the one item that's
+still missing. Before building anything we check the seeded claims for what "missing" means in
+this system. The known rules today: a decision review needs two verified evidence records, and
+coverage is read only from the claim's frozen snapshot (`coverage_view`).
+
+## Done when
+
+- [ ] Every open claim in the seed is checked, and the result is a table: claim, status, what's
+      missing (or "nothing missing").
+- [ ] The kinds of missing item are named, for example: too few verified evidence records,
+      evidence still pending verification, a limit that never came over from the old system,
+      or a status that hasn't moved.
+- [ ] Legacy cases are listed separately: gen-1 limits of 0 (not migrated), empty backfill
+      checksums, and claims whose case reference is `AS400-000000` (unknown, not matched).
+- [ ] Anything we can't decide from the data becomes a question to Dana or Kwame, sent the same
+      day.
