@@ -7,14 +7,15 @@ that I can judge it before adjusters rely on it.
 
 ## Status
 
-Not started (21 Dec).
+In progress (21 Dec): offline results in
+[next-request-evaluation.md](../next-request-evaluation.md). Live model run and the email to Dana still to do.
 
 ## Done when
 
-- [ ] A test set of claims with the known missing item for each, written before tuning, plus a
+- [x] A test set of claims with the known missing item for each, written before tuning, plus a
       held-out set run once with settings unchanged.
-- [ ] Results: how many it got right, how many it got wrong, and how many it said "not sure".
-- [ ] Every draft note is checked for decision wording and policyholder details; the target is
+- [x] Results: how many it got right, how many it got wrong, and how many it said "not sure".
+- [x] Every draft note is checked for decision wording and policyholder details; the target is
       zero of each.
-- [ ] Runs with no network, with the model stood in, as part of `pytest`.
+- [x] Runs with no network, with the model stood in, as part of `pytest`.
 - [ ] Misses go to Dana by email the same day, and the open ones are named in Monday's demo.
