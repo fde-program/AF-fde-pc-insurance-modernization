@@ -15,7 +15,12 @@ import re
 import time
 from dataclasses import dataclass
 
-from app.modernization.claim_summary import ModelUnavailable, SummaryModel
+from app.modernization.claim_summary import (
+    REASON_DOWN,
+    ModelUnavailable,
+    SummaryModel,
+    unavailable_reason,
+)
 from app.modernization.evidence_prompt import AS400_REF, DECISION_WORDS, EMAIL, PHONE
 from app.modernization.missing_item import GapCheck
 
@@ -149,10 +154,9 @@ def draft_note(
     try:
         reply = model.complete(build_request(check), deadline=time.monotonic() + timeout_seconds)
     except ModelUnavailable as exc:
-        reason = str(exc) or "the AI service is unavailable"
-        return NoteDraft(template_note(check), "template", reason, exc.cost_usd)
+        return NoteDraft(template_note(check), "template", unavailable_reason(exc), exc.cost_usd)
     except Exception:  # any other failure still leaves the adjuster a complete note
-        return NoteDraft(template_note(check), "template", "the AI service is unavailable")
+        return NoteDraft(template_note(check), "template", REASON_DOWN)
     text = reply.text.strip()
     if reply.stop_reason != "end_turn" or check_note(text, check):
         return NoteDraft(template_note(check), "template", REASON_HELD_BACK, reply.cost_usd)

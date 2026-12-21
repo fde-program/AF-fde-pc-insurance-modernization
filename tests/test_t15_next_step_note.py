@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import json
 
-from app.modernization.claim_summary import ModelReply, ModelUnavailable
+from app.modernization.claim_summary import (
+    REASON_BUDGET,
+    REASON_DOWN,
+    REASON_NO_KEY,
+    ModelReply,
+    ModelUnavailable,
+)
 from app.modernization.missing_item import NOT_MIGRATED_DWELLING, find_missing
 from app.modernization.next_step_note import (
     DECIDED_NOTE,
@@ -78,8 +84,10 @@ def test_client_wording_for_not_migrated_limit_must_stay_exact():
 
 def test_model_off_or_down_gives_template_with_reason():
     assert draft_note(gap(), None).reason == REASON_OFF
-    down = draft_note(gap(), FakeModel(fail="daily budget reached"))
-    assert down.source == "template" and down.reason == "daily budget reached"
+    budget = draft_note(gap(), FakeModel(fail="over_budget"))
+    assert budget.source == "template" and budget.reason == REASON_BUDGET
+    raw = draft_note(gap(), FakeModel(fail="ConfigError"))
+    assert raw.reason == REASON_NO_KEY and "Error" not in raw.reason
 
 
 def test_cut_off_reply_is_not_shown():
@@ -137,4 +145,4 @@ def test_unexpected_model_error_still_gives_the_template():
             raise RuntimeError("socket closed")
 
     draft = draft_note(gap(), Broken())
-    assert draft.source == "template" and draft.reason == "the AI service is unavailable"
+    assert draft.source == "template" and draft.reason == REASON_DOWN
