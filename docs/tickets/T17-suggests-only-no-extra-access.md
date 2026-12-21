@@ -7,14 +7,15 @@ I can let adjusters use it.
 
 ## Status
 
-Not started (21 Dec).
+Done in code (21 Dec): `app/modernization/next_request.py`, tests in
+`tests/test_t16_t17_next_request.py`. The summary for Nadia is still to send. Codex review pending.
 
 ## Done when
 
-- [ ] The assistant's tools only read. It has no tool to approve, deny, pay or change status.
-- [ ] Who is asking comes from the sign-in, never from the model or a tool argument.
-- [ ] Deny by default: an unknown person, a system account or a role without `view_claim` is
+- [x] The assistant's tools only read. It has no tool to approve, deny, pay or change status.
+- [x] Who is asking comes from the sign-in, never from the model or a tool argument.
+- [x] Deny by default: an unknown person, a system account or a role without `view_claim` is
       refused before any claim is read.
-- [ ] The tool list is fixed in code. A test proves a request (or a prompt) asking for more
+- [x] The tool list is fixed in code. A test proves a request (or a prompt) asking for more
       tools or another role changes nothing.
 - [ ] Nadia gets a one-page summary of the above to check.

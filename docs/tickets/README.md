@@ -12,8 +12,8 @@ T18 to T20 come from the client feedback at the 21 December demo.
 | T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Not yet | In progress |
 | T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Done (local) |
 | T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Not yet | Done (local) |
-| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | Not started |
-| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | Not started |
+| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | In progress (local) |
+| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | In progress (local) |
 | T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Not started |
 | T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Not started |
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Not started |
