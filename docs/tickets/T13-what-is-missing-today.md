@@ -7,7 +7,8 @@ so that the assistant is built for the gaps adjusters really hit, not the ones w
 
 ## Status
 
-Not started (21 Dec).
+In progress (21 Dec): the check is done, in
+[next-request-data-check.md](../next-request-data-check.md). The questions still need sending.
 
 ## Background
 
@@ -18,12 +19,12 @@ coverage is read only from the claim's frozen snapshot (`coverage_view`).
 
 ## Done when
 
-- [ ] Every open claim in the seed is checked, and the result is a table: claim, status, what's
+- [x] Every open claim in the seed is checked, and the result is a table: claim, status, what's
       missing (or "nothing missing").
-- [ ] The kinds of missing item are named, for example: too few verified evidence records,
+- [x] The kinds of missing item are named, for example: too few verified evidence records,
       evidence still pending verification, a limit that never came over from the old system,
       or a status that hasn't moved.
-- [ ] Legacy cases are listed separately: gen-1 limits of 0 (not migrated), empty backfill
+- [x] Legacy cases are listed separately: gen-1 limits of 0 (not migrated), empty backfill
       checksums, and claims whose case reference is `AS400-000000` (unknown, not matched).
 - [ ] Anything we can't decide from the data becomes a question to Dana or Kwame, sent the same
       day.
