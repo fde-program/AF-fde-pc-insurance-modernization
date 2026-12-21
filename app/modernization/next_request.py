@@ -10,10 +10,11 @@ never taken from the model, a prompt or a request field.
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 
 from app.domain import Permission, can
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import UnknownCoverageShape, coverage_view
 from app.modernization.claim_summary import SummaryModel
 from app.modernization.missing_item import GapCheck, find_missing
 from app.modernization.next_step_note import NoteDraft, draft_note
@@ -23,6 +24,7 @@ from app.repositories import Repositories
 NEEDS = Permission.VIEW_CLAIM
 # Same words for "not allowed" and "no such claim", so a refusal reveals nothing.
 REFUSED = "That claim isn't available to you."
+UNREADABLE = "The desk can't read this claim right now. Try again in a minute."
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +50,11 @@ class Refusal:
     message: str = REFUSED
 
 
+@dataclass(frozen=True, slots=True)
+class Unavailable:
+    message: str = UNREADABLE
+
+
 def _allowed(repos: Repositories, actor_id: str) -> bool:
     actor = repos.get_actor(actor_id)
     if actor is None:
@@ -62,7 +69,7 @@ def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
         LookedAt(
             "Claim status",
             number,
-            claim["status"],
+            claim["status"].replace("_", " ").capitalize(),
             str(claim.get("created_at", "")),
             f"/claims/{number}",
         )
@@ -77,7 +84,11 @@ def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
                 f"/claims/{number}#{record['evidence_number']}",
             )
         )
-    view = coverage_view(claim["coverage_snapshot"])
+    try:
+        view = coverage_view(claim["coverage_snapshot"])
+    except UnknownCoverageShape:
+        rows.append(LookedAt("Coverage", "on file", "can't be read here", "", f"/claims/{number}"))
+        return tuple(rows)
     for line in view.lines + view.deductibles:
         shown = "not migrated" if line.amount_usd is None else f"${line.amount_usd:,}"
         rows.append(LookedAt("Coverage", line.label, shown, "", f"/claims/{number}#coverage"))
@@ -89,11 +100,14 @@ def suggest_next_step(
     actor_id: str,
     claim_number: str,
     model: SummaryModel | None = None,
-) -> Suggestion | Refusal:
+) -> Suggestion | Refusal | Unavailable:
     """Read one claim for the signed-in person and suggest the next step. Never writes."""
-    if not _allowed(repos, actor_id):
-        return Refusal()
-    claim = repos.get_claim(claim_number)
+    try:
+        if not _allowed(repos, actor_id):
+            return Refusal()
+        claim = repos.get_claim(claim_number)
+    except sqlite3.Error:
+        return Unavailable()
     if claim is None:
         return Refusal()
     check = find_missing(

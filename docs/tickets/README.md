@@ -5,18 +5,19 @@ by hand to find the one item still missing. Build an assistant that spots the ga
 next-step note. It suggests and the adjuster decides: it never approves or denies a claim, never
 gives itself more access than it started with, and shows what it looked at. Tickets go to Luis
 Ortega; the pull request is due Thursday 24 December at noon; walkthrough the following Monday.
-T18 to T20 come from the client feedback at the 21 December demo.
+T18 to T20 come from the client feedback at the 21 December demo. Workflow, failure paths and
+cost: [next-request-workflow.md](../next-request-workflow.md).
 
 | Ticket | What it is | Luis's verdict | Status (21 Dec) |
 | --- | --- | --- | --- |
 | T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Not yet | In progress |
 | T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Done (local) |
 | T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Not yet | Done (local) |
-| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | In progress (local) |
+| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | Done (local) |
 | T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | In progress (local) |
-| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Not started |
+| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Done (local) |
 | T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Done (local) |
-| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Not started |
+| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Done (local) |
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Not yet | In progress (local) |
 
 # Week 2 tickets: finding the right policy wording

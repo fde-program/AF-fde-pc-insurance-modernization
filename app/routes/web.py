@@ -18,6 +18,7 @@ from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Rol
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.next_request import Suggestion, Unavailable, suggest_next_step
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
 
@@ -216,7 +217,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
     snapshot_view = coverage_view(claim["coverage_snapshot"])
-    ai_summary = note_search = policy_search = None
+    ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
         if pq.strip():
@@ -231,6 +232,9 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
                 note=missing,
             )
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
+        # The page shows the rules-only note: no model call (and no cost) on every page view.
+        found = suggest_next_step(state.repositories, actor.id, claim_number)
+        next_step = found if isinstance(found, (Suggestion, Unavailable)) else None
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
     current = ClaimStatus(claim["status"])
@@ -249,6 +253,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
+            next_step=next_step,
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,

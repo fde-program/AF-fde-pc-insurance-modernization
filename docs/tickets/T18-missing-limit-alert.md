@@ -7,7 +7,8 @@ plainly and given a way to get the real number, so that I'm not stuck when I eva
 
 ## Status
 
-Not started (21 Dec). From the client feedback at the 21 Dec demo.
+Done (21 Dec): alert and underwriting draft on the claim page, tests in
+`tests/test_t18_t20_claim_page.py`, screenshot `docs/images/missing-limit-250902.png`. From the client feedback at the 21 Dec demo.
 
 ## Background
 
@@ -17,9 +18,9 @@ them.
 
 ## Done when
 
-- [ ] Claims with a not-migrated limit show an alert next to the coverage, using the client's
+- [x] Claims with a not-migrated limit show an alert next to the coverage, using the client's
       exact wording for claim 250902.
-- [ ] The alert gives two next steps: look up the original limit in the existing records, or
+- [x] The alert gives two next steps: look up the original limit in the existing records, or
       send a request to the underwriting team.
-- [ ] The underwriting request is a draft the adjuster sends; the assistant never sends it.
-- [ ] The request names the policy and the missing item only, with no policyholder details.
+- [x] The underwriting request is a draft the adjuster sends; the assistant never sends it.
+- [x] The request names the policy and the missing item only, with no policyholder details.

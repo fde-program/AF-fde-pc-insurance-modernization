@@ -4,7 +4,7 @@
 <header class="claim-head">
   <div>
     <div class="claim-id-line"><h1>{{ claim.claim_number }}</h1><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></div>
-    <p>{{ claim.loss_type }} on {{ claim.incident_date }}, {{ claim.location }}</p>
+    <p>{{ claim.loss_type }} on {{ claim.incident_date|when }}, {{ claim.location }}</p>
   </div>
   <dl>
     <div><dt>Assigned</dt><dd>{{ claim.assigned_name }}</dd></div>
@@ -13,21 +13,30 @@
 </header>
 
 <section class="claim-survey" aria-label="Claim evidence line">
-  <div class="survey-block survey-block--coverage">
+  <div class="survey-block survey-block--coverage" id="coverage">
     <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% else %}Mirror generation 2{% endif %}</span></div>
     <p><a href="/policies/{{ claim.policy_number }}"><code>{{ claim.policy_number }}</code></a>, {{ claim.holder_name }}</p>
     <dl class="fact-grid fact-grid--compact">
       {% for line in snapshot_view.lines %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Limit not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
       {% for line in snapshot_view.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Deductible not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
     </dl>
-    {% if snapshot_view.unmigrated %}<p class="constraint-note constraint-note--warning">A generation-1 limit never left Polaris. Amount checks fall back to the archived paper form, and the audit trail records the gap.</p>{% endif %}
+    {% if snapshot_view.unmigrated %}
+    <div class="missing-limit" role="note">
+      <p><strong>Not migrated.</strong> A generation-1 amount never left Polaris, the old system, so it can't be shown or used as a limit.</p>
+      <p>Next step: look up the original amount in the archived records, or send underwriting a request.</p>
+      <details class="missing-limit__request"><summary>Draft a request to underwriting</summary>
+        <label for="uw-request">Request (you send it; nothing is sent from here)</label>
+        <textarea id="uw-request" rows="3" readonly>Please confirm the original {% for line in snapshot_view.lines if line.amount_usd is none %}{{ line.label|lower }} limit{% endfor %}{% for line in snapshot_view.deductibles if line.amount_usd is none %}{% if loop.first %} and deductible{% endif %}{% endfor %} for policy {{ claim.policy_number }}. It never came over from the old system.</textarea>
+      </details>
+    </div>
+    {% endif %}
     {% if mirror_diverged %}<p class="constraint-note constraint-note--warning">The live mirror has moved since first notice{% if claim.policy_status != 'ACTIVE' %} and the policy is now {{ claim.policy_status|lower }}{% endif %}. This claim keeps validating against the frozen snapshot above.</p>{% endif %}
-    <small>Frozen when the claim was created. Mirror updated {{ claim.mirror_updated_at }}.</small>
+    <small>Frozen when the claim was created. Mirror updated {{ claim.mirror_updated_at|when }}.</small>
   </div>
   <div class="survey-block survey-block--account">
     <h2>Reported account</h2>
     <p>{{ claim.summary }}</p>
-    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
+    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
   </div>
 </section>
 
@@ -56,6 +65,31 @@
 </section>
 {% else %}
 <div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
+{% endif %}
+
+{% if next_step and next_step.message is defined %}
+<section class="next-step" aria-labelledby="next-step-title"><h2 id="next-step-title">Next step</h2><p class="constraint-note constraint-note--warning">{{ next_step.message }}</p></section>
+{% elif next_step %}
+<section class="next-step" aria-labelledby="next-step-title">
+  <div class="section-heading"><h2 id="next-step-title">Next step</h2><span class="ai-label">{% if next_step.note.source == 'ai' %}Worded by AI, checked by code{% elif next_step.note.source == 'template' %}Written from the rules, no AI{% else %}Suggestion only{% endif %}</span></div>
+  <div class="next-step__grid">
+    <div class="next-step__main">
+      {% if next_step.check.decided %}<p>This claim is already decided. No next step is suggested.</p>
+      {% elif next_step.check.nothing_missing %}<p>Nothing is missing. The claim is ready for a decision review.</p>
+      {% else %}
+      <h3>Still missing</h3>
+      <ol class="next-step__items">{% for item in next_step.check.items %}<li>{{ item.message }}</li>{% endfor %}</ol>
+      <label for="next-step-note">Draft note (edit it, copy it or ignore it; nothing is saved or sent)</label>
+      <textarea id="next-step-note" rows="6">{{ next_step.note.text }}</textarea>
+      {% endif %}
+      <small>The assistant suggests; you decide. It can only read this claim.</small>
+    </div>
+    <aside class="next-step__looked" aria-label="What it looked at">
+      <h3>What it looked at</h3>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> <a href="{{ row.link }}"><code>{{ row.ref }}</code></a> {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+    </aside>
+  </div>
+</section>
 {% endif %}
 
 {% if ai_summary %}
@@ -121,7 +155,7 @@
     <article class="evidence-entry">
       <header><div><a id="{{ item.evidence_number }}" href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a><h3>{{ item.title }}</h3></div><span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></header>
       <pre>{{ item.body }}</pre>
-      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at }}</dd></div>{% endif %}</dl>
+      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
       {% if 'verify_evidence' in permissions and item.status == 'RECEIVED' %}
       <form class="review-form" action="/evidence/{{ item.evidence_number }}/review" method="post" data-progressive-form>
         <input type="hidden" name="csrf" value="{{ csrf_token }}">
@@ -140,7 +174,7 @@
 <section class="timeline-section" aria-labelledby="timeline-title">
   <h2 id="timeline-title">Claim timeline</h2>
   <ol class="timeline">
-    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at }}</time><strong>{{ event.event_type|replace('_', ' ')|title }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
+    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time><strong>{{ event.event_type|replace('_', ' ')|title }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
   </ol>
 </section>
 {% endblock %}

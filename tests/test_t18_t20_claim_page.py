@@ -1,0 +1,98 @@
+"""T18 (missing-limit alert) and T20 (calm next-step panel, readable dates) on the claim page."""
+
+from __future__ import annotations
+
+import re
+
+from app.display import when
+from tests.conftest import choose_role
+
+
+def page(client, claim, who="eli.brooks"):
+    choose_role(client, who)
+    return client.get(f"/claims/{claim}").text
+
+
+def test_missing_limit_alert_gives_both_next_steps(client):
+    text = page(client, "JVM-CL-250902")
+    assert "look up the original amount in the archived records" in text
+    assert "Draft a request to underwriting" in text
+    assert "nothing is sent from here" in text
+
+
+def test_underwriting_request_has_no_policyholder_details(client, app):
+    claim = app.state.repositories.get_claim("JVM-CL-250902")
+    text = page(client, "JVM-CL-250902")
+    request = re.search(r'<textarea id="uw-request"[^>]*>(.*?)</textarea>', text, re.S).group(1)
+    assert claim["policy_number"] in request
+    assert claim["holder_name"] not in request and claim["property_address"] not in request
+    assert "$0" not in request
+
+
+def test_next_step_panel_shows_gaps_note_and_what_it_read(client):
+    text = page(client, "JVM-CL-260015")
+    assert "Still missing" in text and "What it looked at" in text
+    assert "1 evidence record is waiting to be verified." in text
+    assert "nothing is saved or sent" in text
+
+
+def test_panel_never_posts_anything(client):
+    text = page(client, "JVM-CL-260015")
+    panel = text[
+        text.index('class="next-step"') : text.index("</section>", text.index('class="next-step"'))
+    ]
+    assert "<form" not in panel and "<button" not in panel
+
+
+def test_decided_claim_gets_no_suggestion(client):
+    assert "No next step is suggested" in page(client, "JVM-CL-250902")
+
+
+def test_panel_is_for_adjusters_only(client):
+    assert 'class="next-step"' not in page(client, "JVM-CL-260015", who="maya.chen")
+
+
+def test_dates_are_readable_not_raw_iso(client):
+    assert when("2026-12-21T15:30:00Z") == "Dec 21, 2026, 3:30 PM UTC"
+    assert when("2026-10-24") == "Oct 24, 2026"
+    assert when("not a date") == "not a date"
+    text = page(client, "JVM-CL-260014")
+    shown = re.sub(r'datetime="[^"]*"', "", text)
+    assert not re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", shown)
+
+
+def test_gaps_found_in_the_workflow_have_safe_defaults(tmp_path, monkeypatch):
+    import sqlite3
+
+    from app.modernization.missing_item import (
+        COVERAGE_UNREADABLE,
+        EVIDENCE_UNKNOWN,
+        STATUS_UNKNOWN,
+        find_missing,
+    )
+    from app.modernization.next_request import Unavailable, suggest_next_step
+    from app.repositories import Repositories
+
+    ok = {"schema_version": 2, "dwelling": 1}
+    new_status = find_missing(
+        {"claim_number": "X", "status": "ON_HOLD", "coverage_snapshot_json": ok}, []
+    )
+    assert [i.message for i in new_status.items] == [STATUS_UNKNOWN]
+    odd = find_missing(
+        {
+            "claim_number": "X",
+            "status": "UNDER_REVIEW",
+            "coverage_snapshot_json": {"schema_version": 3},
+        },
+        [{"status": "VERIFIED"}, {"status": "VERIFIED"}, {"status": "LOST"}],
+    )
+    assert EVIDENCE_UNKNOWN in [i.message for i in odd.items]
+    assert COVERAGE_UNREADABLE in [i.message for i in odd.items]
+
+    repos = Repositories(tmp_path / "missing.db")
+
+    def down(*_a, **_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(repos, "get_actor", down)
+    assert isinstance(suggest_next_step(repos, "eli.brooks", "JVM-CL-260015"), Unavailable)

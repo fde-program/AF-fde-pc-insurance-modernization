@@ -34,6 +34,9 @@ NEXT_STEPS = {
     "limit_not_migrated": (
         "Look up the original amount in the old records, or send a request to underwriting."
     ),
+    "coverage_unreadable": "Check the coverage on the paper policy.",
+    "status_unknown": "Check the claim status by hand.",
+    "evidence_status_unknown": "Check the evidence records by hand.",
     "deductible_not_migrated": (
         "Look up the original amount in the old records, or send a request to underwriting."
     ),
@@ -82,7 +85,8 @@ def _steps(check: GapCheck) -> list[str]:
 
 def checklist(check: GapCheck) -> str:
     """The code-owned facts: every missing item and next step, always shown in full."""
-    lines = [f"Claim {check.claim_number} ({check.status}): still missing"]
+    status = check.status.replace("_", " ").lower()
+    lines = [f"Claim {check.claim_number} ({status}): still missing"]
     lines += [f"- {item.message}" for item in check.items]
     lines += ["Next step:"] + [f"- {step}" for step in _steps(check)]
     return "\n".join(lines)

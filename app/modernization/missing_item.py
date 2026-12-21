@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domain import ClaimStatus, EvidenceStatus
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import UnknownCoverageShape, coverage_view
 
 # A decision review needs two verified evidence records (see app/domain.py and the services).
 VERIFIED_NEEDED = 2
@@ -30,6 +30,11 @@ NOT_MIGRATED_DWELLING = (
 NOT_MIGRATED_DEDUCTIBLE = (
     "The deductible never came over from the old system, so it can't be shown."
 )
+
+
+COVERAGE_UNREADABLE = "The coverage on file can't be read here. Check the paper policy."
+STATUS_UNKNOWN = "The claim status isn't one the desk knows. Check it by hand."
+EVIDENCE_UNKNOWN = "An evidence record has a status the desk doesn't know. Check it by hand."
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +57,10 @@ class GapCheck:
 
 def _coverage_items(raw_snapshot: str | Mapping[str, Any]) -> list[MissingItem]:
     raw = json.loads(raw_snapshot) if isinstance(raw_snapshot, str) else dict(raw_snapshot)
-    view = coverage_view(raw)
+    try:
+        view = coverage_view(raw)
+    except UnknownCoverageShape:
+        return [MissingItem("coverage_unreadable", COVERAGE_UNREADABLE)]
     items = []
     for line in view.lines:
         if line.amount_usd is None:
@@ -77,11 +85,22 @@ def find_missing(claim: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]
     record needs ``status``. A decided claim is reported as decided, with nothing missing.
     """
     number = str(claim["claim_number"])
-    status = ClaimStatus(claim["status"])
+    try:
+        status = ClaimStatus(claim["status"])
+    except ValueError:  # a status added after these rules: say so, never guess
+        return GapCheck(
+            number, str(claim["status"]), False, (MissingItem("status_unknown", STATUS_UNKNOWN),)
+        )
     if status in DECIDED:
         return GapCheck(number, status.value, decided=True, items=())
 
-    statuses = [EvidenceStatus(record["status"]) for record in evidence]
+    statuses = []
+    unknown_evidence = False
+    for record in evidence:
+        try:
+            statuses.append(EvidenceStatus(record["status"]))
+        except ValueError:
+            unknown_evidence = True
     verified = statuses.count(EvidenceStatus.VERIFIED)
     waiting = statuses.count(EvidenceStatus.RECEIVED)
 
@@ -104,5 +123,7 @@ def find_missing(claim: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]
                 f"A decision review needs {short} more verified evidence {noun}.",
             )
         )
+    if unknown_evidence:
+        items.append(MissingItem("evidence_status_unknown", EVIDENCE_UNKNOWN))
     items.extend(_coverage_items(claim["coverage_snapshot_json"]))
     return GapCheck(number, status.value, decided=False, items=tuple(items))
