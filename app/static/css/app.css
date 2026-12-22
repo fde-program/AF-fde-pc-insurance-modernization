@@ -452,3 +452,5 @@ details summary { cursor: pointer; font-weight: 700; }
 .next-step__why { color: var(--color-muted); margin: 0 0 var(--space-md); }
 .next-step button[data-discard-draft] { margin-top: var(--space-xs); }
 .next-step__discarded { margin-top: var(--space-xs); color: var(--color-muted); }
+.muted-code { margin-left: var(--space-2xs); color: var(--color-muted); font-family: var(--font-mono, monospace); }
+.ai-summary .constraint-note + form, .ai-summary form { margin-top: var(--space-md); }

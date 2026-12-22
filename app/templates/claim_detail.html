@@ -8,7 +8,7 @@
   </div>
   <dl>
     <div><dt>Assigned</dt><dd>{{ claim.assigned_name }}</dd></div>
-    <div><dt>Legacy case</dt><dd>{{ claim.legacy_case_ref }}</dd></div>
+    <div><dt>Legacy case</dt><dd>{% if claim.legacy_case_ref == "AS400-000000" %}Unknown (pre-migration) <small class="muted-code" title="Placeholder, not a real reference">{{ claim.legacy_case_ref }}</small>{% else %}{{ claim.legacy_case_ref }}{% endif %}</dd></div>
   </dl>
 </header>
 
@@ -40,33 +40,6 @@
     <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
   </div>
 </section>
-
-{% if 'transition_claim' in permissions or 'decide_claim' in permissions %}
-<section class="action-bench" aria-labelledby="action-title">
-  <div><h2 id="action-title">Next authorized action</h2><p>Automation may advise later. This starter changes state only through an authorized human form.</p></div>
-  <div class="action-forms">
-    {% if 'transition_claim' in permissions and transitions %}
-    <form action="/claims/{{ claim.claim_number }}/transition" method="post" data-progressive-form>
-      <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <div class="field"><label for="target">Move claim to</label><select id="target" name="target" required>{% for target in transitions %}<option value="{{ target }}">{{ target|replace('_', ' ')|title }}</option>{% endfor %}</select><small>Ready for decision requires two verified evidence records.</small></div>
-      <div class="field"><label for="transition-note">Reason for state change</label><input id="transition-note" name="note" required minlength="8" placeholder="Evidence review complete"><small>This reason is appended to the claim timeline.</small></div>
-      <button type="submit" class="button button--primary">Update claim state</button>
-    </form>
-    {% endif %}
-    {% if 'decide_claim' in permissions and claim.status == 'READY_DECISION' %}
-    <form action="/claims/{{ claim.claim_number }}/decision" method="post" data-progressive-form>
-      <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <div class="field"><label for="decision">Human decision</label><select id="decision" name="decision" required><option value="APPROVED">Approve claim</option><option value="DENIED">Deny claim</option></select></div>
-      <div class="field"><label for="approved-amount">Approved settlement (USD)</label><input id="approved-amount" name="approved_amount" inputmode="decimal" placeholder="4800" aria-describedby="approved-amount-hint"><small id="approved-amount-hint">Required to approve. Checked against the frozen snapshot limit and queued to the payments outbox.</small></div>
-      <div class="field"><label for="decision-reason">Decision rationale</label><textarea id="decision-reason" name="reason" required minlength="20" rows="4" placeholder="State the coverage and evidence basis."></textarea><small>At least 20 characters. No model can submit this form.</small></div>
-      <button type="submit" class="button button--primary">Record human decision</button>
-    </form>
-    {% endif %}
-  </div>
-</section>
-{% else %}
-<div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
-{% endif %}
 
 {% if next_step and next_step.message is defined %}
 <section class="next-step" aria-labelledby="next-step-title"><h2 id="next-step-title">Next step</h2><p class="constraint-note constraint-note--warning">{{ next_step.message }}</p></section>
@@ -111,11 +84,38 @@
 </section>
 {% endif %}
 
+{% if ('transition_claim' in permissions and transitions) or ('decide_claim' in permissions and claim.status == 'READY_DECISION') %}
+<section class="action-bench" aria-labelledby="action-title">
+  <div><h2 id="action-title">Next authorized action</h2><p>Only you can change this claim. Every change is checked and added to the claim timeline.</p></div>
+  <div class="action-forms">
+    {% if 'transition_claim' in permissions and transitions %}
+    <form action="/claims/{{ claim.claim_number }}/transition" method="post" data-progressive-form>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field"><label for="target">Move claim to</label><select id="target" name="target" required>{% for target in transitions %}<option value="{{ target }}">{{ target|replace('_', ' ')|title }}</option>{% endfor %}</select><small>Ready for decision requires two verified evidence records.</small></div>
+      <div class="field"><label for="transition-note">Reason for state change</label><input id="transition-note" name="note" required minlength="8" placeholder="Evidence review complete"><small>This reason is appended to the claim timeline.</small></div>
+      <button type="submit" class="button button--primary">Update claim state</button>
+    </form>
+    {% endif %}
+    {% if 'decide_claim' in permissions and claim.status == 'READY_DECISION' %}
+    <form action="/claims/{{ claim.claim_number }}/decision" method="post" data-progressive-form>
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <div class="field"><label for="decision">Human decision</label><select id="decision" name="decision" required><option value="APPROVED">Approve claim</option><option value="DENIED">Deny claim</option></select></div>
+      <div class="field"><label for="approved-amount">Approved settlement (USD)</label><input id="approved-amount" name="approved_amount" inputmode="decimal" placeholder="4800" aria-describedby="approved-amount-hint"><small id="approved-amount-hint">Required to approve. Checked against the frozen snapshot limit and queued to the payments outbox.</small></div>
+      <div class="field"><label for="decision-reason">Decision rationale</label><textarea id="decision-reason" name="reason" required minlength="20" rows="4" placeholder="State the coverage and evidence basis."></textarea><small>At least 20 characters. No model can submit this form.</small></div>
+      <button type="submit" class="button button--primary">Record human decision</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% elif not ('transition_claim' in permissions or 'decide_claim' in permissions) %}
+<div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
+{% endif %}
+
 {% if ai_summary %}
 <section class="ai-summary ai-summary--{{ ai_summary.outcome }}" aria-labelledby="ai-summary-title">
   <div class="section-heading"><h2 id="ai-summary-title">Evidence summary</h2><span class="ai-label">{{ ai_summary.label }}</span></div>
   {% if ai_summary.message %}<p class="constraint-note constraint-note--warning">{{ ai_summary.message }}</p>{% endif %}
-  {% if ai_summary.coverage_note %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
+  {% if ai_summary.coverage_note and not (snapshot_view.unmigrated or not_migrated) %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
   {% if ai_summary.outcome == 'ai' %}
   <ul class="ai-facts">{% for text, number in ai_summary.facts %}<li>{{ text }} <a href="#{{ number }}"><code>{{ number }}</code></a></li>{% endfor %}</ul>
   {% if ai_summary.open_items %}<h3>Still open</h3><ul>{% for item in ai_summary.open_items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
