@@ -161,7 +161,8 @@ def _scrub(text: str, claim: dict[str, Any]) -> str:
     text = AS400_REF.sub("[legacy ref removed]", text)
     text = EMAIL.sub("[contact removed]", text)
     text = PHONE.sub("[contact removed]", text)
-    for field in ("property_address", "holder_name"):
+    # The claim's loss location counts as an address (T6), so it goes too.
+    for field in ("property_address", "location", "holder_name"):
         value = str(claim.get(field) or "").strip()
         if value:
             text = re.sub(re.escape(value), "[policyholder detail removed]", text, flags=re.I)
@@ -338,7 +339,7 @@ def privacy_problems(built: dict[str, Any], claim: dict[str, Any]) -> list[str]:
     """Pre-send check: refuse to call a model if the prompt carries anything it must not."""
     text = json.dumps(built)
     problems = []
-    for field in ("holder_name", "property_address", "summary", "legacy_case_ref"):
+    for field in ("holder_name", "property_address", "location", "summary", "legacy_case_ref"):
         value = str(claim.get(field) or "").strip()
         if value and value.lower() in text.lower():
             problems.append(f"privacy: prompt contains the claim's {field}")

@@ -347,6 +347,12 @@ class NoteSearch:
     question: str
     hits: tuple[tuple[str, str], ...] = ()  # (evidence_number, title)
     decision_reply: str | None = None
+    about_coverage: bool = False  # the page then links to the claim's coverage section
+
+
+COVERAGE_QUESTION = re.compile(
+    r"\b(coverage|covered|cover|limits?|deductibles?|policy limit)\b", re.IGNORECASE
+)
 
 
 def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
@@ -354,7 +360,11 @@ def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
     if DECISION_QUESTION.search(question):
         return NoteSearch(question, decision_reply=DECISION_REPLY)
     hits = retriever.search(claim_number, question) if len(question) >= 2 else []
-    return NoteSearch(question, tuple((h.evidence_number, h.title) for h in hits))
+    return NoteSearch(
+        question,
+        tuple((h.evidence_number, h.title) for h in hits),
+        about_coverage=bool(COVERAGE_QUESTION.search(question)),
+    )
 
 
 class SummaryCache:

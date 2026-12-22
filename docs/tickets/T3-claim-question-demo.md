@@ -6,7 +6,7 @@ As a claim supervisor, I want a short summary of a claim's evidence and answers 
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 9 of 17 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 11 of 17 done; the open boxes say why.
 
 Status on 9 Dec: In progress. The summary prompt, its output check and the claim 250902 wording are built and tested on Amazon Nova Lite. The supervisor page, questions and the reading-time check are not built yet.
 
@@ -32,12 +32,13 @@ to end.
       onto the claim when it was opened, not the policy's current coverage, which can change.
       Nothing leaks in from other claims. (app/modernization/claim_summary.py reads the claim's
       coverage_snapshot; the note search is claim-scoped, tests/test_modernization_baseline.py)
-- [ ] Every summary and answer, apart from the fixed reply about decisions below, shows links to
-      what it was based on, always on screen: (Not done: the coverage link below is missing; carried forward)
+- [x] Every summary and answer, apart from the fixed reply about decisions below, shows links to
+      what it was based on, always on screen: (all three sub-boxes below are done)
   - [x] links to the evidence notes it used (tests/test_claim_summary.py, labelled summary
         links every cited note; note search lists links)
-  - [ ] a link to the claim's coverage section when the answer is about coverage (Not done:
-        questions get note links only, no written answer and no coverage link; carried forward)
+  - [x] a link to the claim's coverage section when the answer is about coverage (coverage
+        questions link to #coverage; app/modernization/claim_summary.py `search_notes`;
+        tests/test_carry_forward_week1.py)
   - [x] a list of the notes it searched when it found nothing (claim page: "No note matches
         those words. Every note is listed below.")
 - [x] If the evidence doesn't cover the question, it says so instead of making something up.

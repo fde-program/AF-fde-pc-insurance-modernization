@@ -120,8 +120,9 @@
   </form>
   {% if note_search %}
   {% if note_search.decision_reply %}<p class="constraint-note">{{ note_search.decision_reply }}</p>
-  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}</li>{% endfor %}</ul>
+  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}{% set ev = claim.evidence|selectattr('evidence_number', 'equalto', number)|first %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}{% if ev and not ev.sha256 %} <span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="constraint-note">No note matches those words. Every note is listed below.</p>{% endif %}
+  {% if note_search.about_coverage and not note_search.decision_reply %}<p class="constraint-note">This question is about coverage: <a href="#coverage">see the claim's coverage section</a> (the coverage copied onto the claim when it was opened).</p>{% endif %}
   {% endif %}
 </section>
 <section class="policy-search" aria-labelledby="policy-search-title">
