@@ -6,7 +6,7 @@ As the Claims Operations Director, I want a plain-English account of what I inhe
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 6 of 7 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
 
 Status on 9 Dec: In review
 
@@ -23,22 +23,17 @@ without a code walkthrough.
 
 ## Done when
 
-- [x] There's a write-up Dana can read in about ten minutes, with a short version up front that
-      says where the desk stands, the top risks and what happens next. (docs/system-read.md, "The
-      short version")
-- [x] It walks through a claim's life: opened, evidence added, reviewed, decided, payment
-      instruction sent. (docs/system-read.md, "How a claim moves through the desk")
-- [x] It says what's in good shape, and how we know (usually a test that covers it).
-      (docs/system-read.md, "What's in good shape")
-- [x] It lists the risks, each with a severity and a one-line reason, and checks them by running
-      the desk where possible. (docs/system-read.md, "Risks"; ones reproduced are marked "seen")
-- [x] It calls out what we can't break: the 2019 partner intake format, the Polaris policy feed,
+- [ ] There's a write-up Dana can read in about ten minutes, with a short version up front that
+      says where the desk stands, the top risks and what happens next.
+- [ ] It walks through a claim's life: opened, evidence added, reviewed, decided, payment
+      instruction sent.
+- [ ] It says what's in good shape, and how we know (usually a test that covers it).
+- [ ] It lists the risks, each with a severity and a one-line reason, and checks them by running
+      the desk where possible.
+- [ ] It calls out what we can't break: the 2019 partner intake format, the Polaris policy feed,
       payment instructions that can arrive more than once, and history that's never rewritten.
-      (docs/system-read.md, "What we can't break")
-- [x] It shows where an AI feature would plug in and what it shouldn't touch.
-      (docs/system-read.md, "Where AI would plug in")
+- [ ] It shows where an AI feature would plug in and what it shouldn't touch.
 - [ ] We've gone through it with Dana and added her questions (and our answers) at the end.
-      (Not done: "Questions from Dana" in docs/system-read.md is still empty; carried forward)
 
 ## Not in this ticket
 

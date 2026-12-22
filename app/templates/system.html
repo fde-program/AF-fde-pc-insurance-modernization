@@ -9,7 +9,7 @@
       {% if operations.mirror.extract %}
       <dl class="fact-grid fact-grid--compact">
         <div><dt>Last extract</dt><dd><code>{{ operations.mirror.extract.extract_file }}</code> (seq {{ operations.mirror.extract.sequence }})</dd></div>
-        <div><dt>Generated</dt><dd>{{ operations.mirror.extract.generated_at|when }}</dd></div>
+        <div><dt>Generated</dt><dd>{{ operations.mirror.extract.generated_at }}</dd></div>
         <div><dt>Rows applied</dt><dd>{{ operations.mirror.extract.applied_count }} of {{ operations.mirror.extract.row_count }}</dd></div>
         <div><dt>Policies mirrored</dt><dd>{{ operations.mirror.policy_count }}</dd></div>
         <div><dt>Quarantined rows</dt><dd>{{ operations.mirror.reject_total }}</dd></div>
@@ -32,7 +32,7 @@
         <div><dt>Pending</dt><dd>{{ operations.outbox.pending }}</dd></div>
         <div><dt>Dispatched</dt><dd>{{ operations.outbox.dispatched }}</dd></div>
         <div><dt>Delivery attempts</dt><dd>{{ operations.outbox.attempts }}</dd></div>
-        {% if operations.outbox.oldest_pending %}<div><dt>Oldest pending</dt><dd><code>{{ operations.outbox.oldest_pending.instruction_id }}</code> since {{ operations.outbox.oldest_pending.created_at|when }}</dd></div>{% endif %}
+        {% if operations.outbox.oldest_pending %}<div><dt>Oldest pending</dt><dd><code>{{ operations.outbox.oldest_pending.instruction_id }}</code> since {{ operations.outbox.oldest_pending.created_at }}</dd></div>{% endif %}
       </dl>
       <small>Approvals queue <code>payment-instruction/v1</code> rows transactionally. The local dispatcher is at-least-once: consumers dedupe on <code>instructionId</code>. The ledger file is not Kafka.</small>
     </article>
@@ -41,7 +41,7 @@
       {% for job in operations.backfills %}
       <dl class="fact-grid fact-grid--compact">
         <div><dt>Job</dt><dd><code>{{ job.job_name }}</code></dd></div>
-        <div><dt>State</dt><dd>{% if job.completed_at %}Completed {{ job.completed_at|when }}{% else %}<span class="unmigrated-mark">Paused</span>{% endif %}</dd></div>
+        <div><dt>State</dt><dd>{% if job.completed_at %}Completed {{ job.completed_at }}{% else %}<span class="unmigrated-mark">Paused</span>{% endif %}</dd></div>
         <div><dt>Progress</dt><dd>{{ job.processed_count }} done, {{ job.remaining_count }} remaining</dd></div>
       </dl>
       <p class="constraint-note">{{ job.notes }}</p>
@@ -75,7 +75,7 @@
 <section class="audit-section" aria-labelledby="audit-title">
   <h2 id="audit-title">Recent audit records</h2>
   {% if audit %}
-  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time"><time datetime="{{ item.created_at }}">{{ item.created_at|when }}</time></td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action"><code>{{ item.action }}</code></td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details"><code>{{ item.details }}</code></td></tr>{% endfor %}</tbody></table></div>
+  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time">{{ item.created_at }}</td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action"><code>{{ item.action }}</code></td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details"><code>{{ item.details }}</code></td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="empty-state"><strong>No local mutations yet.</strong><span>Create or update a record to populate the audit trail.</span></div>{% endif %}
 </section>
 {% endblock %}

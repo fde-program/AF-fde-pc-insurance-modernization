@@ -7,16 +7,10 @@ __pycache__/
 *.pyc
 coverage.xml
 htmlcov/
-
-# Secrets: never commit keys. Keep them in .env (ignored below).
+# Secrets and personal Claude Code files
 .env
 .env.*
 !.env.example
-*.pem
-.aws/
-aws-credentials*
-
-# Personal Claude Code files
 CLAUDE.local.md
 .claude/settings.local.json
 

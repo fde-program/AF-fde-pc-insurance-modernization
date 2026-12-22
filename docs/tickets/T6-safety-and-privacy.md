@@ -6,7 +6,7 @@ As the Claims Operations Director, I want customer details kept private and the 
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 7 of 11 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
 
 Status on 9 Dec: In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI is **waiting on Dana** (question 1); nothing is built on it until she answers. While building, the made-up demo claims were already run through the AI service in our own account, with personal details removed; that has stopped until she answers.
 
@@ -22,29 +22,29 @@ details private and stays in its lane.
 
 ## Done when
 
-- [x] Names, addresses and contact details are removed before anything goes to the model,
+- [ ] Names, addresses and contact details are removed before anything goes to the model,
       including when they turn up inside evidence notes. The claim's loss location counts as an
-      address. (app/modernization/evidence_prompt.py `_scrub` and `privacy_problems`; tests/test_carry_forward_week1.py)
-- [x] A test proves it: it adds a note containing a policyholder's name and address from the
-      sample data, and checks neither reaches the model. (tests/test_carry_forward_week1.py, seed name, address and loss location test)
-- [x] Claim descriptions and old case references never go to the model or into a log. (app/modernization/evidence_prompt.py; log test in tests/test_claim_summary.py)
+      address.
+- [ ] A test proves it: it adds a note containing a policyholder's name and address from the
+      sample data, and checks neither reaches the model.
+- [ ] Claim descriptions and old case references never go to the model or into a log.
 - [ ] **Waiting on Dana's answer to question 1; not built until she answers.** Evidence notes go
       to the model only if Dana has said yes (question 1 for the made-up demo claims, question 9
-      for real claims), and only with personal details removed. (Waiting on Dana: question 1)
+      for real claims), and only with personal details removed.
 - [ ] If Dana says yes to question 1 or 9, the privacy rule in our project instructions
       (`CLAUDE.md`) is updated first to record the exception: which claims, and that personal
-      details are removed. (Waiting on Dana: questions 1 and 9)
-- [x] Logs record what happened (claim number, model, cost, how long it took) and nothing about
-      the policyholder. There's a test that checks this. (log line test in tests/test_claim_summary.py)
-- [x] Summaries and answers with decision wording (approve, deny, pay, settle and so on) get
-      blocked or reworded, and a test covers it. (tests/test_evidence_prompt.py, decision-word tests)
-- [x] Only someone whose role is allowed to use it can, and the server checks that. Hiding the
+      details are removed.
+- [ ] Logs record what happened (claim number, model, cost, how long it took) and nothing about
+      the policyholder. There's a test that checks this.
+- [ ] Summaries and answers with decision wording (approve, deny, pay, settle and so on) get
+      blocked or reworded, and a test covers it.
+- [ ] Only someone whose role is allowed to use it can, and the server checks that. Hiding the
       button isn't enough. (The desk has no real sign-in yet, so this is a permission check, not
-      proof of who the person is.) (server check in app/routes/web.py; test tests/test_claim_summary.py)
-- [ ] The AI service key is handled as T7 describes. (Not done: T7 is not fully done yet; carried forward)
+      proof of who the person is.)
+- [ ] The AI service key is handled as T7 describes.
 - [ ] There's a daily spending cap, agreed with Dana (question 2). Once it's hit, AI summaries
-      pause and supervisors see the "AI summary unavailable" message from T5. (Waiting on Dana: question 2; the cap is built and tested, $20 suggested in docs/cost-estimate.md)
-- [x] We have a short "what it can and can't do" note ready for Dana. ([what-it-can-and-cannot-do.md](../what-it-can-and-cannot-do.md))
+      pause and supervisors see the "AI summary unavailable" message from T5.
+- [ ] We have a short "what it can and can't do" note ready for Dana.
 
 ## Questions for Dana
 
