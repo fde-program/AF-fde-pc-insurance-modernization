@@ -133,5 +133,7 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
 - [An honest read of the system (for the client)](docs/system-read.md)
 - [Data reality check: migration gaps per claim (T2)](docs/data-reality-check.md)
+- [Next-request assistant: demo on real claims, with answers to the client questions](docs/next-request-demo.md)
+- [Should the assistant send requests by itself? (our answer)](docs/next-request-auto-send.md)
 
 No credential, production URL, model response, or customer record is committed.

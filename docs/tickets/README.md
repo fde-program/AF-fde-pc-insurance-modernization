@@ -19,7 +19,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Approved (21 Dec) | Done |
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
-| T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Sent for approval (22 Dec) | Built; Dana confirmed the plan |
+| T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Built; Dana confirmed the plan |
 
 # Week 2 tickets: finding the right policy wording
 

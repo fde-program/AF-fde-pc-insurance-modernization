@@ -1,7 +1,7 @@
 # Next-request assistant: workflow, failure paths and cost
 
 Dana's ask (21 December 2026): find the one item still missing on a claim and draft the
-next-step note. It suggests; the adjuster decides. Tickets: [T13 to T21](tickets/README.md).
+next-step note. It suggests; the adjuster decides. Tickets: [T13 to T22](tickets/README.md). Demo: [on real claims](next-request-demo.md). Sending by itself: [not yet, and why](next-request-auto-send.md).
 
 ## Detailed workflow (for the team)
 
