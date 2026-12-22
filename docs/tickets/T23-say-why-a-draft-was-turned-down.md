@@ -23,7 +23,10 @@ the turn-down:
 
 Typing a note is optional and never required, so a busy adjuster is done in one click. Nothing is
 recorded until they pick a reason. If they close the list without picking one, the draft stays on
-the page as it was, and a line says "Nothing was recorded. Pick a reason to turn the draft down."
+the page as it was, still editable, with the "Discard draft" button back where it was. A line just
+under the draft says "Nothing was recorded. This draft is still yours to use. To turn it down, pick a
+reason." The line is plain text next to the draft, not a pop-up, so it never covers what they're
+reading on a call.
 
 To show Dana on Monday: as Eli, open JVM-CL-260015, turn the draft down with "Not needed yet". Then
 switch to Theo and open System evidence: the audit entry shows Eli, the time, the claim, the missing
@@ -37,7 +40,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 - [ ] The optional note is limited to 200 characters, never required, and never sent to an AI
       model or written to a log line. It is stored only in the audit entry.
 - [ ] Closing the list without picking a reason records nothing and leaves the draft as it was,
-      with the line "Nothing was recorded. Pick a reason to turn the draft down."
+      still editable, with the line "Nothing was recorded. This draft is still yours to use. To
+      turn it down, pick a reason." shown under the draft, not as a pop-up.
 - [ ] An unknown reason is refused, and the refusal reveals nothing.
 - [ ] The System evidence page shows a count of turn-downs per reason, so the auditors see a
       pattern instead of reading entries one by one.
