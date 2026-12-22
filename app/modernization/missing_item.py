@@ -78,6 +78,15 @@ def _coverage_items(raw_snapshot: str | Mapping[str, Any]) -> list[MissingItem]:
     return items
 
 
+def not_migrated_messages(raw_snapshot: str | Mapping[str, Any]) -> list[str]:
+    """The client's exact sentences for values that never came over, for any claim (T18)."""
+    return [
+        item.message
+        for item in _coverage_items(raw_snapshot)
+        if item.code in ("limit_not_migrated", "deductible_not_migrated")
+    ]
+
+
 def find_missing(claim: Mapping[str, Any], evidence: Sequence[Mapping[str, Any]]) -> GapCheck:
     """Return what's missing on one claim, most important first.
 

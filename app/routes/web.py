@@ -18,6 +18,7 @@ from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Rol
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.missing_item import not_migrated_messages
 from app.modernization.next_request import Suggestion, Unavailable, suggest_next_step
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
@@ -254,6 +255,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
             next_step=next_step,
+            not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,

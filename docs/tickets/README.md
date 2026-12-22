@@ -10,15 +10,15 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 
 | Ticket | What it is | Luis's verdict | Status (21 Dec) |
 | --- | --- | --- | --- |
-| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Not yet | In progress |
-| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Not yet | Done (local) |
-| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Not yet | Done (local) |
-| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Not yet | Done (local) |
-| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Not yet | In progress (local) |
-| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Not yet | Done (local) |
-| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Not yet | Done (local) |
-| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Not yet | Done (local) |
-| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Not yet | In progress (local) |
+| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Sent back (21 Dec), fixed | Done |
+| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Approved (21 Dec) | Done |
+| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Sent back (21 Dec), fixed | Done |
+| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Approved (21 Dec) | Done |
+| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Sent back (21 Dec), fixed | Done |
+| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Sent back (21 Dec), fixed | Done |
+| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Approved (21 Dec) | Done |
+| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
+| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Sent back (21 Dec), fixed | In progress: live run carried forward |
 
 # Week 2 tickets: finding the right policy wording
 

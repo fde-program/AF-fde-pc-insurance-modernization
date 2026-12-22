@@ -7,8 +7,9 @@ I can let adjusters use it.
 
 ## Status
 
-Done in code (21 Dec): `app/modernization/next_request.py`, tests in
-`tests/test_t16_t17_next_request.py`. The summary for Nadia is still to send.
+Done (21 Dec): `app/modernization/next_request.py`, tests in
+`tests/test_t16_t17_next_request.py`. Nadia's one-page summary, with the test for each rule, is
+[next-request-access.md](../next-request-access.md), emailed to her on 21 Dec.
 
 ## Done when
 
@@ -18,4 +19,4 @@ Done in code (21 Dec): `app/modernization/next_request.py`, tests in
       refused before any claim is read.
 - [x] The tool list is fixed in code. A test proves a request (or a prompt) asking for more
       tools or another role changes nothing.
-- [ ] Nadia gets a one-page summary of the above to check.
+- [x] Nadia gets a one-page summary of the above to check.

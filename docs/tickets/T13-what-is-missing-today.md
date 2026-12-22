@@ -7,8 +7,9 @@ so that the assistant is built for the gaps adjusters really hit, not the ones w
 
 ## Status
 
-In progress (21 Dec): the check is done, in
-[next-request-data-check.md](../next-request-data-check.md). The questions still need sending.
+Done (21 Dec): the check is in
+[next-request-data-check.md](../next-request-data-check.md). The three questions went to Kwame (chat)
+and Dana (email) on 21 Dec. Their answers become new rules under T14; nothing is built on a guess.
 
 ## Background
 
@@ -26,5 +27,5 @@ coverage is read only from the claim's frozen snapshot (`coverage_view`).
       or a status that hasn't moved.
 - [x] Legacy cases are listed separately: gen-1 limits of 0 (not migrated), empty backfill
       checksums, and claims whose case reference is `AS400-000000` (unknown, not matched).
-- [ ] Anything we can't decide from the data becomes a question to Dana or Kwame, sent the same
+- [x] Anything we can't decide from the data becomes a question to Dana or Kwame, sent the same
       day.

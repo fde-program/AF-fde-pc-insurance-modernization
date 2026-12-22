@@ -112,3 +112,28 @@ def test_dates_cover_midnight_and_noon():
     assert when("2026-12-21T00:05:00Z") == "Dec 21, 2026, 12:05 AM UTC"
     assert when("2026-12-21T12:00:00+00:00") == "Dec 21, 2026, 12:00 PM UTC"
     assert when("2026-01-05") == "Jan 5, 2026"
+
+
+def test_alert_uses_the_clients_exact_sentences(client):
+    from app.modernization.missing_item import NOT_MIGRATED_DEDUCTIBLE, NOT_MIGRATED_DWELLING
+
+    text = page(client, "JVM-CL-250902").replace("&#39;", "'")
+    alert = text[text.index('class="missing-limit"') :]
+    assert NOT_MIGRATED_DWELLING in alert and NOT_MIGRATED_DEDUCTIBLE in alert
+
+
+def test_alert_shows_when_only_the_deductible_is_unmigrated(client, app):
+    import json
+    import sqlite3
+
+    from app.modernization.missing_item import NOT_MIGRATED_DEDUCTIBLE
+
+    path = app.state.settings.database_path
+    snapshot = {"schemaVersion": 1, "covLines": [{"cd": "DWEL", "lim": 25000000}], "dedAmt": 0}
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "UPDATE claims SET coverage_snapshot_json = ? WHERE claim_number = 'JVM-CL-260014'",
+            (json.dumps(snapshot),),
+        )
+    text = page(client, "JVM-CL-260014").replace("&#39;", "'")
+    assert 'class="missing-limit"' in text and NOT_MIGRATED_DEDUCTIBLE in text

@@ -7,7 +7,7 @@ plainly and given a way to get the real number, so that I'm not stuck when I eva
 
 ## Status
 
-Done (21 Dec): alert and underwriting draft on the claim page, tests in
+Done (21 Dec): alert (with the client's exact sentences) and underwriting draft on the claim page, tests in
 `tests/test_t18_t20_claim_page.py`, screenshot `docs/images/missing-limit-250902.png`. From the client feedback at the 21 Dec demo.
 
 ## Background

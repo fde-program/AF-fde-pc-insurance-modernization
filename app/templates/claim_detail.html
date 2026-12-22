@@ -20,9 +20,10 @@
       {% for line in snapshot_view.lines %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Limit not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
       {% for line in snapshot_view.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Deductible not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
     </dl>
-    {% if snapshot_view.unmigrated %}
+    {% if snapshot_view.unmigrated or not_migrated %}
     <div class="missing-limit" role="note">
       <p><strong>Not migrated.</strong> A generation-1 amount never left Polaris, the old system, so it can't be shown or used as a limit.</p>
+      {% for line in not_migrated %}<p>{{ line }}</p>{% endfor %}
       <p>Next step: look up the original amount in the archived records, or send underwriting a request.</p>
       <details class="missing-limit__request"><summary>Draft a request to underwriting</summary>
         <label for="uw-request">Request (you send it; nothing is sent from here)</label>

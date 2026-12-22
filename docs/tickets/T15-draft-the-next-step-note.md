@@ -8,7 +8,13 @@ can edit it and send it instead of writing it from scratch.
 ## Status
 
 Done (21 Dec): `app/modernization/next_step_note.py`, tests in
-`tests/test_t15_next_step_note.py`. The code-owned checklist always shows under the AI wording.
+`tests/test_t15_next_step_note.py`.
+
+What the adjuster sees today: the claim page shows the note written from the rules, labelled
+"Written from the rules, no AI", so opening a claim makes no model call and costs nothing. The AI
+wording is built and tested behind the same checks, and is turned on only when Dana agrees to
+send these facts to the AI service. When it is on, the full checklist always shows under the AI
+wording, so no gap can be dropped.
 
 ## Background
 
