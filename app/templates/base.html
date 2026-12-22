@@ -21,6 +21,9 @@
         <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Open work</a>
         <a href="/policies" {% if request.url.path.startswith('/policies') %}aria-current="page"{% endif %}>Policies</a>
         <a href="/claims" {% if request.url.path.startswith('/claims') %}aria-current="page"{% endif %}>Claims</a>
+        {% if 'transition_claim' in permissions %}
+        <a href="/approvals" {% if request.url.path == '/approvals' %}aria-current="page"{% endif %}>Agent approvals</a>
+        {% endif %}
         {% if 'view_system' in permissions %}
         <a href="/system" {% if request.url.path == '/system' %}aria-current="page"{% endif %}>System evidence</a>
         {% endif %}
@@ -29,12 +32,12 @@
     <div class="work-area">
       <header class="context-bar">
         <div>
-          <span class="context-label">Current authority</span>
+          <span class="context-label">Signed in as</span>
           <strong>{{ current_actor.name }}</strong>
           <span>{{ current_actor.title }}</span>
         </div>
         <details class="role-switcher">
-          <summary>Switch local role</summary>
+          <summary>Switch role (demo)</summary>
           <div class="role-menu">
             {% for actor in actors %}
             <form action="/session" method="post">
