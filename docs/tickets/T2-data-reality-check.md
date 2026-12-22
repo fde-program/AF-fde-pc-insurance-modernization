@@ -6,7 +6,7 @@ As the Claims Operations Director, I want to know which kinds of gaps the Januar
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 1 of 11 done; the open boxes say why.
 
 Status on 9 Dec: Not started
 
@@ -27,22 +27,33 @@ checks on the live system after Friday (question 10 in the README). We'll hand o
 
 ## Done when
 
-- [ ] For the sample claims, open and decided, we've listed every case of:
-  - [ ] coverage still in the old format (amounts in cents, not dollars)
-  - [ ] limits or deductibles that never came over (stored as zero)
-  - [ ] the "unknown" placeholder instead of a real legacy case reference
+- [ ] For the sample claims, open and decided, we've listed every case of: (Not done: no T2
+      report; docs/system-read.md only sums up the gaps, it doesn't list each case; carried forward)
+  - [ ] coverage still in the old format (amounts in cents, not dollars) (Not done: not listed
+        per claim; carried forward)
+  - [ ] limits or deductibles that never came over (stored as zero) (Not done: only claim
+        250902 is named, in docs/system-read.md; no report; carried forward)
+  - [ ] the "unknown" placeholder instead of a real legacy case reference (Not done: no
+        report; carried forward)
   - [ ] evidence notes without a fingerprint (checksum), because the job adding them was paused
+        (Not done: not listed per note; carried forward)
 - [ ] For each kind of gap, we've written down what someone looking at the claim sees today and
-      what they should see instead.
+      what they should see instead. (Not done: no report; carried forward)
 - [ ] The report says which of these sit on decided claims. Those records can't be changed, so we
-      work around them for good rather than wait for a fix.
+      work around them for good rather than wait for a fix. (Not done: docs/system-read.md says
+      the two older claims are decided, but there's no report; carried forward)
 - [ ] T3's summaries and answers say a missing figure never came over from the old system and
       can't be shown, with no amount (never $0), and have their own test. This report uses the
-      same wording.
+      same wording. (Not done: the summary half is done and tested in
+      tests/test_claim_summary.py, but there's no report to use the wording; carried forward)
 - [ ] The "unknown" placeholder is never matched up as if it were a real reference, and there's a
-      test for that.
-- [ ] Old records keep their original values. We flag problems; we don't quietly change them.
+      test for that. (Not done: the claim page shows it as "Unknown (pre-migration)", but no
+      test proves it is never matched; carried forward)
+- [x] Old records keep their original values. We flag problems; we don't quietly change them.
+      (nothing in app/ rewrites them; tests/test_legacy_data.py shows the old-format coverage and
+      "Awaiting backfill" as stored)
 - [ ] Dana gets step-by-step checks her team can run on the live system to get real counts.
+      (Not done: no steps written yet; waiting on Dana: question 10; carried forward)
 
 ## Not in this ticket
 
