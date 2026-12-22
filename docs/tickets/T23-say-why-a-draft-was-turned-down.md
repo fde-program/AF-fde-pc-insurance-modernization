@@ -37,17 +37,28 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 - [ ] Turning a draft down takes one click: picking a reason from the four above records it.
 - [ ] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
       It never stores the draft text, and the claim, its evidence and its status don't change.
-- [ ] The optional note is limited to 200 characters, never required, and never sent to an AI
-      model or written to a log line. It is stored only in the audit entry.
+- [ ] The optional note is limited to 200 characters, checked on the server, not just in the
+      browser. It is never required. A note that's too long gets the same refusal as a bad reason.
+- [ ] The note stays out of every place it could leak (Nadia, 22 Dec): request logs, application
+      log lines, error messages and exception traces. A test sends a note with a fake name and
+      phone number and checks none of these contain it.
+- [ ] The note is never shown on the System evidence page. That page shows the reason and the
+      counts per reason only. The note shows only on the claim's own page, to people who may view
+      that claim.
+- [ ] The assistant never reads the note: it isn't used by the next-step rules, the AI summary or
+      any prompt, so a note like "approve this claim" can't steer anything.
+- [ ] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
 - [ ] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
       turn it down, pick a reason." shown under the draft, not as a pop-up.
-- [ ] An unknown reason is refused, and the refusal reveals nothing.
+- [ ] An unknown reason is refused with the same wording as any other refusal, and the refusal
+      reveals nothing.
 - [ ] The System evidence page shows a count of turn-downs per reason, so the auditors see a
       pattern instead of reading entries one by one.
 - [ ] The same access rules as T22: only people who may view the claim, never system accounts.
 - [ ] A test for each box above, in a new test file.
-- [ ] Nadia checks the optional note field before it ships, because it is free text.
+- [ ] Nadia checks the optional note field before it ships, because it is free text. (Her 22 Dec
+      points are the boxes above; she checks the build against them.)
 
 ## What the auditors do with the reasons
 
