@@ -22,6 +22,7 @@ on JVM-CL-260015, then switch to Theo and open System evidence: the audit log sh
 - [x] The entry is written through a service that checks the adjuster may view the claim, in
       the same transaction as the audit row, the same way as every other change on the desk.
 - [x] People without `view_claim` and system accounts are refused, and the refusal reveals
-      nothing.
+      nothing. Since 22 Dec, anyone who isn't an adjuster is refused too, because only adjusters
+      see the panel (`tests/test_t22_adjusters_only.py`).
 - [x] A test for each box above, in a new test file.
 - [x] Nadia gets the change to check before it ships, because the panel is no longer read-only. (Sent to her on 22 Dec with the code and tests; her answer goes here.)
