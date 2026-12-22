@@ -238,8 +238,20 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
         next_step = found if isinstance(found, (Suggestion, Unavailable)) else None
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
-    current = ClaimStatus(claim["status"])
-    transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    try:
+        current = ClaimStatus(claim["status"])
+    except ValueError:  # unknown status: show the page and the manual-check warning, no actions
+        transitions = []
+    else:
+        transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    missing_coverage = [
+        f"{line.label.lower()} limit" for line in snapshot_view.lines if line.amount_usd is None
+    ] + [line.label.lower() for line in snapshot_view.deductibles if line.amount_usd is None]
+    uw_request = (
+        ", ".join(missing_coverage[:-1]) + " and " + missing_coverage[-1]
+        if len(missing_coverage) > 1
+        else "".join(missing_coverage)
+    )
     mirror_diverged = (
         claim["policy_status"] != "ACTIVE"
         or json.loads(claim["policy_coverage_json"]) != claim["coverage_snapshot"]
@@ -256,6 +268,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             ai_summary=ai_summary,
             next_step=next_step,
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
+            uw_request=uw_request,
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,

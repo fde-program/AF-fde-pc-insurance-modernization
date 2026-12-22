@@ -27,7 +27,7 @@
       <p>Next step: look up the original amount in the archived records, or send underwriting a request.</p>
       <details class="missing-limit__request"><summary>Draft a request to underwriting</summary>
         <label for="uw-request">Request (you send it; nothing is sent from here)</label>
-        <textarea id="uw-request" rows="3" readonly>Please confirm the original {% for line in snapshot_view.lines if line.amount_usd is none %}{{ line.label|lower }} limit{% endfor %}{% for line in snapshot_view.deductibles if line.amount_usd is none %}{% if loop.first %} and deductible{% endif %}{% endfor %} for policy {{ claim.policy_number }}. It never came over from the old system.</textarea>
+        <textarea id="uw-request" rows="3" readonly>Please confirm the original {{ uw_request or "coverage amounts" }} for policy {{ claim.policy_number }}. It never came over from the old system.</textarea>
       </details>
     </div>
     {% endif %}
