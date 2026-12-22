@@ -31,7 +31,7 @@ def test_underwriting_request_has_no_policyholder_details(client, app):
 
 def test_next_step_panel_shows_gaps_note_and_what_it_read(client):
     text = page(client, "JVM-CL-260015")
-    assert "Still missing" in text and "What it looked at" in text
+    assert "Do this next" in text and "What it looked at" in text
     assert "1 evidence record is waiting to be verified." in text
     assert "nothing is saved or sent" in text
 
@@ -41,7 +41,9 @@ def test_panel_never_posts_anything(client):
     panel = text[
         text.index('class="next-step"') : text.index("</section>", text.index('class="next-step"'))
     ]
-    assert "<form" not in panel and "<button" not in panel
+    # the only button is Discard draft: type="button", so it can never submit anything
+    assert "<form" not in panel and 'type="submit"' not in panel
+    assert panel.count("<button") == panel.count('<button type="button"')
 
 
 def test_decided_claim_gets_no_suggestion(client):

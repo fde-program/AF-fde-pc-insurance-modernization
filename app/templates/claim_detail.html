@@ -78,10 +78,28 @@
       {% if next_step.check.decided %}<p>This claim is already decided. No next step is suggested.</p>
       {% elif next_step.check.nothing_missing %}<p>Nothing is missing. The claim is ready for a decision review.</p>
       {% else %}
-      <h3>Still missing</h3>
-      <ol class="next-step__items">{% for item in next_step.check.items %}<li>{{ item.message }}</li>{% endfor %}</ol>
+      {% set actions = {
+        'no_evidence': 'Ask for the first piece of evidence, such as a repair estimate or photos.',
+        'evidence_not_verified': 'Review the evidence waiting below and record a verdict.',
+        'needs_verified_evidence': 'Get one more piece of evidence and verify it.',
+        'limit_not_migrated': 'Look up the limit in the archived records, or ask underwriting.',
+        'deductible_not_migrated': 'Look up the deductible in the archived records, or ask underwriting.',
+        'coverage_unreadable': 'Check the coverage by hand in the source records.',
+        'status_unknown': 'Check the claim status by hand before going further.',
+        'evidence_status_unknown': 'Check each evidence record by hand.',
+      } %}
+      {% set first = next_step.check.items[0] %}
+      <h3>Do this next</h3>
+      <p class="next-step__action">{{ actions.get(first.code, 'Check this claim by hand.') }}</p>
+      <p class="next-step__why">Why: {{ first.message }}</p>
+      {% if next_step.check.items|length > 1 %}
+      <h3>Then follow up</h3>
+      <ol class="next-step__items">{% for item in next_step.check.items[1:] %}<li>{{ item.message }}</li>{% endfor %}</ol>
+      {% endif %}
       <label for="next-step-note">Draft note (edit it, copy it or ignore it; nothing is saved or sent)</label>
       <textarea id="next-step-note" rows="6">{{ next_step.note.text }}</textarea>
+      <button type="button" class="button button--secondary" data-discard-draft="next-step-note">Discard draft</button>
+      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status">Draft discarded. Nothing was saved or sent.</p>
       {% endif %}
       <small>The assistant suggests; you decide. It can only read this claim.</small>
     </div>

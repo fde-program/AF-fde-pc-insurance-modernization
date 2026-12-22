@@ -20,3 +20,14 @@ for (const form of document.querySelectorAll("[data-progressive-form]")) {
     submit.disabled = true;
   });
 }
+
+// Next step panel: "Discard draft" only clears the text on this screen. Nothing is saved or sent.
+document.querySelectorAll("[data-discard-draft]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const id = button.getAttribute("data-discard-draft");
+    const box = document.getElementById(id);
+    const done = document.getElementById(`${id}-discarded`);
+    if (box) box.value = "";
+    if (done) done.hidden = false;
+  });
+});

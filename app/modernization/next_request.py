@@ -86,7 +86,7 @@ def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
         )
     try:
         view = coverage_view(claim["coverage_snapshot"])
-    except UnknownCoverageShape:
+    except (UnknownCoverageShape, ValueError, TypeError):
         rows.append(LookedAt("Coverage", "on file", "can't be read here", "", f"/claims/{number}"))
         return tuple(rows)
     for line in view.lines + view.deductibles:
