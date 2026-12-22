@@ -78,7 +78,7 @@
     </div>
     <aside class="next-step__looked" aria-label="What it looked at">
       <h3>What it looked at</h3>
-      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> <a href="{{ row.link }}"><code>{{ row.ref }}</code></a> {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<strong>{{ row.ref }}</strong>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
     </aside>
   </div>
 </section>
@@ -123,7 +123,7 @@
   <small>Model: {{ ai_summary.model }}. Cost: {% if ai_summary.cost_usd < 0.01 %}under one cent{% else %}about {{ (ai_summary.cost_usd * 100)|round|int }} cents{% endif %}. Facts only; the adjuster records every decision on this page.</small>
   {% endif %}
   <form class="note-search" action="/claims/{{ claim.claim_number }}" method="get">
-    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="Was the vehicle moving?"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
+    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="A word or phrase, such as estimate or statement"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
     <button type="submit" class="button button--secondary">Search notes</button>
   </form>
   {% if note_search %}
@@ -136,7 +136,7 @@
   <div class="section-heading"><h2 id="policy-search-title">Policy wording</h2></div>
   <form class="note-search" action="/claims/{{ claim.claim_number }}/policy-search" method="post">
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
-    <div class="field field--grow"><label for="policy-q">Search this claim's policy</label><input id="policy-q" name="pq" maxlength="200" value="{{ policy_search.question if policy_search else '' }}" placeholder="Water came through the ceiling"><small>Searches only this claim's policy, in the version in force on the loss date. You get the policy's own wording, not an answer.</small></div>
+    <div class="field field--grow"><label for="policy-q">Search this claim's policy</label><input id="policy-q" name="pq" maxlength="200" value="{{ policy_search.question if policy_search else '' }}" placeholder="Describe what happened, in the caller's words"><small>Searches only this claim's policy, in the version in force on the loss date. You get the policy's own wording, not an answer.</small></div>
     <button type="submit" class="button button--secondary">Search policy</button>
   </form>
   {% if policy_search %}
