@@ -37,7 +37,7 @@
   <div class="survey-block survey-block--account">
     <h2>Reported account</h2>
     <p>{{ claim.summary }}</p>
-    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
+    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Came in through</dt><dd>{% if claim.created_by_kind == 'system' %}The partner connection (overnight intake). The desk records only the system account, {{ claim.created_by_name }}, not the person who reported it.{% else %}The desk, opened by {{ claim.created_by_name }}{% endif %}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
   </div>
 </section>
 
@@ -55,6 +55,7 @@
       <h3>Do this next</h3>
       <p class="next-step__action">{{ next_actions.get(first.code, 'Check this claim by hand.') }}</p>
       <p class="next-step__why">Why: {{ first.message }}</p>
+      {% if claim.created_by_kind == 'system' %}<p class="next-step__who">This claim came in through the partner connection, so nobody at the desk has spoken to the reporter yet. Send requests to the policyholder on policy {{ claim.policy_number }}, not to the partner connection: it is a system and can't answer.</p>{% endif %}
       {% if next_step.check.items|length > 1 %}
       <h3>Then follow up</h3>
       <ol class="next-step__items">{% for item in next_step.check.items[1:] %}<li>{{ item.message }}</li>{% endfor %}</ol>
