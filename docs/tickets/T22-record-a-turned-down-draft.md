@@ -7,17 +7,21 @@ auditors that a suggestion was made and a person chose not to use it.
 
 ## Status
 
-Proposed (22 Dec), waiting on Dana: she asked on 21 Dec what her auditors could see when a draft
-is turned down. The proposal went to her on 22 Dec. Nothing is built until she confirms.
+Built (22 Dec), for Luis to approve. Dana confirmed the plan on 22 Dec: who, when, which claim
+and which missing items, never the draft text, and the claim untouched. Code:
+`app/services/next_step_audit.py`, route `POST /claims/{claim}/next-step/discard`, tests in
+`tests/test_t22_discarded_draft_audit.py`. To show Dana on Monday: as Eli, click "Discard draft"
+on JVM-CL-260015, then switch to Theo and open System evidence: the audit log shows
+`next_step.draft_discarded` for that claim, with Eli's name and the time.
 
 ## Done when
 
-- [ ] Clicking "Discard draft" records one audit entry: who (from the sign-in), when, the claim
+- [x] Clicking "Discard draft" records one audit entry: who (from the sign-in), when, the claim
       number and the codes of the missing items the draft named.
-- [ ] The draft text is never stored, and the claim, its evidence and its status don't change.
-- [ ] The entry is written through a service that checks the adjuster may view the claim, in
+- [x] The draft text is never stored, and the claim, its evidence and its status don't change.
+- [x] The entry is written through a service that checks the adjuster may view the claim, in
       the same transaction as the audit row, the same way as every other change on the desk.
-- [ ] People without `view_claim` and system accounts are refused, and the refusal reveals
+- [x] People without `view_claim` and system accounts are refused, and the refusal reveals
       nothing.
-- [ ] A test for each box above, in a new test file.
-- [ ] Nadia gets the change to check before it ships, because the panel is no longer read-only.
+- [x] A test for each box above, in a new test file.
+- [ ] Nadia gets the change to check before it ships (sent with this ticket), because the panel is no longer read-only.

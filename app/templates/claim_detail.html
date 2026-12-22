@@ -61,7 +61,7 @@
       {% endif %}
       <label for="next-step-note">Draft note (edit it, copy it or ignore it; nothing is saved or sent)</label>
       <textarea id="next-step-note" rows="6">{{ next_step.note.text }}</textarea>
-      <button type="button" class="button button--secondary" data-discard-draft="next-step-note">Discard draft</button>
+      <button type="button" class="button button--secondary" data-discard-draft="next-step-note" data-discard-url="/claims/{{ claim.claim_number }}/next-step/discard" data-csrf="{{ csrf_token }}">Discard draft</button>
       <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status">Draft discarded. Nothing was saved or sent.</p>
       {% endif %}
       <small>The assistant suggests; you decide. It can only read this claim.</small>

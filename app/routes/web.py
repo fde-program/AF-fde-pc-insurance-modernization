@@ -5,7 +5,7 @@ from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.auth import (
     COOKIE_NAME,
@@ -23,6 +23,7 @@ from app.modernization.next_request import REFUSED, Suggestion, Unavailable, sug
 from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
+from app.services.next_step_audit import Refused, record_draft_discarded
 
 router = APIRouter()
 
@@ -389,3 +390,19 @@ def system_evidence(request: Request):
             operations=request.app.state.repositories.operations(),
         ),
     )
+
+
+@router.post("/claims/{claim_number}/next-step/discard")
+def discard_next_step(request: Request, claim_number: str, csrf: str = Form(...)):
+    """T22: note in the audit log that the adjuster turned the suggested note down.
+
+    Who comes from the sign-in; the missing items are worked out on the server. The draft text
+    is never sent here or stored, and the claim is not changed.
+    """
+    actor = require_actor(request)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    try:
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number)
+    except Refused as refused:
+        return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+    return JSONResponse({"recorded": True})
