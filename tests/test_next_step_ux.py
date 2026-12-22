@@ -16,7 +16,7 @@ def page(client, claim):
 def test_panel_leads_with_the_next_action(client):
     text = page(client, "JVM-CL-260015").text
     assert text.index("Do this next") < text.index("What it looked at")
-    assert "Review the evidence waiting below and record a verdict." in text
+    assert "Ask an evidence reviewer to verify the waiting records." in text
 
 
 def test_draft_can_be_discarded_without_a_form(client):

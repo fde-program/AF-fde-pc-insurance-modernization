@@ -456,3 +456,4 @@ details summary { cursor: pointer; font-weight: 700; }
 .ai-summary .constraint-note + form, .ai-summary form { margin-top: var(--space-md); }
 .note-search { margin-top: var(--space-md); }
 .next-step__looked strong { font-weight: 600; }
+.looked-plain { font-weight: 600; }

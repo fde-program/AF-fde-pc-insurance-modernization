@@ -51,19 +51,9 @@
       {% if next_step.check.decided %}<p>This claim is already decided. No next step is suggested.</p>
       {% elif next_step.check.nothing_missing %}<p>Nothing is missing. The claim is ready for a decision review.</p>
       {% else %}
-      {% set actions = {
-        'no_evidence': 'Ask for the first piece of evidence, such as a repair estimate or photos.',
-        'evidence_not_verified': 'Review the evidence waiting below and record a verdict.',
-        'needs_verified_evidence': 'Get one more piece of evidence and verify it.',
-        'limit_not_migrated': 'Look up the limit in the archived records, or ask underwriting.',
-        'deductible_not_migrated': 'Look up the deductible in the archived records, or ask underwriting.',
-        'coverage_unreadable': 'Check the coverage by hand in the source records.',
-        'status_unknown': 'Check the claim status by hand before going further.',
-        'evidence_status_unknown': 'Check each evidence record by hand.',
-      } %}
       {% set first = next_step.check.items[0] %}
       <h3>Do this next</h3>
-      <p class="next-step__action">{{ actions.get(first.code, 'Check this claim by hand.') }}</p>
+      <p class="next-step__action">{{ next_actions.get(first.code, 'Check this claim by hand.') }}</p>
       <p class="next-step__why">Why: {{ first.message }}</p>
       {% if next_step.check.items|length > 1 %}
       <h3>Then follow up</h3>
@@ -78,7 +68,7 @@
     </div>
     <aside class="next-step__looked" aria-label="What it looked at">
       <h3>What it looked at</h3>
-      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<strong>{{ row.ref }}</strong>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
     </aside>
   </div>
 </section>

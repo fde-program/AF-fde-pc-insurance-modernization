@@ -19,7 +19,8 @@ from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.missing_item import not_migrated_messages
-from app.modernization.next_request import Suggestion, Unavailable, suggest_next_step
+from app.modernization.next_request import REFUSED, Suggestion, Unavailable, suggest_next_step
+from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
 
@@ -214,7 +215,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
-        raise HTTPException(status_code=404, detail="Claim not found.")
+        raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
     snapshot_view = coverage_view(claim["coverage_snapshot"])
@@ -267,6 +268,7 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
             next_step=next_step,
+            next_actions=NEXT_STEPS,
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             uw_request=uw_request,
             note_search=note_search,
