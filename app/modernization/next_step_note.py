@@ -24,7 +24,7 @@ from app.modernization.claim_summary import (
 from app.modernization.evidence_prompt import AS400_REF, DECISION_WORDS, EMAIL, PHONE
 from app.modernization.missing_item import GapCheck
 
-PROMPT_VERSION = "next-step-note/v1"
+PROMPT_VERSION = "next-step-note/v2"
 MAX_NOTE_CHARS = 700
 
 NEXT_STEPS = {
@@ -46,6 +46,7 @@ NOTHING_MISSING_NOTE = "Nothing is missing. The claim is ready for a decision re
 
 SYSTEM = (
     "You reword a checklist into a short, plain note for an insurance claims adjuster. "
+    "Start the note with 'Claim <number>:' using the claim number given. "
     "Use only the facts given. Do not add facts, numbers, names or advice. "
     "Never say whether a claim should be approved, denied, paid or covered. "
     "Keep every sentence that starts with 'KEEP:' exactly as written, without the prefix. "
@@ -118,16 +119,22 @@ def _allowed_numbers(check: GapCheck) -> set[str]:
     return set(re.findall(r"\d+", " ".join(i.message for i in check.items)))
 
 
+def has_claim_number(text: str, claim_number: str) -> bool:
+    """The exact claim number as its own token, not inside a longer id."""
+    return re.search(rf"(?<![\w-]){re.escape(claim_number)}(?![\w-])", text) is not None
+
+
 def check_note(text: str, check: GapCheck) -> list[str]:
     """Problems with a model draft; an empty list means it can be shown."""
     problems = []
     if not text.strip():
         problems.append("empty")
-    if len(text) > MAX_NOTE_CHARS:
+    # the "Claim <number>: " prefix we may add doesn't count against the model's length limit
+    if len(text.removeprefix(f"Claim {check.claim_number}: ")) > MAX_NOTE_CHARS:
         problems.append("too long")
     if DECISION_WORDS.search(text):
         problems.append("decision wording")
-    if check.claim_number not in text:
+    if not has_claim_number(text, check.claim_number):
         problems.append("claim number missing")
     if (
         AS400_REF.search(text)
@@ -162,6 +169,9 @@ def draft_note(
     except Exception:  # any other failure still leaves the adjuster a complete note
         return NoteDraft(template_note(check), "template", REASON_DOWN)
     text = reply.text.strip()
+    if text and not has_claim_number(text, check.claim_number):
+        # The number is ours, not the model's: add it rather than throw away a good paraphrase.
+        text = f"Claim {check.claim_number}: {text}"
     if reply.stop_reason != "end_turn" or check_note(text, check):
         return NoteDraft(template_note(check), "template", REASON_HELD_BACK, reply.cost_usd)
     # The AI wording leads, and the full checklist always follows, so no gap can be dropped.

@@ -120,9 +120,11 @@ def test_every_gap_is_shown_even_if_the_model_drops_one():
         assert item.message in draft.text
 
 
-def test_note_without_the_claim_number_is_held_back():
+def test_note_without_the_claim_number_gets_it_added():
+    # Codex review: the number is ours, so a good paraphrase keeps it rather than being dropped.
     draft = draft_note(gap(), FakeModel("A record is waiting. Ask a reviewer to verify it."))
-    assert draft.reason == REASON_HELD_BACK
+    assert draft.source == "ai"
+    assert draft.text.startswith(f"Claim {gap().claim_number}:")
 
 
 def test_legacy_names_people_and_addresses_are_held_back():
