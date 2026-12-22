@@ -8,7 +8,7 @@ that to cost my adjusters no more than a click, even on a surge morning.
 
 ## Status
 
-Proposed (22 Dec), for Luis to approve. Builds on T22, which already records who turned a draft
+Approved by Luis (22 Dec). Builds on T22, which already records who turned a draft
 down, when, on which claim and which items were missing. Not started.
 
 ## How it works
