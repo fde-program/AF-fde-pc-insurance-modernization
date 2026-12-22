@@ -7,7 +7,7 @@ auditors that a suggestion was made and a person chose not to use it.
 
 ## Status
 
-Built (22 Dec), for Luis to approve. Dana confirmed the plan on 22 Dec: who, when, which claim
+Built and approved by Luis (22 Dec). Dana confirmed the plan on 22 Dec: who, when, which claim
 and which missing items, never the draft text, and the claim untouched. Code:
 `app/services/next_step_audit.py`, route `POST /claims/{claim}/next-step/discard`, tests in
 `tests/test_t22_discarded_draft_audit.py`. To show Dana on Monday: as Eli, click "Discard draft"
