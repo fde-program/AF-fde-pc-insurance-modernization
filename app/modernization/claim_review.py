@@ -41,6 +41,11 @@ class ReviewError(ValueError):
     """The review can't go ahead; nothing was changed."""
 
 
+def checkpoint_path_for(database_path: Path) -> Path:
+    """Where paused runs live. The CLI and the approvals page must use the same file."""
+    return database_path.parent / "agent-checkpoints.db"
+
+
 def sqlite_checkpointer(path: Path) -> SqliteSaver:
     path.parent.mkdir(parents=True, exist_ok=True)
     saver = SqliteSaver(sqlite3.connect(path, check_same_thread=False))

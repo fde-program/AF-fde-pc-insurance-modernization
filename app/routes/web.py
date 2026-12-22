@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import threading
 from datetime import date
 from urllib.parse import quote
 
@@ -14,6 +16,7 @@ from app.auth import (
     require_permission,
     verify_csrf,
 )
+from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
@@ -366,4 +369,118 @@ def system_evidence(request: Request):
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
+    )
+
+
+DRAFT_COLUMNS = """
+    d.id, d.claim_number, d.proposed_json, d.status, d.reason, d.created_at, d.decided_at,
+    d.reviewer_id, requester.name AS requester_name, reviewer.name AS reviewer_name,
+    c.status AS claim_status
+    FROM agent_drafts d
+    LEFT JOIN claims c ON c.claim_number = d.claim_number
+    JOIN actors requester ON requester.id = d.requester_id
+    LEFT JOIN actors reviewer ON reviewer.id = d.reviewer_id
+"""
+
+
+def _draft_rows(request: Request) -> tuple[list[dict], list[dict]]:
+    """Waiting and recently decided drafts, read from agent_drafts; no model is used."""
+    with connect(request.app.state.settings.database_path) as connection:
+        waiting = connection.execute(
+            f"SELECT {DRAFT_COLUMNS} WHERE d.status = 'waiting' ORDER BY d.id"  # noqa: S608
+        ).fetchall()
+        decided = connection.execute(
+            f"SELECT {DRAFT_COLUMNS} WHERE d.status IN ('approved', 'rejected')"  # noqa: S608
+            " ORDER BY d.decided_at DESC, d.id DESC LIMIT 10"
+        ).fetchall()
+
+    def view(row) -> dict:
+        proposed = json.loads(row["proposed_json"])
+        target = str(proposed.get("target_status", "")).replace("_", " ").capitalize()
+        return {
+            **dict(row),
+            "change": f"Move to {target}",
+            "proposed_reason": proposed.get("reason", ""),
+            # An approval saved but not yet carried out (the run stopped part way).
+            "unfinished": row["status"] == "approved"
+            and row["claim_status"] != proposed.get("target_status"),
+        }
+
+    return [view(row) for row in waiting], [view(row) for row in decided]
+
+
+_DESK_LOCK = threading.Lock()
+
+
+def _claim_desk(request: Request):
+    """The claim desk, built the first time an adjuster decides (it needs the model)."""
+    with _DESK_LOCK:  # concurrent first decisions share one desk and one checkpointer
+        if request.app.state.claim_desk is None:
+            from app.modernization.claim_review import ClaimDesk, checkpoint_path_for
+
+            database_path = request.app.state.settings.database_path
+            request.app.state.claim_desk = ClaimDesk(
+                database_path, checkpoint_path_for(database_path)
+            )
+    return request.app.state.claim_desk
+
+
+@router.get("/approvals", response_class=HTMLResponse)
+def approvals(request: Request):
+    require_permission(request, Permission.TRANSITION_CLAIM)
+    waiting, decided = _draft_rows(request)
+    return templates(request).TemplateResponse(
+        request,
+        "approvals.html",
+        page_context(request, title="Agent approvals", waiting=waiting, decided=decided),
+    )
+
+
+@router.post("/approvals/{draft_id}")
+def decide_draft(
+    request: Request,
+    draft_id: int,
+    decision: str = Form(...),
+    reason: str = Form(""),
+    csrf: str = Form(...),
+):
+    actor = require_permission(request, Permission.TRANSITION_CLAIM)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    from app.modernization.claim_review import ReviewError
+
+    if decision not in ("approve", "reject"):
+        return redirect("/approvals", error="Choose approve or reject.")
+    if decision == "reject" and not reason.strip():
+        return redirect("/approvals", error="Give a reason to reject this change.")
+    try:
+        _claim_desk(request).review(
+            draft_id=draft_id, reviewer_id=actor.id, decision=decision, reason=reason
+        )
+    except (ReviewError, DomainError) as exc:
+        return redirect("/approvals", error=str(exc))
+    except Exception:  # the model or checkpoint store failed
+        logging.getLogger("loss_desk.approvals").exception("draft %s review failed", draft_id)
+        with connect(request.app.state.settings.database_path) as connection:
+            row = connection.execute(
+                "SELECT status FROM agent_drafts WHERE id = ?", (draft_id,)
+            ).fetchone()
+        if row is not None and row["status"] != "waiting":
+            return redirect(
+                "/approvals",
+                error="Your decision is saved, but the agent could not finish it. "
+                "Use Finish under Recently decided to try again.",
+            )
+        return redirect(
+            "/approvals", error="The agent is not available right now. Nothing was changed."
+        )
+    if decision == "reject":
+        return redirect("/approvals", notice="Rejected. The claim was not changed.")
+    draft = _claim_desk(request)._draft(draft_id)
+    target = json.loads(draft["proposed_json"]).get("target_status")
+    claim = request.app.state.repositories.get_claim(draft["claim_number"])
+    if claim is not None and claim["status"] == target:
+        return redirect("/approvals", notice=f"Approved. {draft['claim_number']} moved.")
+    return redirect(
+        "/approvals",
+        error=f"Approved, but {draft['claim_number']} could not move; open the claim to check.",
     )

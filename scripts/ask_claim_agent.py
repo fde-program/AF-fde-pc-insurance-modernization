@@ -22,7 +22,7 @@ from datetime import date
 
 from app.config import Settings
 from app.db import connect
-from app.modernization.claim_review import ClaimDesk
+from app.modernization.claim_review import ClaimDesk, checkpoint_path_for
 from app.modernization.llm_client import KEY_ENV
 
 
@@ -50,7 +50,7 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings.from_env()
-    checkpoints = settings.database_path.parent / "agent-checkpoints.db"
+    checkpoints = checkpoint_path_for(settings.database_path)
     if args.command == "drafts":
         with connect(settings.database_path) as connection:
             rows = connection.execute(

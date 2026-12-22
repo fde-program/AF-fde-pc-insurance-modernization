@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -45,6 +46,17 @@ SECURITY_HEADERS = {
 }
 
 
+def when(value: str | None) -> str:
+    """An ISO UTC timestamp as a readable date and time, e.g. "21 Dec 2026, 14:05 UTC"."""
+    if not value:
+        return ""
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return str(value)
+    return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or Settings.from_env()
 
@@ -66,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["money"] = lambda value: f"${value:,.0f}"
     templates.env.filters["coverage"] = coverage_view
+    templates.env.filters["when"] = when
     app.state.settings = active_settings
     app.state.repositories = repositories
     app.state.templates = templates
@@ -87,6 +100,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ai_cache = SummaryCache()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
+    # Built on the first approval POST, never at start or on page load (needs the model key).
+    app.state.claim_desk = None
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(web.router)

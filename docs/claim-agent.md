@@ -49,6 +49,17 @@ per proposed change), and the adjuster's decision resumes it in the same convers
 - The status change is keyed by the server's request id, stored in the same transaction, so
   a retry or a repeated resume moves the claim once.
 
+## The approvals page
+
+Adjusters (anyone with `transition_claim`) see **Agent approvals** in the menu (`/approvals`).
+It lists each waiting proposal with the claim number, the change in plain words, the reason
+the agent gave, who asked and when, plus Approve and Reject buttons. Rejecting needs a reason.
+Below that, **Recently decided** shows the last ten decisions with reviewer and reason. The page
+reads `agent_drafts` only: no policyholder details, narrative or AS400 reference, and no model
+call on page load. A decision goes through `ClaimDesk.review`, which resumes the paused run; if
+that resume fails, the decision stays saved and a **Finish** button under Recently decided lets the same adjuster complete it.
+Other roles get 403 on both the page and the form.
+
 ## Open questions for the client lead
 
 - May an adjuster read any claim, or only claims assigned to them?
