@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
+from app.display import when
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["money"] = lambda value: f"${value:,.0f}"
     templates.env.filters["coverage"] = coverage_view
+    templates.env.filters["when"] = when
     app.state.settings = active_settings
     app.state.repositories = repositories
     app.state.templates = templates
@@ -87,6 +89,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ai_cache = SummaryCache()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
+    # Built on the first approval POST, never at start or on page load (needs the model key).
+    app.state.claim_desk = None
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(web.router)
