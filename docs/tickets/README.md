@@ -10,15 +10,15 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 
 | Ticket | What it is | Luis's verdict | Status (21 Dec) |
 | --- | --- | --- | --- |
-| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Sent back (21 Dec), fixed | Done |
+| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Approved (21 Dec, after fixes) | Done |
 | T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Approved (21 Dec) | Done |
-| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Sent back (21 Dec), fixed | Done |
+| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Approved (21 Dec, after fixes) | Done |
 | T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Approved (21 Dec) | Done |
-| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Sent back (21 Dec), fixed | Done |
-| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Sent back (21 Dec), fixed | Done |
+| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Approved (21 Dec, after fixes) | Done |
+| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Approved (21 Dec, after fixes) | Done |
 | T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Approved (21 Dec) | Done |
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
-| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Sent back (21 Dec), fixed | In progress: live run carried forward |
+| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Sent back twice (21 Dec), fixed | Waiting on Dana's go-ahead for the live run |
 
 # Week 2 tickets: finding the right policy wording
 

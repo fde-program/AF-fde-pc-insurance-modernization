@@ -7,15 +7,10 @@ that I can judge it before adjusters rely on it.
 
 ## Status
 
-In progress (21 Dec): offline results in
-[next-request-evaluation.md](../next-request-evaluation.md): 6/6 and 6/6, no unsafe notes.
-
-Carried forward, with a date:
-
-- A live run on Bedrock: waits on Dana's go-ahead to send the checklist facts to the AI service
-  (the same question as Week 1). Planned for Wednesday 23 Dec once she answers.
-- Emailing Dana the misses: there are none in the offline run; the live-run results go to her the
-  same day they exist, and the open ones are named in Monday's demo.
+Waiting on Dana's go-ahead (21 Dec). The offline part is done: results in
+[next-request-evaluation.md](../next-request-evaluation.md), 6/6 and 6/6, no unsafe notes, no
+misses. The live run on Bedrock is waiting on Dana's go-ahead to send the checklist facts to the
+AI service (the same question as Week 1). Nothing more can close until she answers.
 
 ## Done when
 
@@ -25,4 +20,7 @@ Carried forward, with a date:
 - [x] Every draft note is checked for decision wording and policyholder details; the target is
       zero of each.
 - [x] Runs with no network, with the model stood in, as part of `pytest`.
-- [ ] Misses go to Dana by email the same day, and the open ones are named in Monday's demo.
+- [x] Misses go to Dana by email the same day they're found. The offline run found none, and
+      Dana was told the offline results on 21 Dec.
+- [ ] Waiting on Dana's go-ahead: the live run on Bedrock, with its results emailed to her the
+      same day and any misses named in Monday's demo.
