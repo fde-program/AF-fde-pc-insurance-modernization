@@ -6,7 +6,7 @@ As a claim supervisor, I want the right note found even when I word things diffe
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 2 of 16 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 3 of 16 done; the open boxes say why.
 
 Status on 9 Dec: Not started
 
@@ -43,9 +43,9 @@ questions the way the notes are written, so plain word matching isn't enough.
 - [ ] We compare against today's word-matching search. Today it passes two of the three original
       questions; on the first it gives the right note and the claim's loss statement equal
       scores. The new search passes all of them. (Not done: no new search; carried forward)
-- [ ] Notes without a fingerprint still turn up, with the same "Awaiting backfill" label the claim
+- [x] Notes without a fingerprint still turn up, with the same "Awaiting backfill" label the claim
       page already uses. (Not "unverified": in the desk, verified means a reviewer has checked the
-      note.) (Not done: search results don't show the label yet; only the evidence list does; carried forward)
+      note.) (app/templates/claim_detail.html note search results; tests/test_carry_forward_week1.py)
 
 ## Your Friday checklist
 
