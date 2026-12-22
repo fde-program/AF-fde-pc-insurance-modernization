@@ -66,9 +66,9 @@ flowchart TD
 ```mermaid
 flowchart LR
     A[Adjuster opens a claim] --> B[The desk checks status,<br/>evidence and coverage]
-    B --> C[It names what's still missing]
+    B --> C[It says what to do next,<br/>then any follow-ups]
     C --> D[It drafts the next-step note<br/>and shows what it read]
-    D --> E[The adjuster decides<br/>and sends it]
+    D --> E[The adjuster sends it,<br/>edits it or discards it]
 ```
 
 It suggests; the adjuster decides. It never approves, denies or pays, never gives itself more

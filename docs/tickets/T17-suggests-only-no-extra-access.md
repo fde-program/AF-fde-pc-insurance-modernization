@@ -20,3 +20,11 @@ Done (21 Dec): `app/modernization/next_request.py`, tests in
 - [x] The tool list is fixed in code. A test proves a request (or a prompt) asking for more
       tools or another role changes nothing.
 - [x] Nadia gets a one-page summary of the above to check.
+
+## Working assumption
+
+Nadia (21 Dec) couldn't settle whether anything more needs checking before adjusters use it, and
+asked for a working assumption. Assumption: the rules in
+[next-request-access.md](../next-request-access.md) are enough for adjusters to use the panel,
+because it only reads, has no submit button and sends no private details to the model. If Nadia
+asks for more checks, they become a new ticket before the live Bedrock run.

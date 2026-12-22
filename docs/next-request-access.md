@@ -7,7 +7,7 @@ that proves each point. Code: `app/modernization/next_request.py`. Tests:
 | Rule | How it's enforced | Test |
 | --- | --- | --- |
 | It only reads | No write call exists in the module; one entry point, read-only repositories | `test_no_write_path_exists_in_the_module`, `test_it_never_writes` (claims, evidence, events, audit log and payments unchanged) |
-| It can't approve, deny, pay or change status | It has no such tool; the claim page panel has no form or button | `test_panel_never_posts_anything` |
+| It can't approve, deny, pay or change status | It has no such tool; the claim page panel has no form and no submit button (Discard draft only clears the text on screen) | `test_panel_never_posts_anything`, `test_draft_can_be_discarded_without_a_form` |
 | Who is asking comes from the sign-in | The route passes the signed-in actor id; the function takes no role or permission argument | `test_the_caller_cannot_widen_access_through_arguments` |
 | Deny by default | Unknown people, system accounts (`fnol.bridge`) and roles without `view_claim` are refused before any claim is read | `test_unknown_people_and_system_accounts_are_refused` |
 | A refusal reveals nothing | "Not allowed" and "no such claim" get the same words | `test_unknown_claim_gets_the_same_refusal` |
@@ -15,3 +15,6 @@ that proves each point. Code: `app/modernization/next_request.py`. Tests:
 | No private details leave the desk | Only the claim number, status and missing-item messages go to the model; drafts with names, addresses, phone numbers, emails or legacy references are held back | `test_only_checklist_facts_are_sent_to_the_model`, `test_legacy_names_people_and_addresses_are_held_back` |
 | Outages fail safe | A database error gives "can't read this claim right now", never a guess | `test_gaps_found_in_the_workflow_have_safe_defaults` |
 | The panel is for adjusters | Other roles don't see it on the claim page | `test_panel_is_for_adjusters_only` |
+
+**Working assumption (21 Dec):** these rules are enough for adjusters to use the panel. Any
+extra check Nadia asks for becomes a new ticket before the live Bedrock run.
