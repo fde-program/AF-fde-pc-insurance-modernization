@@ -457,3 +457,9 @@ details summary { cursor: pointer; font-weight: 700; }
 .note-search { margin-top: var(--space-md); }
 .next-step__looked strong { font-weight: 600; }
 .looked-plain { font-weight: 600; }
+
+.not-applied {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: #6b5a2e;
+}
