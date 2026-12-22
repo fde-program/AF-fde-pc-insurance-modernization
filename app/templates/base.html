@@ -32,12 +32,12 @@
     <div class="work-area">
       <header class="context-bar">
         <div>
-          <span class="context-label">Current authority</span>
+          <span class="context-label">Signed in as</span>
           <strong>{{ current_actor.name }}</strong>
           <span>{{ current_actor.title }}</span>
         </div>
         <details class="role-switcher">
-          <summary>Switch local role</summary>
+          <summary>Switch role (demo)</summary>
           <div class="role-menu">
             {% for actor in actors %}
             <form action="/session" method="post">
