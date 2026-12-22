@@ -25,4 +25,9 @@ on JVM-CL-260015, then switch to Theo and open System evidence: the audit log sh
       nothing. Since 22 Dec, anyone who isn't an adjuster is refused too, because only adjusters
       see the panel (`tests/test_t22_adjusters_only.py`).
 - [x] A test for each box above, in a new test file.
-- [x] Nadia gets the change to check before it ships, because the panel is no longer read-only. (Sent to her on 22 Dec with the code and tests; her answer goes here.)
+- [x] Nadia gets the change to check before it ships, because the panel is no longer read-only. (Sent to her on 22 Dec. Nadia, 22 Dec: "T22 is the right shape", and the service is the right
+      place for the permission rule. Her two questions, answered: turning a draft down writes no
+      application log line of its own, only the audit row (`tests/test_t22_no_log_line.py`). The
+      web server's request log records the URL, which holds the claim number but no name and no
+      claim details. The adjuster's name and the item codes are kept only in the audit table,
+      shown on the System evidence page to the technical lead.)
