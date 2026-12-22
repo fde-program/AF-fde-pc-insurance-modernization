@@ -398,7 +398,7 @@ def system_evidence(request: Request):
 DRAFT_COLUMNS = """
     d.id, d.claim_number, d.proposed_json, d.status, d.reason, d.created_at, d.decided_at,
     d.reviewer_id, requester.name AS requester_name, reviewer.name AS reviewer_name,
-    c.status AS claim_status
+    d.thread_id, d.interrupt_id, c.status AS claim_status
     FROM agent_drafts d
     LEFT JOIN claims c ON c.claim_number = d.claim_number
     JOIN actors requester ON requester.id = d.requester_id
@@ -417,16 +417,27 @@ def _draft_rows(request: Request) -> tuple[list[dict], list[dict]]:
             " ORDER BY d.decided_at DESC, d.id DESC LIMIT 10"
         ).fetchall()
 
+    from app.modernization.claim_review import checkpoint_path_for, paused_interrupt_ids
+
+    checkpoints = checkpoint_path_for(request.app.state.settings.database_path)
+
     def view(row) -> dict:
         proposed = json.loads(row["proposed_json"])
         target = str(proposed.get("target_status", "")).replace("_", " ").capitalize()
+        not_applied = row["status"] == "approved" and row["claim_status"] != proposed.get(
+            "target_status"
+        )
+        # Only a run that is still paused can be finished; one that ended on a business
+        # rule (say, missing verified evidence) is shown as not applied, with no button.
+        paused = not_applied and row["interrupt_id"] in paused_interrupt_ids(
+            checkpoints, row["thread_id"]
+        )
         return {
             **dict(row),
             "change": f"Move to {target}",
             "proposed_reason": proposed.get("reason", ""),
-            # An approval saved but not yet carried out (the run stopped part way).
-            "unfinished": row["status"] == "approved"
-            and row["claim_status"] != proposed.get("target_status"),
+            "unfinished": paused,
+            "not_applied": not_applied and not paused,
         }
 
     return [view(row) for row in waiting], [view(row) for row in decided]

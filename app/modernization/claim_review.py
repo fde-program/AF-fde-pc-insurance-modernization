@@ -53,6 +53,24 @@ def sqlite_checkpointer(path: Path) -> SqliteSaver:
     return saver
 
 
+def paused_interrupt_ids(checkpoint_path: Path, thread_id: str) -> set[str]:
+    """Interrupts still waiting in a run, read from the checkpoint file (no model needed)."""
+    if not checkpoint_path.exists():
+        return set()
+    saved = sqlite_checkpointer(checkpoint_path).get_tuple(
+        {"configurable": {"thread_id": thread_id}}
+    )
+    if saved is None:
+        return set()
+    ids: set[str] = set()
+    for _task, channel, value in saved.pending_writes or []:
+        if channel == "__interrupt__":
+            for item in value if isinstance(value, (list, tuple)) else [value]:
+                if getattr(item, "id", None):
+                    ids.add(item.id)
+    return ids
+
+
 @dataclass
 class ClaimDesk:
     database_path: Path

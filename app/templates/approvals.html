@@ -56,6 +56,8 @@
           <input type="hidden" name="decision" value="approve">
           <button type="submit" class="button button--quiet">Finish</button>
         </form>
+        {% elif draft.not_applied %}
+        <p class="not-applied">Not applied: the claim's rules stopped this change. Nothing was changed.</p>
         {% endif %}
       </td>
       <td data-label="Reviewer">{{ draft.reviewer_name }}</td>
