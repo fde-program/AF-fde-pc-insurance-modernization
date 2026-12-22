@@ -6,7 +6,7 @@ As the Claims Operations Director, I want claims work to carry on if the AI is s
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 13 of 13 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
 
 Status on 9 Dec: In progress in [PR #9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9):
 the AI-off setting, the "AI summary unavailable" and "AI summary held back" messages, and the
@@ -24,29 +24,29 @@ off, claims work carries on as if it weren't there.
 
 ## Done when
 
-- [x] Every existing page and action works the same as before, and the existing tests pass
-      without changes. (full test suite passes; pinned files unchanged, tests/test_handoff.py)
-- [x] One setting switches the AI off. (LOSS_DESK_AI, off by default; test tests/test_claim_summary.py)
-- [x] Whenever the AI is switched off, slow, down or over budget, the supervisor sees, within 10
-      seconds (or whatever wait Dana picks, question 8 in the README): (10-second wait in app/modernization/llm_client.py; tests in tests/test_claim_summary.py)
-  - [x] the claim's original evidence notes, in full, exactly as they'd see them without AI (evidence register always shown; tests/test_claim_summary.py)
-  - [x] one plain message above them: "AI summary unavailable right now. The evidence notes below
-        are complete." (app/modernization/claim_summary.py; tests/test_claim_summary.py)
-  - [x] no error page, blank box, spinner that never ends, or technical error code (slow, down and over-budget stand-ins show the message; tests/test_claim_summary.py)
-- [x] A question typed while the AI is unavailable gets the same message plus links to the
+- [ ] Every existing page and action works the same as before, and the existing tests pass
+      without changes.
+- [ ] One setting switches the AI off.
+- [ ] Whenever the AI is switched off, slow, down or over budget, the supervisor sees, within 10
+      seconds (or whatever wait Dana picks, question 8 in the README):
+  - [ ] the claim's original evidence notes, in full, exactly as they'd see them without AI
+  - [ ] one plain message above them: "AI summary unavailable right now. The evidence notes below
+        are complete."
+  - [ ] no error page, blank box, spinner that never ends, or technical error code
+- [ ] A question typed while the AI is unavailable gets the same message plus links to the
       matching evidence notes. The lines about missing limits, such as claim 250902's, come
-      straight from the claim's coverage and still appear. (note search with links in app/modernization/claim_summary.py; tests/test_claim_summary_search.py; 250902 lines in tests/test_claim_summary.py)
-- [x] If the AI is working but its summary fails our checks (for example a decision word, a
+      straight from the claim's coverage and still appear.
+- [ ] If the AI is working but its summary fails our checks (for example a decision word, a
       missing link, or an amount that isn't in the notes), the supervisor never sees that summary.
       They see the full evidence notes and one plain message: "AI summary held back: it didn't
-      pass our checks. The evidence notes below are complete." (tests/test_claim_summary.py, held-back test)
-- [x] Every summary is labelled either "Written by AI" or "No AI summary", so a supervisor can
-      always tell which they are reading. The 250902 lines and the evidence links show either way. (both labels in app/modernization/claim_summary.py; tests/test_claim_summary.py)
-- [x] A failed AI request never stops someone saving their work. (the summary runs only on the claim page view; no save route calls it, app/routes/web.py)
-- [x] The AI feature never writes to claims, evidence, the history or payment instructions, and a
-      test checks this. (tests/test_claim_summary.py, summary-never-writes test)
-- [x] The partner feed, the Polaris feed and payment instructions aren't affected. (FNOL, mirror import and outbox tests pass unchanged)
-- [x] The operations guide has a short section on how to switch the AI off in an emergency. (docs/operations.md, "Switching the AI summary off")
+      pass our checks. The evidence notes below are complete."
+- [ ] Every summary is labelled either "Written by AI" or "No AI summary", so a supervisor can
+      always tell which they are reading. The 250902 lines and the evidence links show either way.
+- [ ] A failed AI request never stops someone saving their work.
+- [ ] The AI feature never writes to claims, evidence, the history or payment instructions, and a
+      test checks this.
+- [ ] The partner feed, the Polaris feed and payment instructions aren't affected.
+- [ ] The operations guide has a short section on how to switch the AI off in an emergency.
 
 ## Not in this ticket
 

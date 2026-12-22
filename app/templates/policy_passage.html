@@ -5,9 +5,9 @@
   <div><h1><code>{{ view.document_id }}</code></h1><p>Policy {{ view.policy_number }} · {{ view.section }} · in force {{ view.in_force_from }} to {{ view.in_force_until }}</p></div>
 </header>
 {% if view.in_force_on_loss_date %}
-<p class="constraint-note">This is the version in force on the loss date ({{ view.loss_date|when }}), so it's the one used for this claim.{% if view.replaced_by %} It was later replaced by <code>{{ view.replaced_by }}</code>{% if view.replaced_reason %} ({{ view.replaced_reason }}){% endif %}, after the loss.{% endif %}{% if view.replaces %} It replaced <code>{{ view.replaces }}</code>{% if view.reason %} ({{ view.reason }}){% endif %}.{% endif %}</p>
+<p class="constraint-note">This is the version in force on the loss date ({{ view.loss_date }}), so it's the one used for this claim.{% if view.replaced_by %} It was later replaced by <code>{{ view.replaced_by }}</code>{% if view.replaced_reason %} ({{ view.replaced_reason }}){% endif %}, after the loss.{% endif %}{% if view.replaces %} It replaced <code>{{ view.replaces }}</code>{% if view.reason %} ({{ view.reason }}){% endif %}.{% endif %}</p>
 {% else %}
-<p class="constraint-note constraint-note--warning">This version was not in force on the loss date ({{ view.loss_date|when }}). It is shown for reference only; the claim uses the version in force on that date.</p>
+<p class="constraint-note constraint-note--warning">This version was not in force on the loss date ({{ view.loss_date }}). It is shown for reference only; the claim uses the version in force on that date.</p>
 {% endif %}
 <p class="constraint-note">Policyholder details are withheld.</p>
 <pre class="policy-document">{{ view.before }}<mark id="passage">{{ view.passage }}</mark>{{ view.after }}</pre>

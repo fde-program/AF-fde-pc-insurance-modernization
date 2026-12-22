@@ -15,17 +15,17 @@
     <h2 id="queue-title">Claims needing attention</h2>
     <a href="/claims">Open the full register</a>
   </div>
-  {% if dashboard.recent_claims|rejectattr('status', 'in', ['APPROVED', 'DENIED'])|list %}
+  {% if dashboard.recent_claims %}
   <div class="ledger-table-wrap">
     <table class="ledger-table">
       <thead><tr><th>Claim</th><th>Policyholder</th><th>Loss</th><th>Incident</th><th>Status</th></tr></thead>
       <tbody>
-      {% for claim in dashboard.recent_claims if claim.status not in ('APPROVED', 'DENIED') %}
+      {% for claim in dashboard.recent_claims %}
       <tr>
         <td data-label="Claim"><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span><code>{{ claim.policy_number }}</code></span></td>
         <td data-label="Policyholder">{{ claim.holder_name }}</td>
         <td data-label="Loss">{{ claim.loss_type }}</td>
-        <td data-label="Incident"><time datetime="{{ claim.incident_date }}">{{ claim.incident_date|when }}</time></td>
+        <td data-label="Incident"><time datetime="{{ claim.incident_date }}">{{ claim.incident_date }}</time></td>
         <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></td>
       </tr>
       {% endfor %}
