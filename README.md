@@ -122,6 +122,7 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Troubleshooting](docs/troubleshooting.md)
 - [Repository map](docs/repository-map.md)
 - [Engineering evidence handoff](docs/handoff.md)
+- [Team handoff (what runs, who owns what, open items)](docs/team-handoff.md)
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
 - [An honest read of the system (for the client)](docs/system-read.md)
 

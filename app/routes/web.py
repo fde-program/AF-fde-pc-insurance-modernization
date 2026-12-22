@@ -5,7 +5,7 @@ from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.auth import (
     COOKIE_NAME,
@@ -18,8 +18,12 @@ from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Rol
 from app.legacy.coverage import coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.missing_item import not_migrated_messages
+from app.modernization.next_request import REFUSED, Suggestion, Unavailable, suggest_next_step
+from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
+from app.services.next_step_audit import Refused, record_draft_discarded
 
 router = APIRouter()
 
@@ -212,11 +216,11 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
-        raise HTTPException(status_code=404, detail="Claim not found.")
+        raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
     snapshot_view = coverage_view(claim["coverage_snapshot"])
-    ai_summary = note_search = policy_search = None
+    ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
         if pq.strip():
@@ -231,10 +235,25 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
                 note=missing,
             )
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
+        # The page shows the rules-only note: no model call (and no cost) on every page view.
+        found = suggest_next_step(state.repositories, actor.id, claim_number)
+        next_step = found if isinstance(found, (Suggestion, Unavailable)) else None
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
-    current = ClaimStatus(claim["status"])
-    transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    try:
+        current = ClaimStatus(claim["status"])
+    except ValueError:  # unknown status: show the page and the manual-check warning, no actions
+        transitions = []
+    else:
+        transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    missing_coverage = [
+        f"{line.label.lower()} limit" for line in snapshot_view.lines if line.amount_usd is None
+    ] + [line.label.lower() for line in snapshot_view.deductibles if line.amount_usd is None]
+    uw_request = (
+        ", ".join(missing_coverage[:-1]) + " and " + missing_coverage[-1]
+        if len(missing_coverage) > 1
+        else "".join(missing_coverage)
+    )
     mirror_diverged = (
         claim["policy_status"] != "ACTIVE"
         or json.loads(claim["policy_coverage_json"]) != claim["coverage_snapshot"]
@@ -249,6 +268,10 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
+            next_step=next_step,
+            next_actions=NEXT_STEPS,
+            not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
+            uw_request=uw_request,
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,
@@ -367,3 +390,19 @@ def system_evidence(request: Request):
             operations=request.app.state.repositories.operations(),
         ),
     )
+
+
+@router.post("/claims/{claim_number}/next-step/discard")
+def discard_next_step(request: Request, claim_number: str, csrf: str = Form(...)):
+    """T22: note in the audit log that the adjuster turned the suggested note down.
+
+    Who comes from the sign-in; the missing items are worked out on the server. The draft text
+    is never sent here or stored, and the claim is not changed.
+    """
+    actor = require_actor(request)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    try:
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number)
+    except Refused as refused:
+        return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+    return JSONResponse({"recorded": True})
