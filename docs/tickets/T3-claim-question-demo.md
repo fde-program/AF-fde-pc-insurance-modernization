@@ -6,7 +6,7 @@ As a claim supervisor, I want a short summary of a claim's evidence and answers 
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). The checklist below has not been re-checked box by box, so the ticket stays open; anything not built is carried forward.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 9 of 17 done; the open boxes say why.
 
 Status on 9 Dec: In progress. The summary prompt, its output check and the claim 250902 wording are built and tested on Amazon Nova Lite. The supervisor page, questions and the reading-time check are not built yet.
 
@@ -24,44 +24,59 @@ to end.
 
 ## Done when
 
-- [ ] Anyone whose role is allowed to use it can open a claim, open or decided, see its summary
-      and type a question about it. (Which roles is question 7 in the README.)
-- [ ] The summary and answers come only from that claim's evidence notes and the coverage copied
+- [x] Anyone whose role is allowed to use it can open a claim, open or decided, see its summary
+      and type a question about it. (Which roles is question 7 in the README.) (adjusters only,
+      the default here; app/routes/web.py; tests/test_claim_summary.py,
+      tests/test_claim_summary_search.py)
+- [x] The summary and answers come only from that claim's evidence notes and the coverage copied
       onto the claim when it was opened, not the policy's current coverage, which can change.
-      Nothing leaks in from other claims.
+      Nothing leaks in from other claims. (app/modernization/claim_summary.py reads the claim's
+      coverage_snapshot; the note search is claim-scoped, tests/test_modernization_baseline.py)
 - [ ] Every summary and answer, apart from the fixed reply about decisions below, shows links to
-      what it was based on, always on screen:
-  - [ ] links to the evidence notes it used
-  - [ ] a link to the claim's coverage section when the answer is about coverage
-  - [ ] a list of the notes it searched when it found nothing
-- [ ] If the evidence doesn't cover the question, it says so instead of making something up.
-- [ ] If a limit or deductible is missing, the summary and any answer about it say so plainly and
+      what it was based on, always on screen: (Not done: the coverage link below is missing; carried forward)
+  - [x] links to the evidence notes it used (tests/test_claim_summary.py, labelled summary
+        links every cited note; note search lists links)
+  - [ ] a link to the claim's coverage section when the answer is about coverage (Not done:
+        questions get note links only, no written answer and no coverage link; carried forward)
+  - [x] a list of the notes it searched when it found nothing (claim page: "No note matches
+        those words. Every note is listed below.")
+- [x] If the evidence doesn't cover the question, it says so instead of making something up.
+      (note search says "No note matches"; summaries outside the evidence are held back by
+      check_output, tests/test_claim_summary.py)
+- [x] If a limit or deductible is missing, the summary and any answer about it say so plainly and
       never guess. For claim 250902 they say "The dwelling limit never came over from the old
       system, so it can't be shown." and "The deductible never came over from the old system, so it
       can't be shown." No amount appears: not $0, not a figure from another coverage line or the
       policy, and not an estimate. The wording never suggests whether the loss is or isn't covered.
       These lines come straight from the claim's coverage, so they work even when the AI is
-      unavailable.
-- [ ] It doesn't summarise or explain the claim's status or decision. Asked about them, it says
+      unavailable. (tests/test_claim_summary.py, claim 250902 in every outcome, AI off
+      included)
+- [x] It doesn't summarise or explain the claim's status or decision. Asked about them, it says
       "Decisions are recorded on the claim page by the adjuster." Nothing it writes says approve,
-      deny, pay or anything that sounds like a decision.
-- [ ] Every summary and answer says whether the AI wrote it, so a supervisor can always tell
+      deny, pay or anything that sounds like a decision. (tests/test_claim_summary_search.py,
+      fixed reply; tests/test_claim_summary.py, decision wording held back)
+- [x] Every summary and answer says whether the AI wrote it, so a supervisor can always tell
       when it didn't. AI-written ones also show which AI model wrote it and roughly what it cost.
-- [ ] Using it never changes the claim, its evidence or its status.
+      (app/templates/claim_detail.html shows model and cost; tests/test_claim_summary.py)
+- [x] Using it never changes the claim, its evidence or its status. (tests/test_claim_summary.py,
+      test_summary_never_writes)
 - [ ] **Reading-time check.** We write five made-up open storm claims, each with eight to twelve
       evidence notes. For each claim, a supervisor first decides what the claim needs next and how
       urgent it is from the summary and its links alone, and writes that down. Then they read
       every note and decide again. We time both. (Doing the summary first means the full read
       benefits from already knowing the claim, so any time saved is, if anything, understated. It
       also makes the same call likelier the second time, so agreement is a weak signal on its
-      own.)
-  - [ ] Same call on at least four of the five claims.
-  - [ ] The summary route takes no more than half the full-read time in total.
+      own.) (Not done: no storm claims or timings in the repo; carried forward)
+  - [ ] Same call on at least four of the five claims. (Not done: check not run; carried forward)
+  - [ ] The summary route takes no more than half the full-read time in total. (Not done: check
+        not run; carried forward)
   - [ ] Dana has confirmed both targets beforehand (question 3 in the README), and we write down
-        both times and every miss.
+        both times and every miss. (Waiting on Dana: question 3)
   - [ ] We present the result as a first sign, not proof. A fair trial needs several supervisors
-        on real claims after a wind event, which we'd propose after Friday.
+        on real claims after a wind event, which we'd propose after Friday. (Not done: no result
+        to present; carried forward)
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
+      (Not done: no record in the repo of this showing; carried forward)
 
 If the answer to question 1 or 2 is no, there are no AI-written summaries or answers, and the
 boxes above apply to what's left: the evidence search with its links, the missing-limit lines
