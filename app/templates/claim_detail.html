@@ -4,36 +4,79 @@
 <header class="claim-head">
   <div>
     <div class="claim-id-line"><h1>{{ claim.claim_number }}</h1><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></div>
-    <p>{{ claim.loss_type }} on {{ claim.incident_date }}, {{ claim.location }}</p>
+    <p>{{ claim.loss_type }} on {{ claim.incident_date|when }}, {{ claim.location }}</p>
   </div>
   <dl>
     <div><dt>Assigned</dt><dd>{{ claim.assigned_name }}</dd></div>
-    <div><dt>Legacy case</dt><dd>{{ claim.legacy_case_ref }}</dd></div>
+    <div><dt>Legacy case</dt><dd>{% if claim.legacy_case_ref == "AS400-000000" %}Unknown (pre-migration) <small class="muted-code" title="Placeholder, not a real reference">{{ claim.legacy_case_ref }}</small>{% else %}{{ claim.legacy_case_ref }}{% endif %}</dd></div>
   </dl>
 </header>
 
 <section class="claim-survey" aria-label="Claim evidence line">
-  <div class="survey-block survey-block--coverage">
+  <div class="survey-block survey-block--coverage" id="coverage">
     <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% else %}Mirror generation 2{% endif %}</span></div>
     <p><a href="/policies/{{ claim.policy_number }}"><code>{{ claim.policy_number }}</code></a>, {{ claim.holder_name }}</p>
     <dl class="fact-grid fact-grid--compact">
       {% for line in snapshot_view.lines %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Limit not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
       {% for line in snapshot_view.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Deductible not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
     </dl>
-    {% if snapshot_view.unmigrated %}<p class="constraint-note constraint-note--warning">A generation-1 limit never left Polaris. Amount checks fall back to the archived paper form, and the audit trail records the gap.</p>{% endif %}
+    {% if snapshot_view.unmigrated or not_migrated %}
+    <div class="missing-limit" role="note">
+      <p><strong>Not migrated.</strong> A generation-1 amount never left Polaris, the old system, so it can't be shown or used as a limit.</p>
+      {% for line in not_migrated %}<p>{{ line }}</p>{% endfor %}
+      <p>Next step: look up the original amount in the archived records, or send underwriting a request.</p>
+      <details class="missing-limit__request"><summary>Draft a request to underwriting</summary>
+        <label for="uw-request">Request (you send it; nothing is sent from here)</label>
+        <textarea id="uw-request" rows="3" readonly>Please confirm the original {{ uw_request or "coverage amounts" }} for policy {{ claim.policy_number }}. It never came over from the old system.</textarea>
+      </details>
+    </div>
+    {% endif %}
     {% if mirror_diverged %}<p class="constraint-note constraint-note--warning">The live mirror has moved since first notice{% if claim.policy_status != 'ACTIVE' %} and the policy is now {{ claim.policy_status|lower }}{% endif %}. This claim keeps validating against the frozen snapshot above.</p>{% endif %}
-    <small>Frozen when the claim was created. Mirror updated {{ claim.mirror_updated_at }}.</small>
+    <small>Frozen when the claim was created. Mirror updated {{ claim.mirror_updated_at|when }}.</small>
   </div>
   <div class="survey-block survey-block--account">
     <h2>Reported account</h2>
     <p>{{ claim.summary }}</p>
-    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
+    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
   </div>
 </section>
 
-{% if 'transition_claim' in permissions or 'decide_claim' in permissions %}
+{% if next_step and next_step.message is defined %}
+<section class="next-step" aria-labelledby="next-step-title"><h2 id="next-step-title">Next step</h2><p class="constraint-note constraint-note--warning">{{ next_step.message }}</p></section>
+{% elif next_step %}
+<section class="next-step" aria-labelledby="next-step-title">
+  <div class="section-heading"><h2 id="next-step-title">Next step</h2><span class="ai-label">{% if next_step.note.source == 'ai' %}Worded by AI, checked by code{% elif next_step.note.source == 'template' %}Written from the rules, no AI{% else %}Suggestion only{% endif %}</span></div>
+  <div class="next-step__grid">
+    <div class="next-step__main">
+      {% if next_step.check.decided %}<p>This claim is already decided. No next step is suggested.</p>
+      {% elif next_step.check.nothing_missing %}<p>Nothing is missing. The claim is ready for a decision review.</p>
+      {% else %}
+      {% set first = next_step.check.items[0] %}
+      <h3>Do this next</h3>
+      <p class="next-step__action">{{ next_actions.get(first.code, 'Check this claim by hand.') }}</p>
+      <p class="next-step__why">Why: {{ first.message }}</p>
+      {% if next_step.check.items|length > 1 %}
+      <h3>Then follow up</h3>
+      <ol class="next-step__items">{% for item in next_step.check.items[1:] %}<li>{{ item.message }}</li>{% endfor %}</ol>
+      {% endif %}
+      <label for="next-step-note">Draft note (edit it, copy it or ignore it; nothing is saved or sent)</label>
+      <textarea id="next-step-note" rows="6">{{ next_step.note.text }}</textarea>
+      <button type="button" class="button button--secondary" data-discard-draft="next-step-note" data-discard-url="/claims/{{ claim.claim_number }}/next-step/discard" data-csrf="{{ csrf_token }}">Discard draft</button>
+      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status">Draft discarded. Nothing was saved or sent.</p>
+      {% endif %}
+      <small>The assistant suggests; you decide. It can only read this claim.</small>
+    </div>
+    <aside class="next-step__looked" aria-label="What it looked at">
+      <h3>What it looked at</h3>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+    </aside>
+  </div>
+</section>
+{% endif %}
+
+{% if ('transition_claim' in permissions and transitions) or ('decide_claim' in permissions and claim.status == 'READY_DECISION') %}
 <section class="action-bench" aria-labelledby="action-title">
-  <div><h2 id="action-title">Next authorized action</h2><p>Automation may advise later. This starter changes state only through an authorized human form.</p></div>
+  <div><h2 id="action-title">Next authorized action</h2><p>Only you can change this claim. Every change is checked and added to the claim timeline.</p></div>
   <div class="action-forms">
     {% if 'transition_claim' in permissions and transitions %}
     <form action="/claims/{{ claim.claim_number }}/transition" method="post" data-progressive-form>
@@ -54,15 +97,17 @@
     {% endif %}
   </div>
 </section>
-{% else %}
+{% elif not ('transition_claim' in permissions or 'decide_claim' in permissions) %}
 <div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
+{% else %}
+<p class="permission-state permission-state--none" role="status"><strong>No changes are open on this claim.</strong> It is {{ claim.status|replace('_', ' ')|lower }}, and nothing more can be moved or decided here.</p>
 {% endif %}
 
 {% if ai_summary %}
 <section class="ai-summary ai-summary--{{ ai_summary.outcome }}" aria-labelledby="ai-summary-title">
   <div class="section-heading"><h2 id="ai-summary-title">Evidence summary</h2><span class="ai-label">{{ ai_summary.label }}</span></div>
   {% if ai_summary.message %}<p class="constraint-note constraint-note--warning">{{ ai_summary.message }}</p>{% endif %}
-  {% if ai_summary.coverage_note %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
+  {% if ai_summary.coverage_note and not (snapshot_view.unmigrated or not_migrated) %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
   {% if ai_summary.outcome == 'ai' %}
   <ul class="ai-facts">{% for text, number in ai_summary.facts %}<li>{{ text }} <a href="#{{ number }}"><code>{{ number }}</code></a></li>{% endfor %}</ul>
   {% if ai_summary.open_items %}<h3>Still open</h3><ul>{% for item in ai_summary.open_items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
@@ -70,20 +115,21 @@
   <small>Model: {{ ai_summary.model }}. Cost: {% if ai_summary.cost_usd < 0.01 %}under one cent{% else %}about {{ (ai_summary.cost_usd * 100)|round|int }} cents{% endif %}. Facts only; the adjuster records every decision on this page.</small>
   {% endif %}
   <form class="note-search" action="/claims/{{ claim.claim_number }}" method="get">
-    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="Was the vehicle moving?"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
+    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="A word or phrase, such as estimate or statement"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
     <button type="submit" class="button button--secondary">Search notes</button>
   </form>
   {% if note_search %}
   {% if note_search.decision_reply %}<p class="constraint-note">{{ note_search.decision_reply }}</p>
-  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}</li>{% endfor %}</ul>
+  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}{% set ev = claim.evidence|selectattr('evidence_number', 'equalto', number)|first %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}{% if ev and not ev.sha256 %} <span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="constraint-note">No note matches those words. Every note is listed below.</p>{% endif %}
+  {% if note_search.about_coverage and not note_search.decision_reply %}<p class="constraint-note">This question is about coverage: <a href="#coverage">see the claim's coverage section</a> (the coverage copied onto the claim when it was opened).</p>{% endif %}
   {% endif %}
 </section>
 <section class="policy-search" aria-labelledby="policy-search-title">
   <div class="section-heading"><h2 id="policy-search-title">Policy wording</h2></div>
   <form class="note-search" action="/claims/{{ claim.claim_number }}/policy-search" method="post">
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
-    <div class="field field--grow"><label for="policy-q">Search this claim's policy</label><input id="policy-q" name="pq" maxlength="200" value="{{ policy_search.question if policy_search else '' }}" placeholder="Water came through the ceiling"><small>Searches only this claim's policy, in the version in force on the loss date. You get the policy's own wording, not an answer.</small></div>
+    <div class="field field--grow"><label for="policy-q">Search this claim's policy</label><input id="policy-q" name="pq" maxlength="200" value="{{ policy_search.question if policy_search else '' }}" placeholder="Describe what happened, in the caller's words"><small>Searches only this claim's policy, in the version in force on the loss date. You get the policy's own wording, not an answer.</small></div>
     <button type="submit" class="button button--secondary">Search policy</button>
   </form>
   {% if policy_search %}
@@ -121,7 +167,7 @@
     <article class="evidence-entry">
       <header><div><a id="{{ item.evidence_number }}" href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a><h3>{{ item.title }}</h3></div><span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></header>
       <pre>{{ item.body }}</pre>
-      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at }}</dd></div>{% endif %}</dl>
+      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
       {% if 'verify_evidence' in permissions and item.status == 'RECEIVED' %}
       <form class="review-form" action="/evidence/{{ item.evidence_number }}/review" method="post" data-progressive-form>
         <input type="hidden" name="csrf" value="{{ csrf_token }}">
@@ -140,7 +186,7 @@
 <section class="timeline-section" aria-labelledby="timeline-title">
   <h2 id="timeline-title">Claim timeline</h2>
   <ol class="timeline">
-    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at }}</time><strong>{{ event.event_type|replace('_', ' ')|title }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
+    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time><strong>{{ event.event_type|replace('_', ' ')|title }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
   </ol>
 </section>
 {% endblock %}

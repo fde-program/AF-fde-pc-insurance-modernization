@@ -103,6 +103,13 @@ uv run python -m scripts.check_docs
 
 The tests cover business behavior, direct authorization failures, CSRF, escaped evidence output, deterministic fixtures, retrieval limits, security headers, handoff schemas, and pages. `scripts.check_docs` checks that the required docs exist and that their local links resolve.
 
+Turn on the secret scan once per clone. It runs gitleaks before every commit and blocks anything that looks like a key:
+
+```bash
+uv sync --locked --group dev
+uv run pre-commit install
+```
+
 ## What is built and what is not
 
 | Kind | Included |
@@ -122,7 +129,9 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Troubleshooting](docs/troubleshooting.md)
 - [Repository map](docs/repository-map.md)
 - [Engineering evidence handoff](docs/handoff.md)
+- [Team handoff (what runs, who owns what, open items)](docs/team-handoff.md)
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
 - [An honest read of the system (for the client)](docs/system-read.md)
+- [Data reality check: migration gaps per claim (T2)](docs/data-reality-check.md)
 
 No credential, production URL, model response, or customer record is committed.
