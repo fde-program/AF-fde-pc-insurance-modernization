@@ -148,10 +148,16 @@ class ClaimService:
         with self.repositories.write() as connection:
             if idempotency_key:
                 done = connection.execute(
-                    "SELECT result FROM write_requests WHERE idempotency_key = ?",
+                    "SELECT claim_number, result FROM write_requests WHERE idempotency_key = ?",
                     (idempotency_key,),
                 ).fetchone()
                 if done is not None:
+                    # A replay only counts for the very same change: same claim, same target.
+                    same = done["claim_number"] == claim_number and done["result"].endswith(
+                        f" to {target.value}."
+                    )
+                    if not same:
+                        raise DomainError("This request was already used for a different change.")
                     return done["result"]
             claim = connection.execute(
                 "SELECT * FROM claims WHERE claim_number = ?", (claim_number,)
