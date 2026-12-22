@@ -10,6 +10,7 @@ claim as it is now, never taken from the browser.
 from __future__ import annotations
 
 from app.db import transaction
+from app.domain import Role
 from app.modernization.missing_item import find_missing
 from app.modernization.next_request import REFUSED, _allowed
 from app.repositories import Repositories
@@ -26,7 +27,9 @@ class Refused(Exception):
 
 
 def record_draft_discarded(repos: Repositories, actor_id: str, claim_number: str) -> dict:
-    if not _allowed(repos, actor_id):
+    # Only adjusters see the Next step panel, so only an adjuster can turn a draft down.
+    actor = repos.get_actor(actor_id)
+    if not _allowed(repos, actor_id) or actor is None or actor.role is not Role.ADJUSTER:
         raise Refused()
     claim = repos.get_claim(claim_number)
     if claim is None:
