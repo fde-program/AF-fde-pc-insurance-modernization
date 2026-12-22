@@ -109,6 +109,8 @@
 </section>
 {% elif not ('transition_claim' in permissions or 'decide_claim' in permissions) %}
 <div class="permission-state"><strong>Read-only for {{ current_actor.title|lower }}.</strong><span>State and decision controls are withheld because the server does not grant this role that authority.</span></div>
+{% else %}
+<p class="permission-state permission-state--none" role="status"><strong>No changes are open on this claim.</strong> It is {{ claim.status|replace('_', ' ')|lower }}, and nothing more can be moved or decided here.</p>
 {% endif %}
 
 {% if ai_summary %}

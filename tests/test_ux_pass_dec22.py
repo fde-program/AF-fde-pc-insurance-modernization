@@ -18,6 +18,7 @@ def test_next_step_comes_before_the_action_form(client):
 def test_decided_claim_has_no_empty_action_box(client):
     text = page(client, "/claims/JVM-CL-250902")
     assert 'id="action-title"' not in text
+    assert "No changes are open on this claim." in text
 
 
 def test_placeholder_legacy_ref_reads_as_unknown(client):
