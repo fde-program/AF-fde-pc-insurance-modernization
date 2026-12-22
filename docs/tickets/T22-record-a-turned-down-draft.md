@@ -24,4 +24,4 @@ on JVM-CL-260015, then switch to Theo and open System evidence: the audit log sh
 - [x] People without `view_claim` and system accounts are refused, and the refusal reveals
       nothing.
 - [x] A test for each box above, in a new test file.
-- [ ] Nadia gets the change to check before it ships (sent with this ticket), because the panel is no longer read-only.
+- [x] Nadia gets the change to check before it ships, because the panel is no longer read-only. (Sent to her on 22 Dec with the code and tests; her answer goes here.)
