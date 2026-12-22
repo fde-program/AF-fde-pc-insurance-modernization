@@ -1,0 +1,50 @@
+# T23: Say why a draft was turned down, in one click
+
+## User story
+
+As Luis, I want the adjuster to give a reason when they turn down a suggested note, so that a
+person's choice is visible and the auditors can see why suggestions aren't used. As Dana, I want
+that to cost my adjusters no more than a click, even on a surge morning.
+
+## Status
+
+Proposed (22 Dec), for Luis to approve. Builds on T22, which already records who turned a draft
+down, when, on which claim and which items were missing. Not started.
+
+## How it works
+
+"Discard draft" becomes a short list. The adjuster picks one reason, and that single click records
+the turn-down:
+
+- The customer already sent it
+- It asks for the wrong item
+- Not needed yet
+- Other
+
+Typing a note is optional and never required, so a busy adjuster is done in one click. Nothing is
+recorded until they pick a reason.
+
+## Done when
+
+- [ ] Turning a draft down takes one click: picking a reason from the four above records it.
+- [ ] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
+      It never stores the draft text, and the claim, its evidence and its status don't change.
+- [ ] The optional note is limited to 200 characters, never required, and never sent to an AI
+      model or written to a log line. It is stored only in the audit entry.
+- [ ] An unknown reason is refused, and the refusal reveals nothing.
+- [ ] The System evidence page shows a count of turn-downs per reason, so the auditors see a
+      pattern instead of reading entries one by one.
+- [ ] The same access rules as T22: only people who may view the claim, never system accounts.
+- [ ] A test for each box above, in a new test file.
+- [ ] Nadia checks the optional note field before it ships, because it is free text.
+
+## What the auditors do with the reasons
+
+They see that a person chose not to use each suggestion, and why. The counts also show where the
+assistant is wrong: if "The customer already sent it" comes up often, the assistant is missing
+evidence that arrived another way. That is the first thing to fix, and the same numbers tell us
+whether sending requests by itself could ever be safe ([our answer](../next-request-auto-send.md)).
+
+## Not in this ticket
+
+Changing what the assistant suggests based on the reasons. That comes after a few weeks of counts.
