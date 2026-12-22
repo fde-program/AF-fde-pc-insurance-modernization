@@ -18,7 +18,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Approved (21 Dec, after fixes) | Done |
 | T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Approved (21 Dec) | Done |
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
-| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Sent back twice (21 Dec), fixed | Waiting on Dana's go-ahead for the live run |
+| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
 
 # Week 2 tickets: finding the right policy wording
 

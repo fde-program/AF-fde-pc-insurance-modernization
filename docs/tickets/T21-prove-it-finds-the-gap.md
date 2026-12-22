@@ -7,7 +7,7 @@ that I can judge it before adjusters rely on it.
 
 ## Status
 
-Waiting on Dana's go-ahead (21 Dec). The offline part is done: results in
+Approved by Luis (21 Dec, after fixes). Waiting on Dana's go-ahead for the live run. The offline part is done: results in
 [next-request-evaluation.md](../next-request-evaluation.md), 6/6 and 6/6, no unsafe notes, no
 misses. The live run on Bedrock is waiting on Dana's go-ahead to send the checklist facts to the
 AI service (the same question as Week 1). Nothing more can close until she answers.
