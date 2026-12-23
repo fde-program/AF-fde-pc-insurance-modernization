@@ -31,7 +31,13 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
   const box = document.getElementById(id);
   const done = document.getElementById(`${id}-discarded`);
   const noteBox = list.querySelector("input[name=note]");
-  if (noteBox) noteBox.addEventListener("input", () => noteBox.removeAttribute("aria-invalid"));
+  const hintBox = document.getElementById("next-step-discard-hint");
+  const hintText = hintBox ? hintBox.textContent : "";
+  if (noteBox) noteBox.addEventListener("input", () => {
+    // Once the note is being fixed, the old refusal no longer applies: put the usual hint back.
+    noteBox.removeAttribute("aria-invalid");
+    if (hintBox && hintBox.hasAttribute("role")) { hintBox.textContent = hintText; hintBox.removeAttribute("role"); }
+  });
   let recorded = false;
   let failed = false; // keep a failure message visible; closing the list must not hide it
   const say = (text) => {
@@ -83,8 +89,7 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
         list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = false; });
         if (noteProblem && noteBox) {
           // Show the problem right at the note box, keep what was typed, and put the cursor there.
-          const hint = document.getElementById("next-step-discard-hint");
-          if (hint) { hint.textContent = message; hint.setAttribute("role", "alert"); }
+          if (hintBox) { hintBox.textContent = message; hintBox.setAttribute("role", "alert"); }
           noteBox.setAttribute("aria-invalid", "true");
           noteBox.focus();
           return;

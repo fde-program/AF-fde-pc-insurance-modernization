@@ -41,14 +41,16 @@ NO_REASON = "No reason (turned down before reasons were asked)"
 
 # A phone number (7+ digits with spaces, dots, dashes or brackets) or an email in a note.
 _DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+_DOT = r"(?:\.|\s*(?:\[dot\]|\(dot\))\s*|\sdot\s)"
 CONTACT_IN_NOTE = re.compile(
     # A phone shape: (313) 555-0199, 313.555.0199, +1 313 555 0199, 3135550199, 555-1234.
     # Not dates (2026-12-23, 12-23-2026), policy numbers (POL-2024-0001234) or amounts.
     r"(?<![\w-])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?![\w-])"
     r"|(?<![\w-])\d{3}[\s.-]\d{4}(?![\w-])"
-    # An email, also written out: jo@example.com, jo [at] example.com, jo at example dot com.
-    r"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+\s*(?:\.|\[dot\]|\(dot\)|\sdot\s)\s*"
-    r"(?:com|net|org|edu|gov|us|io|co|info|biz)\b"
+    # An email, also written out: jo@example.com, jo@mail.example.ca, jo [at] example.com,
+    # jo at example dot com. Any ending of two or more letters. A plain "." counts only with no
+    # space around it, so "met at the house. Photos ok" is not taken for an email.
+    rf"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+(?:{_DOT}[\w-]+)*{_DOT}[a-z]{{2,}}\b"
     # Seven or more digits spelled out: "five five five one two three four".
     rf"|\b{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{6,}}\b",
     re.IGNORECASE,
@@ -122,42 +124,39 @@ def record_draft_discarded(
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
     with transaction(repos.database_path) as connection:
-        # A double click or a resent form within a few seconds is the same turn-down: record once.
+        # A double click or a resent form within a few seconds is the same turn-down: the same
+        # person, claim and reason count once, with or without a note. One turn-down keeps at most
+        # one note: a note on the resend is kept only if the first send had none, so a retry never
+        # loses a note, never changes the counts, and the claim page never shows an extra one.
         since = (
             (datetime.now(UTC) - timedelta(seconds=DOUBLE_SUBMIT_SECONDS))
             .replace(microsecond=0)
             .isoformat()
+            .replace("+00:00", "Z")
         )
         repeat = connection.execute(
             "SELECT 1 FROM audit_log WHERE action = ? AND actor_id = ? AND entity_id = ?"
             " AND json_extract(details_json, '$.reason') = ? AND created_at >= ? LIMIT 1",
-            (ACTION, actor_id, claim["claim_number"], reason, since.replace("+00:00", "Z")),
+            (ACTION, actor_id, claim["claim_number"], reason, since),
         ).fetchone()
         if repeat and note:
-            # Only an exact repeat (same reason, same note) is the same turn-down.
-            repeat = connection.execute(
-                "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
-                " AND reason = ? AND note = ? AND created_at >= ? LIMIT 1",
-                (claim["claim_number"], actor_id, reason, note, since.replace("+00:00", "Z")),
-            ).fetchone()
-        elif repeat:
-            # Same reason with no note: a repeat only if that earlier one had no note either.
-            repeat = not connection.execute(
+            # This turn-down already has its note: keep the first one, add nothing.
+            if connection.execute(
                 "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
                 " AND reason = ? AND created_at >= ? LIMIT 1",
-                (claim["claim_number"], actor_id, reason, since.replace("+00:00", "Z")),
-            ).fetchone()
-        if repeat:
-            return details
-        record_audit(
-            connection,
-            actor_id=actor_id,
-            action=ACTION,
-            entity_type="claim",
-            entity_id=claim["claim_number"],
-            details=details,
-            created_at=now,
-        )
+                (claim["claim_number"], actor_id, reason, since),
+            ).fetchone():
+                note = ""
+        if not repeat:
+            record_audit(
+                connection,
+                actor_id=actor_id,
+                action=ACTION,
+                entity_type="claim",
+                entity_id=claim["claim_number"],
+                details=details,
+                created_at=now,
+            )
         if note:
             connection.execute(
                 "INSERT INTO discard_notes(claim_number, actor_id, reason, note, created_at)"

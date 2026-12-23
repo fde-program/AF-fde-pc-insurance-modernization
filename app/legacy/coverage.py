@@ -117,4 +117,4 @@ def coverage_view(raw: dict[str, Any]) -> CoverageView:
             return _gen2_view(raw)
     except (AttributeError, TypeError) as exc:
         raise UnknownCoverageShape("Coverage snapshot has items of an unexpected shape.") from exc
-    raise UnknownCoverageShape(f"Unknown coverage schema marker in {sorted(raw)!r}.")
+    raise UnknownCoverageShape(f"Unknown coverage schema marker in {sorted(map(str, raw))!r}.")

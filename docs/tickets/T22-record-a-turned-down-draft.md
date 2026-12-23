@@ -12,7 +12,7 @@ and which missing items, never the draft text, and the claim untouched. Code:
 `app/services/next_step_audit.py`, route `POST /claims/{claim}/next-step/discard`, tests in
 `tests/test_t22_discarded_draft_audit.py`. To show Dana on Monday: as Eli, click "Discard draft"
 on JVM-CL-260015, then switch to Theo and open System evidence: the audit log shows
-`next_step.draft_discarded` for that claim, with Eli's name and the time.
+"Draft turned down" (`next_step.draft_discarded`) for that claim, with Eli's name and the time.
 
 ## Done when
 
