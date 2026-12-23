@@ -42,6 +42,8 @@ NO_REASON = "No reason (turned down before reasons were asked)"
 # A phone number (7+ digits with spaces, dots, dashes or brackets) or an email in a note.
 _DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
 _DOT = r"(?:\.|\s*(?:\[dot\]|\(dot\))\s*|\sdot\s)"
+_WORD_DOT = r"(?:\s*(?:\[dot\]|\(dot\))\s*|\sdot\s)"
+_ENDINGS = "com|net|org|edu|gov|us|ca|uk|co|io|info|biz|me|de|in|au"
 CONTACT_IN_NOTE = re.compile(
     # A phone shape: (313) 555-0199, 313.555.0199, +1 313 555 0199, 3135550199, 555-1234.
     # Not dates (2026-12-23, 12-23-2026), policy numbers (POL-2024-0001234) or amounts.
@@ -50,7 +52,11 @@ CONTACT_IN_NOTE = re.compile(
     # An email, also written out: jo@example.com, jo@mail.example.ca, jo [at] example.com,
     # jo at example dot com. Any ending of two or more letters. A plain "." counts only with no
     # space around it, so "met at the house. Photos ok" is not taken for an email.
-    rf"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+(?:{_DOT}[\w-]+)*{_DOT}[a-z]{{2,}}\b"
+    rf"|[\w.+-]+\s*(?:@|\[at\]|\(at\))\s*[\w-]+(?:{_DOT}[\w-]+)*{_DOT}[a-z]{{2,}}\b"
+    # Spelled " at ": a plain "." counts only before a common ending, so a fast-typed
+    # "looked at roof.Photos fine" is not taken for an email; "dot" or "[dot]" always counts.
+    rf"|[\w.+-]+\sat\s[\w-]+(?:{_DOT}[\w-]+)*"
+    rf"(?:{_WORD_DOT}[a-z]{{2,}}|\.(?:{_ENDINGS}))\b"
     # Seven or more digits spelled out: "five five five one two three four".
     rf"|\b{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{6,}}\b",
     re.IGNORECASE,
@@ -58,6 +64,19 @@ CONTACT_IN_NOTE = re.compile(
 CONTACT_REFUSED = (
     "Nothing was recorded. Take out the phone number or email, then pick a reason again."
 )
+
+
+def _as_checked(note: str) -> str:
+    """The note as the contact check reads it: look-alike characters folded (full-width digits,
+    other dashes such as an en dash or a non-breaking hyphen become "-"), invisible format
+    characters dropped so they can't split a number or an address, line breaks as spaces."""
+    text = unicodedata.normalize("NFKC", note)
+    text = "".join(
+        "-" if unicodedata.category(ch) == "Pd" else " " if unicodedata.category(ch) == "Cc" else ch
+        for ch in text
+        if unicodedata.category(ch) != "Cf"
+    )
+    return " ".join(text.split())
 
 
 class ContactInNote(Exception):
@@ -100,6 +119,7 @@ def record_draft_discarded(
     # T23: a known reason is required; the note is optional and short. Same refusal either way.
     # Control and direction-changing characters (NUL, line breaks, right-to-left override) can't
     # be seen but can fake a line in a log or flip text on screen: they become spaces.
+    raw_note = note
     note = "".join(" " if unicodedata.category(ch) in ("Cc", "Cf") else ch for ch in note)
     note = " ".join(note.split())
     if reason not in REASONS or len(note) > NOTE_MAX:
@@ -119,7 +139,7 @@ def record_draft_discarded(
     # missing, has no draft to turn down, so a direct request for one is refused the same way.
     if check.decided or not check.items:
         raise Refused()
-    if CONTACT_IN_NOTE.search(note):
+    if CONTACT_IN_NOTE.search(_as_checked(raw_note)):
         raise ContactInNote()
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
