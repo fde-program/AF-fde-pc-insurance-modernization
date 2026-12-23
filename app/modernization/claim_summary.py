@@ -41,6 +41,7 @@ from app.modernization.llm_client import (
     LLMClient,
     LLMRequest,
     RejectedReply,
+    TimedOut,
     billable_tokens,
     model_prices,
 )
@@ -253,6 +254,9 @@ class BedrockModel:
             raise ModelUnavailable(
                 type(exc).__name__, cost_usd=_cost(prices, tokens_in, tokens_out)
             ) from None
+        except TimedOut:
+            # T19: shown as "didn't answer in time", not "down"
+            raise ModelUnavailable("TimeoutError") from None
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
