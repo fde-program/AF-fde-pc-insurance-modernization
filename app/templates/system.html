@@ -72,6 +72,11 @@
     <ul class="constraint-list"><li>SQLite serializes local writes and does not model production PostgreSQL behavior.</li><li>The policy mirror is fed by sequenced Polaris extract files under <code>fixtures/polaris/</code>; there is no live feed.</li><li>Generation-1 coverage snapshots and unchecksummed migrated evidence persist because decided claims are immutable.</li><li>The outbox dispatcher writes a local ledger file at-least-once; it is not a broker and no event streaming is wired in yet.</li><li>Evidence is plain text; no PDF parser or document store is present.</li><li>The relationship endpoint exports JSON from relational records. It does not execute Cypher or Neo4j.</li><li>No cloud, model, or email provider is connected by default.</li></ul>
   </div>
 </section>
+<section class="audit-section" aria-labelledby="reasons-title">
+  <h2 id="reasons-title">Drafts turned down, by reason</h2>
+  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>{% for label, count in discard_reason_counts %}<tr><td data-label="Reason">{{ label }}</td><td data-label="Count">{{ count }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
 <section class="audit-section" aria-labelledby="audit-title">
   <h2 id="audit-title">Recent audit records</h2>
   {% if audit %}

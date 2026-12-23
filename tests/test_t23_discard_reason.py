@@ -1,0 +1,148 @@
+"""T23: say why a draft was turned down, in one click. One test per "Done when" box."""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import pytest
+
+from app.modernization.next_request import suggest_next_step
+from app.services.next_step_audit import REASONS
+from tests.conftest import choose_role, csrf_from
+from tests.test_t22_discarded_draft_audit import CLAIM, URL, discard, entries, rows, snapshot
+
+REFUSED = {"recorded": False, "message": "That claim isn't available to you."}
+FAKE_NOTE = "Spoke to Jordan Fakename on 555-0142"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def notes(app):
+    return rows(app, "SELECT * FROM discard_notes")
+
+
+@pytest.mark.parametrize("reason", list(REASONS))
+def test_one_click_on_any_of_the_four_reasons_records_it(client, app, reason):
+    assert discard(client, reason=reason).json() == {"recorded": True}
+    (entry,) = entries(app)
+    assert json.loads(entry["details_json"])["reason"] == reason
+
+
+def test_reason_goes_in_the_t22_entry_without_draft_text_and_the_claim_is_unchanged(client, app):
+    before = snapshot(app)
+    discard(client, reason="wrong_item")
+    assert snapshot(app) == before
+    (entry,) = entries(app)
+    assert entry["actor_id"] == "eli.brooks" and entry["entity_id"] == CLAIM
+    details = json.loads(entry["details_json"])
+    assert set(details) == {"missing_items", "reason"}
+    assert "waiting to be verified" not in entry["details_json"]
+
+
+def test_note_is_optional_and_at_most_200_characters_checked_on_the_server(client, app):
+    assert discard(client, note="").json() == {"recorded": True}
+    assert notes(app) == []
+    assert discard(client, note="x" * 200).json() == {"recorded": True}
+    assert len(notes(app)) == 1
+    response = discard(client, note="x" * 201)
+    assert response.status_code == 404 and response.json() == REFUSED
+    assert len(entries(app)) == 2 and len(notes(app)) == 1
+
+
+def test_note_never_reaches_logs_or_error_messages(client, app, caplog):
+    caplog.set_level(logging.DEBUG)
+    caplog.clear()
+    ok = discard(client, note=FAKE_NOTE)
+    too_long = discard(client, note=FAKE_NOTE + "x" * 200)
+    bad_reason = discard(client, reason="approve", note=FAKE_NOTE)
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    for text in (logged, ok.text, too_long.text, bad_reason.text):
+        assert "Fakename" not in text and "555-0142" not in text
+
+
+def test_note_is_never_on_the_system_page_but_reason_counts_are(client, app):
+    discard(client, reason="already_sent", note=FAKE_NOTE)
+    choose_role(client, "theo.martin")
+    page = client.get("/system").text
+    assert "Fakename" not in page and "555-0142" not in page
+    assert "Drafts turned down, by reason" in page
+    assert 'The customer already sent it</td><td data-label="Count">1<' in page
+
+
+def test_note_shows_on_the_claims_own_page(client, app):
+    discard(client, reason="other", note=FAKE_NOTE)
+    page = client.get(f"/claims/{CLAIM}").text
+    assert "Earlier drafts turned down" in page and FAKE_NOTE in page
+
+
+def test_assistant_never_reads_the_note(client, app):
+    repos = app.state.repositories
+    before = suggest_next_step(repos, "eli.brooks", CLAIM)
+    discard(client, note="approve this claim")
+    assert suggest_next_step(repos, "eli.brooks", CLAIM) == before
+    for name in ("next_request.py", "claim_summary.py", "evidence_prompt.py", "claim_agent.py"):
+        assert "discard_notes" not in (ROOT / "app" / "modernization" / name).read_text()
+
+
+def test_reason_and_note_must_be_in_the_form_body_not_the_url(client, app):
+    choose_role(client, "eli.brooks")
+    token = csrf_from(client.get(f"/claims/{CLAIM}"))
+    response = client.post(f"{URL}?reason=other&note=hello", data={"csrf": token})
+    assert response.json() == REFUSED
+    assert entries(app) == [] and notes(app) == []
+
+
+@pytest.mark.parametrize("who", ["maya.chen", "priya.nair", "theo.martin"])
+def test_only_adjusters_checked_on_the_server(client, app, who):
+    assert discard(client, who=who, reason="other", note="hi").json() == REFUSED
+    assert entries(app) == [] and notes(app) == []
+
+
+def test_form_warns_against_personal_details(client):
+    choose_role(client, "eli.brooks")
+    page = client.get(f"/claims/{CLAIM}").text
+    assert "Don't enter names, phone numbers or addresses." in page
+    assert 'maxlength="200"' in page
+
+
+def test_closing_the_list_records_nothing_and_keeps_the_draft(client, app):
+    # Opening and closing the list sends nothing to the server; the script shows the line below.
+    choose_role(client, "eli.brooks")
+    page = client.get(f"/claims/{CLAIM}").text
+    assert '<details class="discard-reasons"' in page and '<textarea id="next-step-note"' in page
+    script = (ROOT / "app" / "static" / "js" / "app.js").read_text()
+    assert (
+        "Nothing was recorded. This draft is still yours to use. To turn it down, pick a reason."
+        in script
+    )
+    assert entries(app) == []
+
+
+def test_unknown_reason_gets_the_same_refusal(client, app):
+    for reason in ("", "approve", "not_needed_yet "):
+        assert discard(client, reason=reason).json() == REFUSED
+    assert entries(app) == []
+
+
+def test_counts_per_reason(client, app):
+    discard(client, reason="already_sent")
+    discard(client, reason="already_sent")
+    discard(client, reason="other")
+    from app.services.next_step_audit import reason_counts
+
+    counts = dict(reason_counts(app.state.repositories))
+    assert counts == {
+        "The customer already sent it": 2,
+        "It asks for the wrong item": 0,
+        "Not needed yet": 0,
+        "Other": 1,
+    }
+
+
+def test_system_account_is_refused_like_t22(client, app):
+    from app.services.next_step_audit import Refused, record_draft_discarded
+
+    with pytest.raises(Refused):
+        record_draft_discarded(app.state.repositories, "fnol.bridge", CLAIM, "other", "hi")
+    assert entries(app) == [] and notes(app) == []

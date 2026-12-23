@@ -26,7 +26,14 @@ from app.modernization.next_request import REFUSED, Suggestion, Unavailable, sug
 from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
-from app.services.next_step_audit import Refused, record_draft_discarded
+from app.services.next_step_audit import (
+    NOTE_MAX,
+    REASONS,
+    Refused,
+    discard_notes,
+    reason_counts,
+    record_draft_discarded,
+)
 
 router = APIRouter()
 
@@ -273,6 +280,10 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             ai_summary=ai_summary,
             next_step=next_step,
             next_actions=NEXT_STEPS,
+            discard_reasons=REASONS,
+            note_max=NOTE_MAX,
+            # T23: the turn-down notes show here, on the claim's own page, and nowhere else.
+            discard_notes=discard_notes(request.app.state.repositories, claim["claim_number"]),
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             uw_request=uw_request,
             note_search=note_search,
@@ -389,6 +400,7 @@ def system_evidence(request: Request):
             request,
             title="System evidence",
             audit=request.app.state.repositories.list_audit(),
+            discard_reason_counts=reason_counts(request.app.state.repositories),
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
@@ -521,16 +533,23 @@ def decide_draft(
 
 
 @router.post("/claims/{claim_number}/next-step/discard")
-def discard_next_step(request: Request, claim_number: str, csrf: str = Form(...)):
+def discard_next_step(
+    request: Request,
+    claim_number: str,
+    csrf: str = Form(...),
+    reason: str = Form(""),
+    note: str = Form(""),
+):
     """T22: note in the audit log that the adjuster turned the suggested note down.
 
     Who comes from the sign-in; the missing items are worked out on the server. The draft text
-    is never sent here or stored, and the claim is not changed.
+    is never sent here or stored, and the claim is not changed. T23: the reason and the optional
+    note come in the form body (never the URL); a bad reason or a long note gets the same refusal.
     """
     actor = require_actor(request)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     try:
-        record_draft_discarded(request.app.state.repositories, actor.id, claim_number)
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
     except Refused as refused:
         return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
     return JSONResponse({"recorded": True})
