@@ -3,7 +3,7 @@
 <header class="page-head page-head--split">
   <div>
     <h1>Open work</h1>
-    <p>Start with the oldest decision or the clearest missing evidence.</p>
+    <p>Every open claim: ready for a decision first, then the oldest.</p>
   </div>
   {% if 'create_claim' in permissions %}
   <a class="button button--primary" href="/claims/new">Record first notice</a>
@@ -26,7 +26,7 @@
         <td data-label="Policyholder">{{ claim.holder_name }}</td>
         <td data-label="Loss">{{ claim.loss_type }}</td>
         <td data-label="Incident"><time datetime="{{ claim.incident_date }}">{{ claim.incident_date|when }}</time></td>
-        <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></td>
+        <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></td>
       </tr>
       {% endfor %}
       </tbody>
@@ -44,7 +44,7 @@
   </div>
   <dl class="boundary-list">
     {% for permission in permissions|sort %}
-    <div><dt>{{ permission|replace('_', ' ')|title }}</dt><dd>Allowed</dd></div>
+    <div><dt>{{ permission|words }}</dt><dd>Allowed</dd></div>
     {% endfor %}
   </dl>
 </section>

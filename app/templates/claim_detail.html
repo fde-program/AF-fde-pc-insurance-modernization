@@ -3,7 +3,7 @@
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/claims">Claims</a><span aria-hidden="true">/</span><code>{{ claim.claim_number }}</code></nav>
 <header class="claim-head">
   <div>
-    <div class="claim-id-line"><h1>{{ claim.claim_number }}</h1><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></div>
+    <div class="claim-id-line"><h1>{{ claim.claim_number }}</h1><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></div>
     <p>{{ claim.loss_type }} on {{ claim.incident_date|when }}, {{ claim.location }}</p>
   </div>
   <dl>
@@ -98,7 +98,7 @@
     {% if 'transition_claim' in permissions and transitions %}
     <form action="/claims/{{ claim.claim_number }}/transition" method="post" data-progressive-form>
       <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <div class="field"><label for="target">Move claim to</label><select id="target" name="target" required>{% for target in transitions %}<option value="{{ target }}">{{ target|replace('_', ' ')|title }}</option>{% endfor %}</select><small>Ready for decision requires two verified evidence records.</small></div>
+      <div class="field"><label for="target">Move claim to</label><select id="target" name="target" required>{% for target in transitions %}<option value="{{ target }}">{{ target|words }}</option>{% endfor %}</select><small>Ready for decision requires two verified evidence records.</small></div>
       <div class="field"><label for="transition-note">Reason for state change</label><input id="transition-note" name="note" required minlength="8" placeholder="Evidence review complete"><small>This reason is appended to the claim timeline.</small></div>
       <button type="submit" class="button button--primary">Update claim state</button>
     </form>
@@ -123,7 +123,7 @@
 {% if ai_summary %}
 <section class="ai-summary ai-summary--{{ ai_summary.outcome }}" aria-labelledby="ai-summary-title">
   <div class="section-heading"><h2 id="ai-summary-title">Evidence summary</h2><span class="ai-label">{{ ai_summary.label }}</span></div>
-  {% if ai_summary.message %}<p class="constraint-note constraint-note--warning">{{ ai_summary.message }}</p>{% endif %}
+  {% if ai_summary.message %}<p class="constraint-note{% if ai_summary.reason != 'AI is switched off' %} constraint-note--warning{% endif %}">{{ ai_summary.message }}</p>{% endif %}
   {% if ai_summary.coverage_note and not (snapshot_view.unmigrated or not_migrated) %}<p class="constraint-note">{{ ai_summary.coverage_note }}</p>{% endif %}
   {% if ai_summary.outcome == 'ai' %}
   <ul class="ai-facts">{% for text, number in ai_summary.facts %}<li>{{ text }} <a href="#{{ number }}"><code>{{ number }}</code></a></li>{% endfor %}</ul>
@@ -184,7 +184,7 @@
     <article class="evidence-entry">
       <header><div><a id="{{ item.evidence_number }}" href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a><h3>{{ item.title }}</h3></div><span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></header>
       <pre>{{ item.body }}</pre>
-      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Came over from the old system before checksums were added">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
+      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|words }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Came over from the old system before checksums were added">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
       {% if 'verify_evidence' in permissions and item.status == 'RECEIVED' %}
       <form class="review-form" action="/evidence/{{ item.evidence_number }}/review" method="post" data-progressive-form>
         <input type="hidden" name="csrf" value="{{ csrf_token }}">
@@ -203,7 +203,7 @@
 <section class="timeline-section" aria-labelledby="timeline-title">
   <h2 id="timeline-title">Claim timeline</h2>
   <ol class="timeline">
-    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time><strong>{{ event.event_type|replace('_', ' ')|title }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
+    {% for event in claim.events %}<li><time datetime="{{ event.created_at }}">{{ event.created_at|when }}</time><strong>{{ event.event_type|words }}</strong><p>{{ event.note }}</p><span>{{ event.actor_name }}, {{ event.actor_title }}</span></li>{% endfor %}
   </ol>
 </section>
 {% endblock %}

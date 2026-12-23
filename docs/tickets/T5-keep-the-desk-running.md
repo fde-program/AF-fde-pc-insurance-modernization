@@ -30,8 +30,10 @@ off, claims work carries on as if it weren't there.
 - [x] Whenever the AI is switched off, slow, down or over budget, the supervisor sees, within 10
       seconds (or whatever wait Dana picks, question 8 in the README): (10-second wait in app/modernization/llm_client.py; tests in tests/test_claim_summary.py)
   - [x] the claim's original evidence notes, in full, exactly as they'd see them without AI (evidence register always shown; tests/test_claim_summary.py)
-  - [x] one plain message above them: "AI summary unavailable right now. The evidence notes below
-        are complete." (app/modernization/claim_summary.py; tests/test_claim_summary.py)
+  - [x] one plain message above them: "AI summary unavailable right now. The full evidence
+        record is below." (app/modernization/claim_summary.py; tests/test_claim_summary.py; it
+        said "the evidence notes below are complete" until 23 Dec, which was untrue on a claim
+        with no evidence yet)
   - [x] no error page, blank box, spinner that never ends, or technical error code (slow, down and over-budget stand-ins show the message; tests/test_claim_summary.py)
 - [x] A question typed while the AI is unavailable gets the same message plus links to the
       matching evidence notes. The lines about missing limits, such as claim 250902's, come
@@ -39,7 +41,7 @@ off, claims work carries on as if it weren't there.
 - [x] If the AI is working but its summary fails our checks (for example a decision word, a
       missing link, or an amount that isn't in the notes), the supervisor never sees that summary.
       They see the full evidence notes and one plain message: "AI summary held back: it didn't
-      pass our checks. The evidence notes below are complete." (tests/test_claim_summary.py, held-back test)
+      pass our checks. The full evidence record is below." (tests/test_claim_summary.py, held-back test)
 - [x] Every summary is labelled either "Written by AI" or "No AI summary", so a supervisor can
       always tell which they are reading. The 250902 lines and the evidence links show either way. (both labels in app/modernization/claim_summary.py; tests/test_claim_summary.py)
 - [x] A failed AI request never stops someone saving their work. (the summary runs only on the claim page view; no save route calls it, app/routes/web.py)

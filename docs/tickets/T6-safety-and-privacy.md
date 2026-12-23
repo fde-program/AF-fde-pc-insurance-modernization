@@ -6,7 +6,7 @@ As the Claims Operations Director, I want customer details kept private and the 
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 7 of 11 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 7 of 11 done; 8 of 11 on 23 Dec (T7 done). The open boxes say why.
 
 Status on 9 Dec: In progress. Names, addresses, contact details and old case references are removed before anything is sent, a check refuses to send if any remain, and decision wording is blocked in answers. Logging, the role check and the spending cap are not built yet. Sending evidence notes to the AI is **waiting on Dana** (question 1); nothing is built on it until she answers. While building, the made-up demo claims were already run through the AI service in our own account, with personal details removed; that has stopped until she answers.
 
@@ -41,7 +41,7 @@ details private and stays in its lane.
 - [x] Only someone whose role is allowed to use it can, and the server checks that. Hiding the
       button isn't enough. (The desk has no real sign-in yet, so this is a permission check, not
       proof of who the person is.) (server check in app/routes/web.py; test tests/test_claim_summary.py)
-- [ ] The AI service key is handled as T7 describes. (Not done: T7 is not fully done yet; carried forward)
+- [x] The AI service key is handled as T7 describes. (T7 is done: 7 of 7, 23 Dec)
 - [ ] There's a daily spending cap, agreed with Dana (question 2). Once it's hit, AI summaries
       pause and supervisors see the "AI summary unavailable" message from T5. (Waiting on Dana: question 2; the cap is built and tested, $20 suggested in docs/cost-estimate.md)
 - [x] We have a short "what it can and can't do" note ready for Dana. ([what-it-can-and-cannot-do.md](../what-it-can-and-cannot-do.md))

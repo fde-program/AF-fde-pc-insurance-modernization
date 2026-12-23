@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -64,11 +65,13 @@ def enable_summary_log() -> None:
 
 LABEL_AI = "Written by AI"
 LABEL_NONE = "No AI summary"
-UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below are complete."
+# "The full evidence record is below" stays true even when a claim has no evidence yet
+# (the register then says so); "the notes below are complete" was untrue on those claims.
+UNAVAILABLE_TEXT = "AI summary unavailable right now. The full evidence record is below."
 # When AI is switched off on purpose, "right now" would suggest waiting: say what is true.
-OFF_TEXT = "The evidence notes below are complete."
+OFF_TEXT = "AI summaries are switched off. The full evidence record is below."
 HELD_BACK_TEXT = (
-    "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
+    "AI summary held back: it didn't pass our checks. The full evidence record is below."
 )
 # T19: the one reason shown next to "No AI summary". Never claim details or error internals.
 REASON_OFF = "AI is switched off"
@@ -168,18 +171,22 @@ class AiSettings:
             mode=os.getenv("LOSS_DESK_AI", "off").strip().lower(),
             standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
             timeout_seconds=_positive(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS"), 10.0),
-            daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
+            daily_cap_usd=_positive(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD"), 20.0),
             model_id=os.getenv("BEDROCK_MODEL_ID") or DEFAULT_MODEL,
             region=os.getenv("AWS_REGION") or "us-east-1",
         )
 
 
 def _positive(raw: str | None, default: float) -> float:
+    """A setting that must be a positive, finite number; anything else uses the default.
+
+    "nan" or "inf" would quietly switch a cap off, and text would stop the desk at boot.
+    """
     try:
         value = float(raw) if raw else default
     except ValueError:
         return default
-    return value if value > 0 else default
+    return value if math.isfinite(value) and value > 0 else default
 
 
 @dataclass

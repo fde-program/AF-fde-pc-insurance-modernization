@@ -416,6 +416,7 @@ def system_evidence(request: Request):
             audit=request.app.state.repositories.list_audit(),
             discard_reason_counts=reason_counts(request.app.state.repositories),
             ai_today=request.app.state.ai_spend.today(),
+            ai_on=request.app.state.ai_model is not None,
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),

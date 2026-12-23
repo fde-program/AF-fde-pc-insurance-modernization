@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from app.domain import Actor, ClaimStatus, DomainError, assert_transition
@@ -13,10 +14,19 @@ from app.services.outbox import enqueue_payment_instruction
 
 
 def parse_amount_cents(raw: str) -> int:
+    """'1240.50', '$1,240.50' -> 124050. Refuses Infinity/NaN and anything past whole cents."""
+    text = raw.strip().replace(",", "").removeprefix("$").strip()
     try:
-        cents = int(Decimal(raw.strip()) * 100)
+        amount = Decimal(text)
     except (InvalidOperation, ValueError) as exc:
-        raise DomainError("The approved amount must be a dollar figure.") from exc
+        raise DomainError("The approved amount must be a dollar figure, like 1240.50.") from exc
+    if not amount.is_finite():
+        raise DomainError("The approved amount must be a dollar figure, like 1240.50.")
+    if amount >= Decimal("1000000000"):
+        raise DomainError("The approved amount is too large to be a claim payment.")
+    if amount.as_tuple().exponent < -2 and amount != amount.quantize(Decimal("0.01")):
+        raise DomainError("The approved amount can't go past whole cents, like 1240.50.")
+    cents = int(amount * 100)
     if cents <= 0:
         raise DomainError("The approved amount must be greater than zero.")
     return cents
@@ -72,6 +82,10 @@ class ClaimService:
     ) -> str:
         if not all(value.strip() for value in (incident_date, loss_type, summary, location)):
             raise DomainError("Every first-notice field is required.")
+        try:
+            incident_date = date.fromisoformat(incident_date.strip()).isoformat()
+        except ValueError as exc:
+            raise DomainError("The incident date must be a real date, like 2026-12-01.") from exc
         if len(summary.strip()) < 20:
             raise DomainError("The loss summary must be at least 20 characters.")
         now = utc_now()

@@ -8,10 +8,10 @@ stop comparing coverage, evidence and status by hand.
 ## Status
 
 Done (21 Dec): `app/modernization/missing_item.py`, tests in
-`tests/test_t14_missing_item.py`. The "stuck status" rule is not built: it waits on T13
-question 2 and on Luis confirming the wait time (below).
+`tests/test_t14_missing_item.py`. The "stuck status" rule is not built: Luis (23 Dec, 2:32
+PM) said to keep the wait time as a written, unconfirmed assumption and out of the build.
 
-Working assumptions (23 Dec), until Luis answers the claims-side questions sent by email on 23 Dec:
+Answers and working assumptions (23 Dec), from Luis's email of 23 Dec and Kwame's chat:
 
 - Evidence: "two verified records" is the only rule; no evidence type is required by loss type.
 - Stuck: a Submitted or Evidence-required claim would count as stuck after 14 days. Nothing is

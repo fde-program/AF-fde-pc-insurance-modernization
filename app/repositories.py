@@ -38,7 +38,9 @@ class Repositories:
                 SELECT c.claim_number, c.loss_type, c.status, c.incident_date,
                        p.holder_name, p.policy_number
                 FROM claims c JOIN policies p ON p.id = c.policy_id
-                ORDER BY c.created_at DESC LIMIT 5
+                WHERE c.status NOT IN ('APPROVED', 'DENIED')
+                ORDER BY c.status = 'READY_DECISION' DESC, c.created_at ASC
+                LIMIT 50
                 """
             ).fetchall()
         return {

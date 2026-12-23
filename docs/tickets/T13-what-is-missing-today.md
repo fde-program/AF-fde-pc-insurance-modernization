@@ -9,7 +9,9 @@ so that the assistant is built for the gaps adjusters really hit, not the ones w
 
 Done (21 Dec): the check is in
 [next-request-data-check.md](../next-request-data-check.md). The three questions went to Kwame (chat)
-and Dana (email) on 21 Dec. Their answers become new rules under T14; nothing is built on a guess.
+and Dana (email) on 21 Dec. Answers (23 Dec): Kwame agreed every missing item is named, blocking
+item first; Luis kept "two verified records" as the only evidence rule, and the 14-day stuck figure
+stays a written, unconfirmed assumption out of the build (T14). Nothing is built on a guess.
 
 ## Background
 

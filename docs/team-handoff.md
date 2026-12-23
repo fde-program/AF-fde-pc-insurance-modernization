@@ -70,7 +70,7 @@ AS400 references go to any model or log.
 
 - Live AI run for the next-step note waits on Dana's go-ahead (T21).
 - Real sign-ins: the role picker is for local demos, not production authentication.
-- Two of T13's three questions (evidence types by loss type, and when a claim counts as stuck)
-  wait on Luis; the working assumptions are in T14. The third (name every missing item) was
-  agreed with Kwame on 23 Dec.
+- T13's three questions are answered (23 Dec). Luis: "two verified records" stays the only
+  evidence rule, and the 14-day stuck figure stays a written, unconfirmed assumption, kept out of
+  the build (T14). Kwame: name every missing item, blocking item first.
 - T24, tracing a refused attempt to turn a draft down, is approved and gets built after Week 3.
