@@ -36,6 +36,9 @@ def test_coverage_view_normalizes_both_generations():
         coverage_view({"schema_version": 3, "dwelling": 1})
     with pytest.raises(UnknownCoverageShape):
         coverage_view({"schemaVersion": 1, "covLines": [{"cd": "DWEL", "lim": "lots"}]})
+    # Mixed key types with an unknown marker still give the one readable error, never a crash.
+    with pytest.raises(UnknownCoverageShape):
+        coverage_view({"schema_version": 3, 1: "x", "b": 2})
 
 
 def test_backfill_ledger_matches_the_unchecksummed_evidence(app):
