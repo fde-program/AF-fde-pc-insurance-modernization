@@ -70,18 +70,18 @@ PR #4.
 
 **Demo:** Monday 14 December 2026, 10:30, where Dana reviews #15. Everything in the demo uses made-up claims only.
 
-| Ticket | What it is | Dana's verdict | Status | Pull requests |
+| Ticket | What it is | Dana's verdict | Status (22 Dec) | Pull requests |
 | --- | --- | --- | --- | --- |
-| T1 | [Honest read of the system](T1-system-read.md) | Approved | In review | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
-| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | Not started | None yet |
-| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | Not started | None yet |
-| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | In progress | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
-| T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T1 | [Honest read of the system](T1-system-read.md) | Approved | 6 of 7 boxes done | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
+| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | 10 of 11 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43) |
+| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | 11 of 17 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | 3 of 16 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43) |
+| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | 13 of 13 boxes done | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Approved | 7 of 11 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | 6 of 7 boxes done | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
+| T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | 6 of 6 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 
-Verdicts are as of Thursday 10 December 2026; the Status column is as of Wednesday 9 December. Update 18 December: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15); the checklists have not been re-checked box by box, so T1 to T8 stay open and the statuses below are the 9 December ones. A ticket is done only when every box in its
+Verdicts are as of Thursday 10 December 2026. Update 18 December: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Update 22 December: every checklist was re-checked box by box and the buildable boxes finished in [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43); the Status column shows the result, and each ticket says why its open boxes are open. A ticket is done only when every box in its
 checklist is ticked and all automated checks pass.
 
 ## What we need from you

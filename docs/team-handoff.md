@@ -19,8 +19,10 @@ open. Updated as work lands; the latest state is at the top of each section.
   record it read. It never approves, denies or pays. Missing items come from plain rules; a
   model may only reword the note, and code checks every word
   ([next-request-workflow.md](next-request-workflow.md)).
-- **Week 3, turned-down drafts (T22):** discarding a draft writes one audit entry (who, when,
-  claim, missing items), never the draft text.
+- **Week 3, turned-down drafts (T22, T23):** discarding a draft takes one of four reasons and
+  writes one audit entry (who, when, claim, missing items, reason), never the draft text. An
+  optional note of up to 200 characters is kept in its own table, `discard_notes`, shown only on
+  the claim page to adjusters; the System evidence page shows the counts per reason.
 - **Week 3, claim-desk agent (separate pull request):** an agent with two read tools proposes
   status changes; an adjuster approves or rejects each one on the Approvals page before
   anything is written.
@@ -46,7 +48,7 @@ Pick a role on the welcome page. Good demo claims: `JVM-CL-260015` (evidence wai
 | Missing-item rules | `app/modernization/missing_item.py` | `tests/test_t14_missing_item.py` |
 | Next-step note and its checks | `app/modernization/next_step_note.py` | `tests/test_t15_next_step_note.py` |
 | Read-only suggestion, who may ask | `app/modernization/next_request.py` | `tests/test_t16_t17_next_request.py` |
-| Turned-down draft audit entry | `app/services/next_step_audit.py` | `tests/test_t22_discarded_draft_audit.py` |
+| Turned-down draft audit entry, reason and note | `app/services/next_step_audit.py` | `tests/test_t22_discarded_draft_audit.py`, `tests/test_t23_discard_reason.py` |
 | Offline evaluation | `app/modernization/next_request_eval.py` | `tests/test_t21_next_request_eval.py` |
 | Claim page | `app/templates/claim_detail.html` | `tests/test_t18_t20_claim_page.py`, `tests/test_ux_pass_dec22.py` |
 
@@ -68,4 +70,7 @@ AS400 references go to any model or log.
 
 - Live AI run for the next-step note waits on Dana's go-ahead (T21).
 - Real sign-ins: the role picker is for local demos, not production authentication.
-- Three questions to Kwame about the missing-item rules are still unanswered (T13).
+- Two of T13's three questions (evidence types by loss type, and when a claim counts as stuck)
+  wait on Luis; the working assumptions are in T14. The third (name every missing item) was
+  agreed with Kwame on 23 Dec.
+- T24, tracing a refused attempt to turn a draft down, is approved and gets built after Week 3.
