@@ -47,6 +47,11 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       that claim.
 - [ ] The assistant never reads the note: it isn't used by the next-step rules, the AI summary or
       any prompt, so a note like "approve this claim" can't steer anything.
+- [ ] The note and the reason travel in the form body of a POST, never in the URL or query
+      string, so the request log (which holds the claim number) never holds them (Nadia, 22 Dec).
+- [ ] Only adjusters can turn a draft down, checked on the server against the signed-in person,
+      not just by hiding the button. A test sends the request directly as each other role (as
+      T22 does in `tests/test_t22_adjusters_only.py`).
 - [ ] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
 - [ ] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
