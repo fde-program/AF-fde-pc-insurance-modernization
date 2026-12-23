@@ -10,6 +10,14 @@ stop comparing coverage, evidence and status by hand.
 Done (21 Dec): `app/modernization/missing_item.py`, tests in
 `tests/test_t14_missing_item.py`. The "stuck status" rule waits on T13 question 2.
 
+Working assumptions (23 Dec), until Luis answers the claims-side questions sent by email on 23 Dec:
+
+- Evidence: "two verified records" is the only rule; no evidence type is required by loss type.
+- Stuck: a Submitted or Evidence-required claim would count as stuck after 14 days. Nothing is
+  built on this number yet.
+- Two or more items missing: the blocking item comes first and the rest are listed under it, so the
+  adjuster can ask for everything in one call (agreed with Kwame in chat, 23 Dec).
+
 ## Background
 
 Working out what's missing is a fixed comparison, so it's plain Python: cheaper, faster, the
