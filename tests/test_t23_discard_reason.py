@@ -133,6 +133,8 @@ def test_closing_the_list_records_nothing_and_keeps_the_draft(client, app):
     )
     # Once the note is being fixed, the old refusal is taken down and the usual hint comes back.
     assert "hintBox.textContent = hintText" in script
+    # After a note refusal, closing the list still shows "Nothing was recorded..." (review, 23 Dec).
+    assert "failed = !noteProblem;" in script
     assert entries(app) == []
 
 
@@ -323,6 +325,9 @@ def test_double_click_with_another_reason_is_a_new_turn_down(client, app):
         "reserve 1 250 000",
         "met at the house at noon",
         "Met at the house. Photos ok",
+        "looked at roof.Photos fine",
+        "customer at home.ok",
+        "Inspected at site.Roof damaged",
         "looked at roof. Shingles gone",
         "reserve at 10.5k",
         "one or two photos",
@@ -342,6 +347,11 @@ def test_normal_adjuster_notes_are_not_mistaken_for_contacts(client, app, note):
         "jane@example.ca",
         "mail jo@example.co.uk",
         "jo (at) example (dot) de",
+        "jo at example.com",
+        "313\u2013555\u20130199",  # en dashes
+        "313\u2011555\u20110199",  # non-breaking hyphens, as in pasted contact cards
+        "\uff13\uff11\uff13 555 0199",  # full-width digits
+        "jo@exa\u200bmple.com",  # an invisible character inside the address
     ],
 )
 def test_written_out_contacts_are_refused_too(client, app, note):

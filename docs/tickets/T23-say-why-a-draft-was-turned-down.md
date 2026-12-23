@@ -68,8 +68,9 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       T22 does in `tests/test_t22_adjusters_only.py`). Since the client review (23 Dec), a person
       who can view the claim but isn't an adjuster is told "Only adjusters can turn down a draft.
       Nothing was recorded." instead of "That claim isn't available to you", which was untrue for
-      them. Not signed in, system accounts, and an adjuster asking about a claim they can't see or that
-      doesn't exist still get the plain refusal. Anyone signed in who isn't an adjuster gets
+      them. Someone not signed in, or a system account, is stopped at sign-in ("Choose a local
+      role.", 401) and nothing is recorded. An adjuster asking about a claim they can't see or that
+      doesn't exist gets the plain refusal. Anyone signed in who isn't an adjuster gets
       "Only adjusters…" for any claim number, so it says nothing about whether a claim exists.
 - [x] The form says, next to the note box: "Don't enter names, phone numbers, emails or
       addresses." After the client review (23 Dec) the server also refuses a note with a phone

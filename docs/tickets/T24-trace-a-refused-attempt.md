@@ -22,7 +22,8 @@ sent to Luis with the next change.
 When `POST /claims/{claim}/next-step/discard` is refused by the access check (T22: the signed-in
 person isn't an adjuster or may not view the claim), one audit entry is written. Requests stopped
 earlier are not traced here: no sign-in (nobody to name), a bad form token, or a system account.
-Those already get the plain refusal and stay out of the audit log, so a stranger can't fill it.
+Those are already stopped (at sign-in for no sign-in or a system account, 401; a bad form token,
+403) and stay out of the audit log, so a stranger can't fill it.
 
 - **who**: the signed-in person, from the sign-in, never from the request;
 - **when**: the server's time;

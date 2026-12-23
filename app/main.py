@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from app.auth import NotYourRole
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
 from app.display import audit_details, when
 from app.domain import ALLOWED_TRANSITIONS
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 title=f"{exc.status_code} request stopped",
                 status_code=exc.status_code,
                 detail=str(exc.detail),
+                role_page=isinstance(exc, NotYourRole),
             ),
             status_code=exc.status_code,
         )

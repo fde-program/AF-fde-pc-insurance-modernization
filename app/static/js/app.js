@@ -85,8 +85,9 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
         list.hidden = true;
         say("Draft discarded. Nothing was sent. The desk noted that you turned it down, and why.");
       } else {
-        failed = true;
         list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = false; });
+        // A note problem is shown at the note box; closing the list still says nothing was recorded.
+        failed = !noteProblem;
         if (noteProblem && noteBox) {
           // Show the problem right at the note box, keep what was typed, and put the cursor there.
           if (hintBox) { hintBox.textContent = message; hintBox.setAttribute("role", "alert"); }

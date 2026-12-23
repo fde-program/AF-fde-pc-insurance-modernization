@@ -54,10 +54,14 @@ PERMISSION_WORDS = {
 }
 
 
+class NotYourRole(HTTPException):
+    """A signed-in person whose role can't open this page (shown as "isn't open to your role")."""
+
+
 def require_permission(request: Request, permission: Permission) -> Actor:
     actor = require_actor(request)
     if not can(actor.role, permission):
-        raise HTTPException(
+        raise NotYourRole(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=PERMISSION_WORDS.get(permission, f"{actor.title} cannot perform this action."),
         )
