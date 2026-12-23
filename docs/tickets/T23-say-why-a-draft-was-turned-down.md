@@ -8,7 +8,8 @@ that to cost my adjusters no more than a click, even on a surge morning.
 
 ## Status
 
-Approved by Luis (22 Dec). Built 23 Dec, waiting on Nadia's check of the note field. Code:
+Approved by Luis (22 Dec; changes re-approved 23 Dec). Built 23 Dec. Done: Nadia accepted the
+note field on 23 Dec. Code:
 `app/services/next_step_audit.py` (reasons, note limit, counts), table `discard_notes` (the note,
 kept out of the audit log so the System evidence page never shows it), route
 `POST /claims/{claim}/next-step/discard`, `app/templates/claim_detail.html`, `app/static/js/app.js`.
@@ -88,8 +89,9 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       pattern instead of reading entries one by one.
 - [x] The same access rules as T22: only people who may view the claim, never system accounts.
 - [x] A test for each box above, in a new test file.
-- [ ] Nadia checks the optional note field before it ships, because it is free text. (Her 22 Dec
-      points are the boxes above; she checks the build against them.)
+- [x] Nadia checks the optional note field before it ships, because it is free text. (Her 22 Dec
+      points are the boxes above.) Nadia, 23 Dec (4:34 PM): "That covers it from my side." She
+      can't check the build herself, so the tests named above are the proof she accepted.
 
 ## What the auditors do with the reasons
 
