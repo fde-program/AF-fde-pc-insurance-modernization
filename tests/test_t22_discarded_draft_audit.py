@@ -105,4 +105,4 @@ def test_the_record_shows_on_the_system_evidence_page(client, app):
     discard(client)
     choose_role(client, "theo.martin")
     page = client.get("/system").text
-    assert "next_step.draft_discarded" in page and CLAIM in page
+    assert "Draft turned down" in page and CLAIM in page

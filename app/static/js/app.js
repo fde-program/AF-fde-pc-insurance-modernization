@@ -31,6 +31,7 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
   const box = document.getElementById(id);
   const done = document.getElementById(`${id}-discarded`);
   const noteBox = list.querySelector("input[name=note]");
+  if (noteBox) noteBox.addEventListener("input", () => noteBox.removeAttribute("aria-invalid"));
   let recorded = false;
   let failed = false; // keep a failure message visible; closing the list must not hide it
   const say = (text) => {
@@ -50,6 +51,7 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
       list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = true; });
       let ok = false;
       let message = "";
+      let noteProblem = false;
       try {
         const response = await fetch(list.getAttribute("data-discard-url"), {
           method: "POST",
@@ -62,6 +64,7 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
           credentials: "same-origin",
         });
         ok = response.ok;
+        noteProblem = response.status === 422; // the note has a phone number or email
         if (!ok) {
           const body = await response.json().catch(() => ({}));
           message = typeof body.message === "string" ? body.message : "";
@@ -78,6 +81,14 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
       } else {
         failed = true;
         list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = false; });
+        if (noteProblem && noteBox) {
+          // Show the problem right at the note box, keep what was typed, and put the cursor there.
+          const hint = document.getElementById("next-step-discard-hint");
+          if (hint) { hint.textContent = message; hint.setAttribute("role", "alert"); }
+          noteBox.setAttribute("aria-invalid", "true");
+          noteBox.focus();
+          return;
+        }
         say(`${message || "The desk couldn't note that."} The draft is still here. If it keeps happening, tell your supervisor.`);
       }
       // keep keyboard and screen-reader users in place: move focus to the message

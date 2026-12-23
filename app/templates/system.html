@@ -85,7 +85,7 @@
 <section class="audit-section" aria-labelledby="audit-title">
   <h2 id="audit-title">Recent audit records</h2>
   {% if audit %}
-  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time"><time datetime="{{ item.created_at }}">{{ item.created_at|when }}</time></td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action"><code>{{ item.action }}</code></td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details"><code>{{ item.details }}</code></td></tr>{% endfor %}</tbody></table></div>
+  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time"><time datetime="{{ item.created_at }}">{{ item.created_at|when }}</time></td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action">{% if item.action == "next_step.draft_discarded" %}Draft turned down{% else %}<code>{{ item.action }}</code>{% endif %}</td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details">{{ item.details|audit_details }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="empty-state"><strong>No local mutations yet.</strong><span>Create or update a record to populate the audit trail.</span></div>{% endif %}
 </section>
 {% endblock %}

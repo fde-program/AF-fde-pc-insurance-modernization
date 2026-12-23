@@ -12,7 +12,7 @@ Approved by Luis (22 Dec). Built 23 Dec, waiting on Nadia's check of the note fi
 `app/services/next_step_audit.py` (reasons, note limit, counts), table `discard_notes` (the note,
 kept out of the audit log so the System evidence page never shows it), route
 `POST /claims/{claim}/next-step/discard`, `app/templates/claim_detail.html`, `app/static/js/app.js`.
-Tests: `tests/test_t23_discard_reason.py` (19). The T22 tests now send a reason, because one is
+Tests: `tests/test_t23_discard_reason.py` (32 test functions). The T22 tests now send a reason, because one is
 required. Checked in a browser on the running desk: closing the list leaves the draft and shows
 the "Nothing was recorded" line; picking a reason records it; the note shows on the claim page
 only; the System evidence page shows the counts and never the note.
@@ -41,6 +41,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 ## Done when
 
 - [x] Turning a draft down takes one click: picking a reason from the four above records it.
+      A double click is saved once: the exact same reason and note from the same person on the
+      same claim within 10 seconds is not recorded again (added 23 Dec, sent to Luis).
 - [x] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
       It never stores the draft text, and the claim, its evidence and its status don't change.
 - [x] The optional note is limited to 200 characters, checked on the server, not just in the
@@ -49,6 +51,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       log lines, error messages and exception traces. A test sends a note with a fake name and
       phone number and checks the log lines and every reply (saved, too long, bad reason) don't
       contain it. Request logs hold only the URL, and the note is never in the URL (box below).
+      A note refused for a phone number or email is never repeated back either: a test checks
+      the refusal reply and the log lines hold none of it (Nadia, 23 Dec).
 - [x] The note is never shown on the System evidence page. That page shows the reason and the
       counts per reason only. The note shows only on the claim's own page, to people who may view
       that claim.
@@ -58,8 +62,17 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       string, so the request log (which holds the claim number) never holds them (Nadia, 22 Dec).
 - [x] Only adjusters can turn a draft down, checked on the server against the signed-in person,
       not just by hiding the button. A test sends the request directly as each other role (as
-      T22 does in `tests/test_t22_adjusters_only.py`).
-- [x] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
+      T22 does in `tests/test_t22_adjusters_only.py`). Since the client review (23 Dec), a person
+      who can view the claim but isn't an adjuster is told "Only adjusters can turn down a draft.
+      Nothing was recorded." instead of "That claim isn't available to you", which was untrue for
+      them. Unknown people, system accounts and hidden claims still get the plain refusal.
+- [x] The form says, next to the note box: "Don't enter names, phone numbers, emails or
+      addresses." After the client review (23 Dec) the server also refuses a note with a phone
+      number (555-1234, (313) 555 0199, 3135550199, or spelled out) or an email (also "at … dot
+      com"), with "Nothing was recorded. Take out the phone number or email, then pick a reason
+      again." Dates, policy numbers and amounts pass. Names, and a bare 7-digit run like 5551234
+      (it looks like an amount), can't be caught by a rule; they stay with the hint and Nadia's
+      check.
 - [x] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
       turn it down, pick a reason." shown under the draft, not as a pop-up. The test checks the

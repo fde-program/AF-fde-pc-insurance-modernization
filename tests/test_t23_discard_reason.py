@@ -16,7 +16,7 @@ from tests.conftest import choose_role, csrf_from
 from tests.test_t22_discarded_draft_audit import CLAIM, URL, discard, entries, rows, snapshot
 
 REFUSED = {"recorded": False, "message": "That claim isn't available to you."}
-FAKE_NOTE = "Spoke to Jordan Fakename on 555-0142"
+FAKE_NOTE = "Spoke to Jordan Fakename about the roof"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -107,14 +107,17 @@ def test_reason_and_note_must_be_in_the_form_body_not_the_url(client, app):
 
 @pytest.mark.parametrize("who", ["maya.chen", "priya.nair", "theo.martin"])
 def test_only_adjusters_checked_on_the_server(client, app, who):
-    assert discard(client, who=who, reason="other", note="hi").json() == REFUSED
+    assert discard(client, who=who, reason="other", note="hi").json() == {
+        "recorded": False,
+        "message": audit.NOT_ADJUSTER,
+    }
     assert entries(app) == [] and notes(app) == []
 
 
 def test_form_warns_against_personal_details(client):
     choose_role(client, "eli.brooks")
     page = client.get(f"/claims/{CLAIM}").text
-    assert "Don't enter names, phone numbers or addresses." in page
+    assert "Don't enter names, phone numbers, emails or addresses." in page
     assert 'maxlength="200"' in page
 
 
@@ -229,6 +232,109 @@ def test_turn_downs_from_before_reasons_are_still_counted(app):
 
 
 def test_refusal_message_is_fixed_text(client, app):
-    response = discard(client, who="maya.chen", reason="other")
+    response = discard(client, claim="JVM-CL-999999", reason="other")
     assert response.status_code == 404
     assert response.json() == {"recorded": False, "message": audit.REFUSED}
+
+
+@pytest.mark.parametrize(
+    "note",
+    ["Call Morgan Bell 555-1234", "ring (313) 555 0199", "mail jo@example.com", "5551234567"],
+)
+def test_a_note_with_a_phone_number_or_email_is_refused_and_says_how_to_fix_it(client, app, note):
+    response = discard(client, reason="other", note=note)
+    assert response.status_code == 422
+    assert response.json() == {"recorded": False, "message": audit.CONTACT_REFUSED}
+    assert entries(app) == [] and notes(app) == []
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Call Jordan Fakename 555-0142",
+        "ring Fakename on (313) 555 0142",
+        "mail fakename@example.com",
+        "Fakename at gmail dot com",
+    ],
+)
+def test_a_refused_note_is_never_repeated_back_or_logged(client, app, caplog, note):
+    """Nadia, 23 Dec: the refusal for a rejected note must not echo the note."""
+    caplog.set_level(logging.DEBUG)
+    caplog.clear()
+    response = discard(client, reason="other", note=note)
+    assert response.status_code == 422
+    assert response.json() == {"recorded": False, "message": audit.CONTACT_REFUSED}
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    for text in (response.text, logged):
+        assert "fakename" not in text.lower() and "555" not in text
+    assert entries(app) == [] and notes(app) == []
+
+
+def test_contact_check_runs_after_the_access_check(client, app):
+    response = discard(client, who="maya.chen", reason="other", note="555-1234")
+    assert response.status_code == 403
+
+
+def test_claim_numbers_and_amounts_in_a_note_are_fine(client, app):
+    assert (
+        discard(client, reason="other", note="Same as JVM-CL-260014, $25,000 roof").status_code
+        == 200
+    )
+
+
+def test_double_click_only_merges_exact_repeats(client, app):
+    discard(client, reason="other")
+    discard(client, reason="other", note="photos came by post")  # different: kept
+    discard(client, reason="other", note="photos came by post")  # exact repeat: merged
+    discard(client, reason="other", note="adjuster on leave")  # different: kept
+    assert len(entries(app)) == 3
+    assert [n["note"] for n in notes(app)] == ["photos came by post", "adjuster on leave"]
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Loss 2026-12-01 roof",
+        "at 10:30 on 12-23-2026",
+        "POL-2024-0001234",
+        "1250000 limit",
+        "reserve 1 250 000",
+        "met at the house at noon",
+        "one or two photos",
+    ],
+)
+def test_normal_adjuster_notes_are_not_mistaken_for_contacts(client, app, note):
+    assert discard(client, reason="other", note=note).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "note",
+    ["five five five one two three four", "morgan at gmail dot com", "jo [at] example.com"],
+)
+def test_written_out_contacts_are_refused_too(client, app, note):
+    assert discard(client, reason="other", note=note).status_code == 422
+
+
+def test_earlier_turn_downs_show_even_when_the_panel_does_not(client, app, monkeypatch):
+    discard(client, reason="other", note="first try")
+    from app.modernization.next_request import Unavailable
+    from app.routes import web
+
+    monkeypatch.setattr(web, "suggest_next_step", lambda *a, **k: Unavailable())
+    page = client.get(f"/claims/{CLAIM}").text
+    assert "Earlier drafts turned down" in page and "first try" in page
+
+
+def test_system_audit_list_uses_plain_words(client, app):
+    discard(client, reason="wrong_item")
+    choose_role(client, "theo.martin")
+    page = client.get("/system").text
+    assert "Reason: Wrong item" in page or f"Reason: {REASONS['wrong_item']}" in page
+    assert "{&#39;" not in page and "{'" not in page
+
+
+def test_system_page_tells_other_roles_who_it_is_for(client):
+    choose_role(client, "eli.brooks")
+    page = client.get("/system")
+    assert page.status_code == 403
+    assert "This page is for the technical lead." in page.text

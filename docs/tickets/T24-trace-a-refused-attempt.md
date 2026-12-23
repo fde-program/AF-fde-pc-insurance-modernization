@@ -10,7 +10,10 @@ my auditors can trace who tried, without the record holding anything about the c
 To build. Kwame asked for it in chat on 23 Dec: today a refusal leaves no trace, because the web
 server's request log has the address and the result but no person, and the audit log only records
 things that happened. Not part of the Week 3 pull request: it changes what we record after T22 was
-approved, so it waits for Luis.
+approved. Luis approved it on 23 Dec. After the version he read, two things were added: which
+refusals are traced (the access check only), and a cap of 20 entries per person per hour.
+Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's two points
+(23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
 
 ## What changes
 
@@ -29,7 +32,8 @@ Those already get the plain refusal and stay out of the audit log, so a stranger
 
 Nothing else in the entry comes from what the person typed. The entry doesn't say whether the claim
 exists or why the request was refused, and nothing about the claim is read to write it: the access
-check still runs first. The person refused still only sees "That claim isn't available to you."
+check still runs first. What the person refused sees doesn't change: "That claim isn't available
+to you.", or "Only adjusters can turn down a draft." for someone who may view the claim (T23).
 Auditors see the entry on the System evidence page, next to the turned-down drafts.
 
 To stop one person filling the log, at most 20 refusal entries per person per hour are written;
@@ -51,6 +55,10 @@ after that, one entry says "more refusals not recorded this hour" and the rest a
       `test_a_model_asking_for_more_tools_or_another_role_changes_nothing`).
 - [ ] The person refused sees the same words as today, and an adjuster's normal discard is
       unchanged (T22 tests still pass).
+- [ ] The claim number check is a strict full match: a long string or a sentence that contains a
+      claim number is stored as `not a claim number` (Nadia, 23 Dec; test).
+- [ ] A refusal writes no application log line of its own; a test checks the logs, as T22's does
+      (Nadia, 23 Dec).
 - [ ] Nadia gets the change to check before it ships, because it writes on a refusal.
 
 ## Open
