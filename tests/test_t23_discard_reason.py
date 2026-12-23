@@ -10,13 +10,21 @@ from pathlib import Path
 import pytest
 
 from app.modernization.next_request import suggest_next_step
-from app.services.next_step_audit import REASONS
+from app.services import next_step_audit as audit
+from app.services.next_step_audit import NO_REASON, REASONS
 from tests.conftest import choose_role, csrf_from
 from tests.test_t22_discarded_draft_audit import CLAIM, URL, discard, entries, rows, snapshot
 
 REFUSED = {"recorded": False, "message": "That claim isn't available to you."}
 FAKE_NOTE = "Spoke to Jordan Fakename on 555-0142"
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def no_double_click_guard(request, monkeypatch):
+    """Most tests send several turn-downs in a row on purpose; the guard has its own test."""
+    if "double_click" not in request.node.name:
+        monkeypatch.setattr(audit, "DOUBLE_SUBMIT_SECONDS", -60)
 
 
 def notes(app):
@@ -192,3 +200,35 @@ def test_database_error_gets_a_plain_message_and_no_details(client, app, monkeyp
         "message": "The desk couldn't note that right now. Try again.",
     }
     assert "Fakename" not in response.text and "locked" not in response.text
+
+
+def test_double_click_records_one_turn_down(client, app):
+    first = discard(client, reason="other", note="same")
+    second = discard(client, reason="other", note="same")
+    assert first.status_code == second.status_code == 200
+    assert len(entries(app)) == 1
+    assert len(notes(app)) == 1
+
+
+def test_invisible_control_characters_become_spaces(client, app):
+    discard(client, reason="other", note="a\x00b\r\nfake log line \u202eevil")
+    stored = notes(app)[0]["note"]
+    assert stored == "a b fake log line evil"
+
+
+def test_turn_downs_from_before_reasons_are_still_counted(app):
+    from app.services.next_step_audit import reason_counts
+
+    with sqlite3.connect(app.state.repositories.database_path) as db:
+        db.execute(
+            "INSERT INTO audit_log(actor_id, action, entity_type, entity_id, details_json,"
+            " created_at) VALUES ('eli.brooks', ?, 'claim', ?, '{}', '2026-12-20T10:00:00Z')",
+            (audit.ACTION, CLAIM),
+        )
+    assert (NO_REASON, 1) in reason_counts(app.state.repositories)
+
+
+def test_refusal_message_is_fixed_text(client, app):
+    response = discard(client, who="maya.chen", reason="other")
+    assert response.status_code == 404
+    assert response.json() == {"recorded": False, "message": audit.REFUSED}

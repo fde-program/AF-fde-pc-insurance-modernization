@@ -39,9 +39,11 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
     done.hidden = false;
   };
   list.addEventListener("toggle", () => {
-    if (recorded || failed) return;
-    if (!list.open) say(KEPT);
-    else if (done) done.hidden = true;
+    if (recorded) return;
+    if (list.open) {
+      failed = false; // trying again: the old failure message goes
+      if (done) done.hidden = true;
+    } else if (!failed) say(KEPT);
   });
   list.querySelectorAll("[data-reason]").forEach((button) => {
     button.addEventListener("click", async () => {

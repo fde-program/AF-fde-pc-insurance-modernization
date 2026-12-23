@@ -287,7 +287,11 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             discard_reasons=REASONS,
             note_max=NOTE_MAX,
             # T23: the turn-down notes show here, on the claim's own page, and nowhere else.
-            discard_notes=discard_notes(request.app.state.repositories, claim["claim_number"]),
+            discard_notes=(
+                discard_notes(request.app.state.repositories, claim["claim_number"])
+                if actor.role is Role.ADJUSTER
+                else []
+            ),
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             uw_request=uw_request,
             note_search=note_search,
@@ -555,8 +559,8 @@ def discard_next_step(
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     try:
         record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
-    except Refused as refused:
-        return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+    except Refused:
+        return JSONResponse({"recorded": False, "message": REFUSED}, status_code=404)
     except sqlite3.Error:
         # The desk couldn't write it: say so plainly, nothing about the request or the note.
         return JSONResponse(

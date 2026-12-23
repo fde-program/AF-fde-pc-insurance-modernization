@@ -14,6 +14,9 @@ read by the next-step rules, the AI summary or any prompt.
 
 from __future__ import annotations
 
+import unicodedata
+from datetime import UTC, datetime, timedelta
+
 from app.db import connect, transaction
 from app.domain import Role
 from app.modernization.missing_item import find_missing
@@ -31,6 +34,10 @@ REASONS: dict[str, str] = {
 }
 
 
+DOUBLE_SUBMIT_SECONDS = 10
+NO_REASON = "No reason (turned down before reasons were asked)"
+
+
 class Refused(Exception):
     """Not allowed, or no such claim: the same words either way, so nothing is revealed."""
 
@@ -46,7 +53,10 @@ def record_draft_discarded(
     if not _allowed(repos, actor_id) or actor is None or actor.role is not Role.ADJUSTER:
         raise Refused()
     # T23: a known reason is required; the note is optional and short. Same refusal either way.
-    note = note.strip()
+    # Control and direction-changing characters (NUL, line breaks, right-to-left override) can't
+    # be seen but can fake a line in a log or flip text on screen: they become spaces.
+    note = "".join(" " if unicodedata.category(ch) in ("Cc", "Cf") else ch for ch in note)
+    note = " ".join(note.split())
     if reason not in REASONS or len(note) > NOTE_MAX:
         raise Refused()
     claim = repos.get_claim(claim_number)
@@ -67,6 +77,19 @@ def record_draft_discarded(
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
     with transaction(repos.database_path) as connection:
+        # A double click or a resent form within a few seconds is the same turn-down: record once.
+        since = (
+            (datetime.now(UTC) - timedelta(seconds=DOUBLE_SUBMIT_SECONDS))
+            .replace(microsecond=0)
+            .isoformat()
+        )
+        repeat = connection.execute(
+            "SELECT 1 FROM audit_log WHERE action = ? AND actor_id = ? AND entity_id = ?"
+            " AND json_extract(details_json, '$.reason') = ? AND created_at >= ? LIMIT 1",
+            (ACTION, actor_id, claim["claim_number"], reason, since.replace("+00:00", "Z")),
+        ).fetchone()
+        if repeat:
+            return details
         record_audit(
             connection,
             actor_id=actor_id,
@@ -96,10 +119,16 @@ def reason_counts(repos: Repositories) -> list[tuple[str, int]]:
             """,
             (ACTION,),
         ).fetchall()
+    older = 0
     for row in rows:
         if row["reason"] in counts:
             counts[row["reason"]] = row["n"]
-    return [(REASONS[code], n) for code, n in counts.items()]
+        elif row["reason"] is None:
+            older += row["n"]
+    result = [(REASONS[code], n) for code, n in counts.items()]
+    if older:  # T22 turn-downs from before T23 had no reason: count them, don't drop them
+        result.append((NO_REASON, older))
+    return result
 
 
 def discard_notes(repos: Repositories, claim_number: str) -> list[dict]:
