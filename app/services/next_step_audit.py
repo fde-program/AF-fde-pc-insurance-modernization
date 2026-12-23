@@ -60,6 +60,10 @@ def record_draft_discarded(
         },
         claim["evidence"],
     )
+    # The page only offers a draft when something is missing. A decided claim, or one with nothing
+    # missing, has no draft to turn down, so a direct request for one is refused the same way.
+    if check.decided or not check.items:
+        raise Refused()
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
     with transaction(repos.database_path) as connection:

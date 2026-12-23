@@ -167,3 +167,25 @@ def test_counts_cover_the_whole_audit_log_not_just_recent_rows(client, app):
     from app.services.next_step_audit import reason_counts
 
     assert dict(reason_counts(app.state.repositories))["It asks for the wrong item"] == 1
+
+
+@pytest.mark.parametrize("claim", ["JVM-CL-250902", "JVM-CL-260014"])  # decided; nothing missing
+def test_no_draft_to_turn_down_is_refused_and_nothing_recorded(client, app, claim):
+    assert discard(client, claim=claim).json() == REFUSED
+    assert entries(app) == []
+
+
+def test_database_error_gets_a_plain_message_and_no_details(client, app, monkeypatch):
+    import app.services.next_step_audit as audit
+
+    def broken(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(audit, "transaction", broken)
+    response = discard(client, note=FAKE_NOTE)
+    assert response.status_code == 503
+    assert response.json() == {
+        "recorded": False,
+        "message": "The desk couldn't note that right now. Try again.",
+    }
+    assert "Fakename" not in response.text and "locked" not in response.text

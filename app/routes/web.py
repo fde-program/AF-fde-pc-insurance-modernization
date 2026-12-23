@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 from datetime import date
 from urllib.parse import quote
@@ -552,4 +553,10 @@ def discard_next_step(
         record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
     except Refused as refused:
         return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+    except sqlite3.Error:
+        # The desk couldn't write it: say so plainly, nothing about the request or the note.
+        return JSONResponse(
+            {"recorded": False, "message": "The desk couldn't note that right now. Try again."},
+            status_code=503,
+        )
     return JSONResponse({"recorded": True})
