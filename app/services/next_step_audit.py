@@ -84,11 +84,17 @@ def record_draft_discarded(
 def reason_counts(repos: Repositories) -> list[tuple[str, int]]:
     """Turn-downs per reason, for the System evidence page. Never reads the notes."""
     counts = dict.fromkeys(REASONS, 0)
-    for item in repos.list_audit(limit=100_000):
-        if item["action"] == ACTION:
-            code = item["details"].get("reason")
-            if code in counts:
-                counts[code] += 1
+    with connect(repos.database_path) as connection:
+        rows = connection.execute(
+            """
+            SELECT json_extract(details_json, '$.reason') AS reason, COUNT(*) AS n
+            FROM audit_log WHERE action = ? GROUP BY reason
+            """,
+            (ACTION,),
+        ).fetchall()
+    for row in rows:
+        if row["reason"] in counts:
+            counts[row["reason"]] = row["n"]
     return [(REASONS[code], n) for code, n in counts.items()]
 
 

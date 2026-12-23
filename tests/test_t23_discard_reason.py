@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -146,3 +147,23 @@ def test_system_account_is_refused_like_t22(client, app):
     with pytest.raises(Refused):
         record_draft_discarded(app.state.repositories, "fnol.bridge", CLAIM, "other", "hi")
     assert entries(app) == [] and notes(app) == []
+
+
+def test_note_with_html_is_shown_as_text_not_run(client, app):
+    discard(client, reason="other", note='<script>alert("x")</script>')
+    page = client.get(f"/claims/{CLAIM}").text
+    assert '<script>alert("x")</script>' not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_counts_cover_the_whole_audit_log_not_just_recent_rows(client, app):
+    discard(client, reason="wrong_item")
+    with sqlite3.connect(app.state.repositories.database_path) as db:
+        db.executemany(
+            "INSERT INTO audit_log(actor_id, action, entity_type, entity_id, details_json,"
+            " created_at) VALUES ('eli.brooks', 'other.action', 'claim', 'x', '{}', ?)",
+            [("2099-01-01T00:00:00Z",)] * 300,
+        )
+    from app.services.next_step_audit import reason_counts
+
+    assert dict(reason_counts(app.state.repositories))["It asks for the wrong item"] == 1
