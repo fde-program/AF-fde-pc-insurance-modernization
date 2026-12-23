@@ -58,12 +58,17 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       string, so the request log (which holds the claim number) never holds them (Nadia, 22 Dec).
 - [x] Only adjusters can turn a draft down, checked on the server against the signed-in person,
       not just by hiding the button. A test sends the request directly as each other role (as
-      T22 does in `tests/test_t22_adjusters_only.py`).
+      T22 does in `tests/test_t22_adjusters_only.py`). Since the client review (23 Dec), a person
+      who can view the claim but isn't an adjuster is told "Only adjusters can turn down a draft.
+      Nothing was recorded." instead of "That claim isn't available to you", which was untrue for
+      them. Unknown people, system accounts and hidden claims still get the plain refusal.
 - [x] The form says, next to the note box: "Don't enter names, phone numbers, emails or
       addresses." After the client review (23 Dec) the server also refuses a note with a phone
-      number (7+ digits) or an email, with "Nothing was recorded. Take out the phone number or
-      email, then pick a reason again." Names can't be caught by a rule; that stays with the hint
-      and Nadia's check.
+      number (555-1234, (313) 555 0199, 3135550199, or spelled out) or an email (also "at … dot
+      com"), with "Nothing was recorded. Take out the phone number or email, then pick a reason
+      again." Dates, policy numbers and amounts pass. Names, and a bare 7-digit run like 5551234
+      (it looks like an amount), can't be caught by a rule; they stay with the hint and Nadia's
+      check.
 - [x] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
       turn it down, pick a reason." shown under the draft, not as a pop-up. The test checks the

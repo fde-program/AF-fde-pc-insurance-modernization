@@ -107,7 +107,10 @@ def test_reason_and_note_must_be_in_the_form_body_not_the_url(client, app):
 
 @pytest.mark.parametrize("who", ["maya.chen", "priya.nair", "theo.martin"])
 def test_only_adjusters_checked_on_the_server(client, app, who):
-    assert discard(client, who=who, reason="other", note="hi").json() == REFUSED
+    assert discard(client, who=who, reason="other", note="hi").json() == {
+        "recorded": False,
+        "message": audit.NOT_ADJUSTER,
+    }
     assert entries(app) == [] and notes(app) == []
 
 
@@ -229,7 +232,7 @@ def test_turn_downs_from_before_reasons_are_still_counted(app):
 
 
 def test_refusal_message_is_fixed_text(client, app):
-    response = discard(client, who="maya.chen", reason="other")
+    response = discard(client, claim="JVM-CL-999999", reason="other")
     assert response.status_code == 404
     assert response.json() == {"recorded": False, "message": audit.REFUSED}
 
@@ -246,8 +249,8 @@ def test_a_note_with_a_phone_number_or_email_is_refused_and_says_how_to_fix_it(c
 
 
 def test_contact_check_runs_after_the_access_check(client, app):
-    response = discard(client, who="maya.chen", reason="other", note="555-1234 4")
-    assert response.status_code == 404
+    response = discard(client, who="maya.chen", reason="other", note="555-1234")
+    assert response.status_code == 403
 
 
 def test_claim_numbers_and_amounts_in_a_note_are_fine(client, app):
@@ -257,11 +260,37 @@ def test_claim_numbers_and_amounts_in_a_note_are_fine(client, app):
     )
 
 
-def test_double_click_resend_keeps_a_note(client, app):
+def test_double_click_only_merges_exact_repeats(client, app):
     discard(client, reason="other")
-    discard(client, reason="other", note="photos came by post")
-    assert len(entries(app)) == 1
-    assert [n["note"] for n in notes(app)] == ["photos came by post"]
+    discard(client, reason="other", note="photos came by post")  # different: kept
+    discard(client, reason="other", note="photos came by post")  # exact repeat: merged
+    discard(client, reason="other", note="adjuster on leave")  # different: kept
+    assert len(entries(app)) == 3
+    assert [n["note"] for n in notes(app)] == ["photos came by post", "adjuster on leave"]
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Loss 2026-12-01 roof",
+        "at 10:30 on 12-23-2026",
+        "POL-2024-0001234",
+        "1250000 limit",
+        "reserve 1 250 000",
+        "met at the house at noon",
+        "one or two photos",
+    ],
+)
+def test_normal_adjuster_notes_are_not_mistaken_for_contacts(client, app, note):
+    assert discard(client, reason="other", note=note).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "note",
+    ["five five five one two three four", "morgan at gmail dot com", "jo [at] example.com"],
+)
+def test_written_out_contacts_are_refused_too(client, app, note):
+    assert discard(client, reason="other", note=note).status_code == 422
 
 
 def test_earlier_turn_downs_show_even_when_the_panel_does_not(client, app, monkeypatch):

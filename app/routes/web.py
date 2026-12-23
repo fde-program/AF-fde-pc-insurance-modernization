@@ -30,9 +30,11 @@ from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
 from app.services.next_step_audit import (
     CONTACT_REFUSED,
+    NOT_ADJUSTER,
     NOTE_MAX,
     REASONS,
     ContactInNote,
+    NotAdjuster,
     Refused,
     discard_notes,
     reason_counts,
@@ -565,6 +567,8 @@ def discard_next_step(
         record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
     except ContactInNote:
         return JSONResponse({"recorded": False, "message": CONTACT_REFUSED}, status_code=422)
+    except NotAdjuster:
+        return JSONResponse({"recorded": False, "message": NOT_ADJUSTER}, status_code=403)
     except Refused:
         return JSONResponse({"recorded": False, "message": REFUSED}, status_code=404)
     except sqlite3.Error:

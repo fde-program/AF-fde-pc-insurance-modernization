@@ -11,8 +11,12 @@ from tests.test_t22_discarded_draft_audit import discard, entries, snapshot
 def test_people_who_never_see_the_panel_are_refused_and_nothing_is_recorded(client, app, who):
     before = snapshot(app)
     response = discard(client, who=who)
-    assert response.status_code == 404
-    assert response.json() == {"recorded": False, "message": "That claim isn't available to you."}
+    # They can see the claim, so they are told who can do this rather than "isn't available".
+    assert response.status_code == 403
+    assert response.json() == {
+        "recorded": False,
+        "message": "Only adjusters can turn down a draft. Nothing was recorded.",
+    }
     assert entries(app) == []
     assert snapshot(app) == before
 

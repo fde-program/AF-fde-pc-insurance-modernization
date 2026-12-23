@@ -40,7 +40,19 @@ NO_REASON = "No reason (turned down before reasons were asked)"
 
 
 # A phone number (7+ digits with spaces, dots, dashes or brackets) or an email in a note.
-CONTACT_IN_NOTE = re.compile(r"(?:\d[\s().-]*){7,}|[\w.+-]+@[\w-]+\.[\w.-]+")
+_DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+CONTACT_IN_NOTE = re.compile(
+    # A phone shape: (313) 555-0199, 313.555.0199, +1 313 555 0199, 3135550199, 555-1234.
+    # Not dates (2026-12-23, 12-23-2026), policy numbers (POL-2024-0001234) or amounts.
+    r"(?<![\w-])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?![\w-])"
+    r"|(?<![\w-])\d{3}[\s.-]\d{4}(?![\w-])"
+    # An email, also written out: jo@example.com, jo [at] example.com, jo at example dot com.
+    r"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+\s*(?:\.|\[dot\]|\(dot\)|\sdot\s)\s*"
+    r"(?:com|net|org|edu|gov|us|io|co|info|biz)\b"
+    # Seven or more digits spelled out: "five five five one two three four".
+    rf"|\b{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{6,}}\b",
+    re.IGNORECASE,
+)
 CONTACT_REFUSED = (
     "Nothing was recorded. Take out the phone number or email, then pick a reason again."
 )
@@ -56,6 +68,16 @@ class ContactInNote(Exception):
         super().__init__(CONTACT_REFUSED)
 
 
+NOT_ADJUSTER = "Only adjusters can turn down a draft. Nothing was recorded."
+
+
+class NotAdjuster(Exception):
+    """A person who may view the claim, but isn't an adjuster: plain words, nothing revealed."""
+
+    def __init__(self) -> None:
+        super().__init__(NOT_ADJUSTER)
+
+
 class Refused(Exception):
     """Not allowed, or no such claim: the same words either way, so nothing is revealed."""
 
@@ -68,8 +90,11 @@ def record_draft_discarded(
 ) -> dict:
     # Only adjusters see the Next step panel, so only an adjuster can turn a draft down.
     actor = repos.get_actor(actor_id)
-    if not _allowed(repos, actor_id) or actor is None or actor.role is not Role.ADJUSTER:
+    if not _allowed(repos, actor_id) or actor is None:
         raise Refused()
+    if actor.role is not Role.ADJUSTER:
+        # They may view this claim, so "isn't available" would be untrue: say who can do it.
+        raise NotAdjuster()
     # T23: a known reason is required; the note is optional and short. Same refusal either way.
     # Control and direction-changing characters (NUL, line breaks, right-to-left override) can't
     # be seen but can fake a line in a log or flip text on screen: they become spaces.
@@ -108,22 +133,21 @@ def record_draft_discarded(
             " AND json_extract(details_json, '$.reason') = ? AND created_at >= ? LIMIT 1",
             (ACTION, actor_id, claim["claim_number"], reason, since.replace("+00:00", "Z")),
         ).fetchone()
+        if repeat and note:
+            # Only an exact repeat (same reason, same note) is the same turn-down.
+            repeat = connection.execute(
+                "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
+                " AND reason = ? AND note = ? AND created_at >= ? LIMIT 1",
+                (claim["claim_number"], actor_id, reason, note, since.replace("+00:00", "Z")),
+            ).fetchone()
+        elif repeat:
+            # Same reason with no note: a repeat only if that earlier one had no note either.
+            repeat = not connection.execute(
+                "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
+                " AND reason = ? AND created_at >= ? LIMIT 1",
+                (claim["claim_number"], actor_id, reason, since.replace("+00:00", "Z")),
+            ).fetchone()
         if repeat:
-            # Same turn-down sent again: no second audit entry, but a note added on the resend
-            # is kept rather than lost (unless that exact note is already there).
-            if (
-                note
-                and not connection.execute(
-                    "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
-                    " AND note = ? AND created_at >= ? LIMIT 1",
-                    (claim["claim_number"], actor_id, note, since.replace("+00:00", "Z")),
-                ).fetchone()
-            ):
-                connection.execute(
-                    "INSERT INTO discard_notes(claim_number, actor_id, reason, note, created_at)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (claim["claim_number"], actor_id, reason, note, now),
-                )
             return details
         record_audit(
             connection,

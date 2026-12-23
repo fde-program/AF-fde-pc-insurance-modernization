@@ -8,13 +8,13 @@
   </div>
   <dl>
     <div><dt>Assigned</dt><dd>{{ claim.assigned_name }}</dd></div>
-    <div><dt>Legacy case</dt><dd>{% if claim.legacy_case_ref == "AS400-000000" %}Unknown (pre-migration) <small class="muted-code" title="Placeholder, not a real reference">{{ claim.legacy_case_ref }}</small>{% else %}{{ claim.legacy_case_ref }}{% endif %}</dd></div>
+    <div><dt>Old-system case number</dt><dd>{% if claim.legacy_case_ref == "AS400-000000" %}Unknown (pre-migration) <small class="muted-code" title="Placeholder, not a real reference">{{ claim.legacy_case_ref }}</small>{% else %}{{ claim.legacy_case_ref }}{% endif %}</dd></div>
   </dl>
 </header>
 
 <section class="claim-survey" aria-label="Claim evidence line">
   <div class="survey-block survey-block--coverage" id="coverage">
-    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}Old-system record{% elif snapshot_view.generation == 0 %}Can't be read{% else %}Mirror generation 2{% endif %}</span></div>
+    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}Old-system record{% elif snapshot_view.generation == 0 %}Can't be read{% else %}Current record{% endif %}</span></div>
     <p><a href="/policies/{{ claim.policy_number }}"><code>{{ claim.policy_number }}</code></a>, {{ claim.holder_name }}</p>
     {% if snapshot_view.generation == 0 %}<p class="constraint-note constraint-note--warning">The coverage on file can't be read here. Check the policy record by hand; don't use any amount until it's confirmed.</p>{% endif %}
     <dl class="fact-grid fact-grid--compact">
@@ -38,7 +38,7 @@
   <div class="survey-block survey-block--account">
     <h2>Reported account</h2>
     <p>{{ claim.summary }}</p>
-    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Came in through</dt><dd>{% if claim.created_by_kind == 'system' %}The partner connection (overnight intake). The desk records only the system account, {{ claim.created_by_name }}, not the person who reported it.{% else %}The desk, opened by {{ claim.created_by_name }}{% endif %}</dd></div><div><dt>Verified evidence</dt><dd>{{ claim.verified_count }} of {{ claim.evidence|length }}</dd></div></dl>
+    <dl class="fact-grid fact-grid--compact"><div><dt>Created</dt><dd>{{ claim.created_at|when }}</dd></div><div><dt>Came in through</dt><dd>{% if claim.created_by_kind == 'system' %}The partner connection (overnight intake). The desk records only the system account, {{ claim.created_by_name }}, not the person who reported it.{% else %}The desk, opened by {{ claim.created_by_name }}{% endif %}</dd></div><div><dt>Verified evidence</dt><dd>{% if claim.evidence %}{{ claim.verified_count }} of {{ claim.evidence|length }}{% else %}No evidence yet{% endif %}</dd></div></dl>
   </div>
 </section>
 
@@ -67,10 +67,10 @@
         <summary class="button button--secondary">Discard draft</summary>
         <fieldset class="discard-reasons__body">
           <legend>Why are you turning it down? One click records your reason.</legend>
-          <div class="discard-reasons__list">{% for code, label in discard_reasons.items() %}<button type="button" class="button button--secondary" data-reason="{{ code }}">{{ label }}</button>{% endfor %}</div>
-          <label for="next-step-discard-note">Add a note first (optional, up to {{ note_max }} characters)</label>
+          <label for="next-step-discard-note">Note (optional, up to {{ note_max }} characters)</label>
           <input id="next-step-discard-note" name="note" maxlength="{{ note_max }}" autocomplete="off" aria-describedby="next-step-discard-hint">
           <small id="next-step-discard-hint">Don't enter names, phone numbers, emails or addresses. Notes with a phone number or email are refused.</small>
+          <div class="discard-reasons__list">{% for code, label in discard_reasons.items() %}<button type="button" class="button button--secondary" data-reason="{{ code }}">{{ label }}</button>{% endfor %}</div>
         </fieldset>
       </details>
       <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status" tabindex="-1"></p>
@@ -137,7 +137,7 @@
   </form>
   {% if note_search %}
   {% if note_search.decision_reply %}<p class="constraint-note">{{ note_search.decision_reply }}</p>
-  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}{% set ev = claim.evidence|selectattr('evidence_number', 'equalto', number)|first %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}{% if ev and not ev.sha256 %} <span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</li>{% endfor %}</ul>
+  {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}{% set ev = claim.evidence|selectattr('evidence_number', 'equalto', number)|first %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}{% if ev and not ev.sha256 %} <span class="unmigrated-mark" title="Came over from the old system before checksums were added">Awaiting backfill</span>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="constraint-note">No note matches those words. Every note is listed below.</p>{% endif %}
   {% if note_search.about_coverage and not note_search.decision_reply %}<p class="constraint-note">This question is about coverage: <a href="#coverage">see the claim's coverage section</a> (the coverage copied onto the claim when it was opened).</p>{% endif %}
   {% endif %}
@@ -184,7 +184,7 @@
     <article class="evidence-entry">
       <header><div><a id="{{ item.evidence_number }}" href="#{{ item.evidence_number }}"><code>{{ item.evidence_number }}</code></a><h3>{{ item.title }}</h3></div><span class="status status--{{ item.status|lower }}">{{ item.status|title }}</span></header>
       <pre>{{ item.body }}</pre>
-      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Migrated from AS400 before the checksum backfill paused">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
+      <dl><div><dt>Source</dt><dd>{{ item.source }}</dd></div><div><dt>Category</dt><dd>{{ item.category|replace('_', ' ')|title }}</dd></div><div><dt>Checksum</dt><dd>{% if item.sha256 %}<code>{{ item.sha256[:16] }}…</code>{% else %}<span class="unmigrated-mark" title="Came over from the old system before checksums were added">Awaiting backfill</span>{% endif %}</dd></div><div><dt>Added by</dt><dd>{{ item.added_name }}, {{ item.created_at|when }}</dd></div>{% if item.verified_name %}<div><dt>Reviewed by</dt><dd>{{ item.verified_name }}, {{ item.verified_at|when }}</dd></div>{% endif %}</dl>
       {% if 'verify_evidence' in permissions and item.status == 'RECEIVED' %}
       <form class="review-form" action="/evidence/{{ item.evidence_number }}/review" method="post" data-progressive-form>
         <input type="hidden" name="csrf" value="{{ csrf_token }}">

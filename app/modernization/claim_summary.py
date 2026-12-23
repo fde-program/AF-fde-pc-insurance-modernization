@@ -66,7 +66,7 @@ LABEL_AI = "Written by AI"
 LABEL_NONE = "No AI summary"
 UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below are complete."
 # When AI is switched off on purpose, "right now" would suggest waiting: say what is true.
-OFF_TEXT = "AI summaries are switched off. The evidence notes below are complete."
+OFF_TEXT = "The evidence notes below are complete."
 HELD_BACK_TEXT = (
     "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
 )

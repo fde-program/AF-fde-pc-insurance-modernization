@@ -40,7 +40,9 @@ def audit_details(details: object) -> str:
     parts = []
     for key, value in details.items():
         label = key.replace("_", " ").capitalize()
-        if key == "reason" and value in REASONS:
+        if value is None:
+            continue
+        if key == "reason" and isinstance(value, str) and value in REASONS:
             value = REASONS[value]
         elif key == "missing_items" and isinstance(value, list):
             value = ", ".join(str(v).replace("_", " ") for v in value) or "none"
