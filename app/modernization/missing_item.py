@@ -61,6 +61,8 @@ def _coverage_items(raw_snapshot: str | Mapping[str, Any]) -> list[MissingItem]:
         view = coverage_view(raw)
     except (UnknownCoverageShape, ValueError, TypeError):  # bad JSON or a shape we don't know
         return [MissingItem("coverage_unreadable", COVERAGE_UNREADABLE)]
+    if not view.lines and not view.deductibles:  # nothing on file is not "nothing missing"
+        return [MissingItem("coverage_unreadable", COVERAGE_UNREADABLE)]
     items = []
     for line in view.lines:
         if line.amount_usd is None:

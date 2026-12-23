@@ -103,9 +103,18 @@ def _gen2_view(raw: dict[str, Any]) -> CoverageView:
 
 
 def coverage_view(raw: dict[str, Any]) -> CoverageView:
-    """Normalize either snapshot generation into one display/validation shape."""
-    if raw.get("schemaVersion") == 1:
-        return _gen1_view(raw)
-    if raw.get("schema_version", 2) == 2:
-        return _gen2_view(raw)
+    """Normalize either snapshot generation into one display/validation shape.
+
+    Anything that isn't a readable snapshot (null, a list, text, odd items inside) raises
+    UnknownCoverageShape, so every caller has one error to handle and nothing crashes.
+    """
+    if not isinstance(raw, dict):
+        raise UnknownCoverageShape("Coverage snapshot is not an object.")
+    try:
+        if raw.get("schemaVersion") == 1:
+            return _gen1_view(raw)
+        if raw.get("schema_version", 2) == 2:
+            return _gen2_view(raw)
+    except (AttributeError, TypeError) as exc:
+        raise UnknownCoverageShape("Coverage snapshot has items of an unexpected shape.") from exc
     raise UnknownCoverageShape(f"Unknown coverage schema marker in {sorted(raw)!r}.")

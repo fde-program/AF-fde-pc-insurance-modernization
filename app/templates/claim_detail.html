@@ -14,8 +14,9 @@
 
 <section class="claim-survey" aria-label="Claim evidence line">
   <div class="survey-block survey-block--coverage" id="coverage">
-    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% else %}Mirror generation 2{% endif %}</span></div>
+    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% elif snapshot_view.generation == 0 %}Can't be read{% else %}Mirror generation 2{% endif %}</span></div>
     <p><a href="/policies/{{ claim.policy_number }}"><code>{{ claim.policy_number }}</code></a>, {{ claim.holder_name }}</p>
+    {% if snapshot_view.generation == 0 %}<p class="constraint-note constraint-note--warning">The coverage on file can't be read here. Check the policy record by hand; don't use any amount until it's confirmed.</p>{% endif %}
     <dl class="fact-grid fact-grid--compact">
       {% for line in snapshot_view.lines %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Limit not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
       {% for line in snapshot_view.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Deductible not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}

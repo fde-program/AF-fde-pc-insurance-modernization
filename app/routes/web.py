@@ -19,7 +19,7 @@ from app.auth import (
 )
 from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import CoverageView, UnknownCoverageShape, coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.missing_item import not_migrated_messages
@@ -230,7 +230,10 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
         raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    snapshot_view = coverage_view(claim["coverage_snapshot"])
+    try:
+        snapshot_view = coverage_view(claim["coverage_snapshot"])
+    except UnknownCoverageShape:  # show the page; the coverage block says it can't be read
+        snapshot_view = CoverageView(generation=0, lines=(), deductibles=())
     ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
@@ -402,6 +405,7 @@ def system_evidence(request: Request):
             title="System evidence",
             audit=request.app.state.repositories.list_audit(),
             discard_reason_counts=reason_counts(request.app.state.repositories),
+            ai_today=request.app.state.ai_spend.today(),
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
