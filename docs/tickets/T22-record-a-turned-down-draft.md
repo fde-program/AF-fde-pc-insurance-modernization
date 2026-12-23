@@ -30,4 +30,6 @@ on JVM-CL-260015, then switch to Theo and open System evidence: the audit log sh
       application log line of its own, only the audit row (`tests/test_t22_no_log_line.py`). The
       web server's request log records the URL, which holds the claim number but no name and no
       claim details. The adjuster's name and the item codes are kept only in the audit table,
-      shown on the System evidence page to the technical lead.)
+      shown on the System evidence page to the technical lead. Nadia, 22 Dec: "That covers what I
+      asked." The adjusters-only rule is a server check, and the test sends the request directly
+      as each other role.)
