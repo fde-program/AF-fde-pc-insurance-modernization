@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from app.auth import (
     COOKIE_NAME,
     current_actor,
+    is_person,
     require_actor,
     require_permission,
     verify_csrf,
@@ -54,8 +55,9 @@ def welcome(request: Request):
 
 @router.post("/session")
 def set_session(request: Request, actor_id: str = Form(...)):
-    actor = request.app.state.repositories.get_actor(actor_id)
-    if actor is None:
+    repositories = request.app.state.repositories
+    actor = repositories.get_actor(actor_id) if is_person(repositories, actor_id) else None
+    if actor is None:  # unknown, or a system account: same answer
         raise HTTPException(status_code=400, detail="Unknown local role.")
     response = redirect("/", notice=f"Working as {actor.name}.")
     response.set_cookie(

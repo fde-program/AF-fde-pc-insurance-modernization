@@ -26,11 +26,19 @@ def actor_from_row(row: object | None) -> Actor | None:
     return Actor(id=row["id"], name=row["name"], role=Role(row["role"]), title=row["title"])
 
 
+def is_person(repositories, actor_id: str) -> bool:
+    """System accounts (like the partner connection) never sign in to the web desk."""
+    return actor_id in {a.id for a in repositories.list_actors(kind="person")}
+
+
 def current_actor(request: Request) -> Actor | None:
     actor_id = request.cookies.get(COOKIE_NAME)
     if not actor_id:
         return None
-    return request.app.state.repositories.get_actor(actor_id)
+    repositories = request.app.state.repositories
+    if not is_person(repositories, actor_id):
+        return None
+    return repositories.get_actor(actor_id)
 
 
 def require_actor(request: Request) -> Actor:
