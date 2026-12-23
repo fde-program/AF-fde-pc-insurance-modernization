@@ -22,7 +22,7 @@ def test_panel_leads_with_the_next_action(client):
 def test_draft_can_be_discarded_without_a_form(client):
     text = page(client, "JVM-CL-260015").text
     assert 'data-discard-draft="next-step-note"' in text
-    assert "Draft discarded. Nothing was saved or sent." in text
+    assert 'id="next-step-note-discarded" hidden role="status" tabindex="-1"' in text
 
 
 def test_malformed_coverage_keeps_looked_at_list_safe(app):

@@ -71,7 +71,7 @@
         <small>Don't enter names, phone numbers or addresses.</small>
         <div class="discard-reasons__list">{% for code, label in discard_reasons.items() %}<button type="button" class="button button--secondary" data-reason="{{ code }}">{{ label }}</button>{% endfor %}</div>
       </details>
-      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status">Draft discarded. Nothing was saved or sent.</p>
+      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status" tabindex="-1"></p>
       {% endif %}
       {% if discard_notes %}
       <h3>Earlier drafts turned down</h3>

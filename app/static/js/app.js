@@ -32,18 +32,22 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
   const done = document.getElementById(`${id}-discarded`);
   const noteBox = list.querySelector("input[name=note]");
   let recorded = false;
+  let failed = false; // keep a failure message visible; closing the list must not hide it
+  const say = (text) => {
+    if (!done) return;
+    done.textContent = text;
+    done.hidden = false;
+  };
   list.addEventListener("toggle", () => {
-    if (!list.open && !recorded && done) {
-      done.textContent = KEPT;
-      done.hidden = false;
-    } else if (list.open && done && !recorded) {
-      done.hidden = true;
-    }
+    if (recorded || failed) return;
+    if (!list.open) say(KEPT);
+    else if (done) done.hidden = true;
   });
   list.querySelectorAll("[data-reason]").forEach((button) => {
     button.addEventListener("click", async () => {
       list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = true; });
       let ok = false;
+      let message = "";
       try {
         const response = await fetch(list.getAttribute("data-discard-url"), {
           method: "POST",
@@ -56,6 +60,10 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
           credentials: "same-origin",
         });
         ok = response.ok;
+        if (!ok) {
+          const body = await response.json().catch(() => ({}));
+          message = typeof body.message === "string" ? body.message : "";
+        }
       } catch (error) {
         ok = false;
       }
@@ -64,15 +72,14 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
         if (box) box.value = "";
         list.open = false;
         list.hidden = true;
+        say("Draft discarded. Nothing was sent. The desk noted that you turned it down, and why.");
       } else {
+        failed = true;
         list.querySelectorAll("[data-reason]").forEach((b) => { b.disabled = false; });
+        say(`${message || "The desk couldn't note that."} The draft is still here. If it keeps happening, tell your supervisor.`);
       }
-      if (done) {
-        done.textContent = ok
-          ? "Draft discarded. Nothing was sent. The desk noted that you turned it down, and why."
-          : "The desk couldn't note that. The draft is still here. Tell your supervisor.";
-        done.hidden = false;
-      }
+      // keep keyboard and screen-reader users in place: move focus to the message
+      if (done) done.focus();
     });
   });
 });
