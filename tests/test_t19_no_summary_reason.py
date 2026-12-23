@@ -68,3 +68,18 @@ def test_reason_is_shown_on_the_claim_page(client, app):
 def test_reasons_carry_no_claim_details_or_internals():
     for reason in (REASON_OFF, REASON_NO_KEY, REASON_BUDGET, REASON_SLOW, REASON_DOWN):
         assert "JVM" not in reason and "Error" not in reason and "http" not in reason
+
+
+def test_budget_hits_are_shown_to_dana_on_the_system_page(client, app):
+    app.state.ai_spend.over_cap()  # sets today's date, so the count isn't reset on read
+    app.state.ai_spend.cap_hits = 3
+    choose_role(client, "theo.martin")
+    page = client.get("/system").text
+    assert "Skipped because today's AI budget was used up: <strong>3</strong>" in page
+
+
+def test_new_reasons_carry_no_internals_either():
+    from app.modernization.claim_summary import REASON_SETUP, REASON_TOO_LONG
+
+    for reason in (REASON_SETUP, REASON_TOO_LONG):
+        assert "JVM" not in reason and "Error" not in reason and "http" not in reason

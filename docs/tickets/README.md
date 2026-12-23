@@ -20,7 +20,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
-| T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec) | Done (#51, #52, #55) |
+| T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec) | Built; waiting on Nadia's check of the note |
 | T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Sent for approval (23 Dec) | To build; asked by Kwame |
 
 # Week 2 tickets: finding the right policy wording

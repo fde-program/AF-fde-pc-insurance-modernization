@@ -95,3 +95,21 @@ def test_ready_for_decision_without_two_verified_records_is_not_complete():
     check = find_missing(claim("READY_DECISION"), ev("VERIFIED"))
     assert not check.nothing_missing
     assert codes(check) == ["needs_verified_evidence"]
+
+
+@pytest.mark.parametrize("coverage", ["{not json", json.dumps({"schema_version": 9}), "{}"])
+def test_unreadable_coverage_says_so_never_nothing_missing(coverage):
+    check = find_missing(claim("UNDER_REVIEW", coverage), ev("VERIFIED", "VERIFIED"))
+    assert codes(check) == ["coverage_unreadable"]
+    assert not check.nothing_missing
+
+
+def test_unknown_claim_status_says_so_never_guesses():
+    check = find_missing(claim("SOMETHING_NEW"), ev("VERIFIED", "VERIFIED"))
+    assert codes(check) == ["status_unknown"]
+    assert not check.decided
+
+
+def test_unknown_evidence_status_is_named():
+    check = find_missing(claim("UNDER_REVIEW"), ev("VERIFIED", "VERIFIED", "LOST_IN_MAIL"))
+    assert "evidence_status_unknown" in codes(check)

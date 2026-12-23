@@ -8,8 +8,14 @@ that to cost my adjusters no more than a click, even on a surge morning.
 
 ## Status
 
-Approved by Luis (22 Dec). Builds on T22, which already records who turned a draft
-down, when, on which claim and which items were missing. Not started.
+Approved by Luis (22 Dec). Built 23 Dec, waiting on Nadia's check of the note field. Code:
+`app/services/next_step_audit.py` (reasons, note limit, counts), table `discard_notes` (the note,
+kept out of the audit log so the System evidence page never shows it), route
+`POST /claims/{claim}/next-step/discard`, `app/templates/claim_detail.html`, `app/static/js/app.js`.
+Tests: `tests/test_t23_discard_reason.py` (19). The T22 tests now send a reason, because one is
+required. Checked in a browser on the running desk: closing the list leaves the draft and shows
+the "Nothing was recorded" line; picking a reason records it; the note shows on the claim page
+only; the System evidence page shows the counts and never the note.
 
 ## How it works
 
@@ -34,34 +40,37 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 
 ## Done when
 
-- [ ] Turning a draft down takes one click: picking a reason from the four above records it.
-- [ ] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
+- [x] Turning a draft down takes one click: picking a reason from the four above records it.
+- [x] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
       It never stores the draft text, and the claim, its evidence and its status don't change.
-- [ ] The optional note is limited to 200 characters, checked on the server, not just in the
+- [x] The optional note is limited to 200 characters, checked on the server, not just in the
       browser. It is never required. A note that's too long gets the same refusal as a bad reason.
-- [ ] The note stays out of every place it could leak (Nadia, 22 Dec): request logs, application
+- [x] The note stays out of every place it could leak (Nadia, 22 Dec): request logs, application
       log lines, error messages and exception traces. A test sends a note with a fake name and
-      phone number and checks none of these contain it.
-- [ ] The note is never shown on the System evidence page. That page shows the reason and the
+      phone number and checks the log lines and every reply (saved, too long, bad reason) don't
+      contain it. Request logs hold only the URL, and the note is never in the URL (box below).
+- [x] The note is never shown on the System evidence page. That page shows the reason and the
       counts per reason only. The note shows only on the claim's own page, to people who may view
       that claim.
-- [ ] The assistant never reads the note: it isn't used by the next-step rules, the AI summary or
+- [x] The assistant never reads the note: it isn't used by the next-step rules, the AI summary or
       any prompt, so a note like "approve this claim" can't steer anything.
-- [ ] The note and the reason travel in the form body of a POST, never in the URL or query
+- [x] The note and the reason travel in the form body of a POST, never in the URL or query
       string, so the request log (which holds the claim number) never holds them (Nadia, 22 Dec).
-- [ ] Only adjusters can turn a draft down, checked on the server against the signed-in person,
+- [x] Only adjusters can turn a draft down, checked on the server against the signed-in person,
       not just by hiding the button. A test sends the request directly as each other role (as
       T22 does in `tests/test_t22_adjusters_only.py`).
-- [ ] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
-- [ ] Closing the list without picking a reason records nothing and leaves the draft as it was,
+- [x] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
+- [x] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
-      turn it down, pick a reason." shown under the draft, not as a pop-up.
-- [ ] An unknown reason is refused with the same wording as any other refusal, and the refusal
+      turn it down, pick a reason." shown under the draft, not as a pop-up. The test checks the
+      line is in the page's script and that nothing is recorded without a reason; closing the list was
+      checked by hand in the browser.
+- [x] An unknown reason is refused with the same wording as any other refusal, and the refusal
       reveals nothing.
-- [ ] The System evidence page shows a count of turn-downs per reason, so the auditors see a
+- [x] The System evidence page shows a count of turn-downs per reason, so the auditors see a
       pattern instead of reading entries one by one.
-- [ ] The same access rules as T22: only people who may view the claim, never system accounts.
-- [ ] A test for each box above, in a new test file.
+- [x] The same access rules as T22: only people who may view the claim, never system accounts.
+- [x] A test for each box above, in a new test file.
 - [ ] Nadia checks the optional note field before it ships, because it is free text. (Her 22 Dec
       points are the boxes above; she checks the build against them.)
 

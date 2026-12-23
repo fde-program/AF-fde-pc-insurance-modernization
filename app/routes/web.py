@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 from datetime import date
 from urllib.parse import quote
@@ -12,13 +13,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from app.auth import (
     COOKIE_NAME,
     current_actor,
+    is_person,
     require_actor,
     require_permission,
     verify_csrf,
 )
 from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import CoverageView, UnknownCoverageShape, coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.missing_item import not_migrated_messages
@@ -26,7 +28,14 @@ from app.modernization.next_request import REFUSED, Suggestion, Unavailable, sug
 from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
-from app.services.next_step_audit import Refused, record_draft_discarded
+from app.services.next_step_audit import (
+    NOTE_MAX,
+    REASONS,
+    Refused,
+    discard_notes,
+    reason_counts,
+    record_draft_discarded,
+)
 
 router = APIRouter()
 
@@ -54,8 +63,9 @@ def welcome(request: Request):
 
 @router.post("/session")
 def set_session(request: Request, actor_id: str = Form(...)):
-    actor = request.app.state.repositories.get_actor(actor_id)
-    if actor is None:
+    repositories = request.app.state.repositories
+    actor = repositories.get_actor(actor_id) if is_person(repositories, actor_id) else None
+    if actor is None:  # unknown, or a system account: same answer
         raise HTTPException(status_code=400, detail="Unknown local role.")
     response = redirect("/", notice=f"Working as {actor.name}.")
     response.set_cookie(
@@ -222,7 +232,10 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
         raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    snapshot_view = coverage_view(claim["coverage_snapshot"])
+    try:
+        snapshot_view = coverage_view(claim["coverage_snapshot"])
+    except UnknownCoverageShape:  # show the page; the coverage block says it can't be read
+        snapshot_view = CoverageView(generation=0, lines=(), deductibles=())
     ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
@@ -273,6 +286,14 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             ai_summary=ai_summary,
             next_step=next_step,
             next_actions=NEXT_STEPS,
+            discard_reasons=REASONS,
+            note_max=NOTE_MAX,
+            # T23: the turn-down notes show here, on the claim's own page, and nowhere else.
+            discard_notes=(
+                discard_notes(request.app.state.repositories, claim["claim_number"])
+                if actor.role is Role.ADJUSTER
+                else []
+            ),
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             uw_request=uw_request,
             note_search=note_search,
@@ -389,6 +410,8 @@ def system_evidence(request: Request):
             request,
             title="System evidence",
             audit=request.app.state.repositories.list_audit(),
+            discard_reason_counts=reason_counts(request.app.state.repositories),
+            ai_today=request.app.state.ai_spend.today(),
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
@@ -521,16 +544,29 @@ def decide_draft(
 
 
 @router.post("/claims/{claim_number}/next-step/discard")
-def discard_next_step(request: Request, claim_number: str, csrf: str = Form(...)):
+def discard_next_step(
+    request: Request,
+    claim_number: str,
+    csrf: str = Form(...),
+    reason: str = Form(""),
+    note: str = Form(""),
+):
     """T22: note in the audit log that the adjuster turned the suggested note down.
 
     Who comes from the sign-in; the missing items are worked out on the server. The draft text
-    is never sent here or stored, and the claim is not changed.
+    is never sent here or stored, and the claim is not changed. T23: the reason and the optional
+    note come in the form body (never the URL); a bad reason or a long note gets the same refusal.
     """
     actor = require_actor(request)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     try:
-        record_draft_discarded(request.app.state.repositories, actor.id, claim_number)
-    except Refused as refused:
-        return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
+    except Refused:
+        return JSONResponse({"recorded": False, "message": REFUSED}, status_code=404)
+    except sqlite3.Error:
+        # The desk couldn't write it: say so plainly, nothing about the request or the note.
+        return JSONResponse(
+            {"recorded": False, "message": "The desk couldn't note that right now. Try again."},
+            status_code=503,
+        )
     return JSONResponse({"recorded": True})

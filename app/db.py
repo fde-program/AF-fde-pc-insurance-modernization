@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TEXT NOT NULL
 );
 
+-- T23: the optional note an adjuster adds when turning a draft down. Kept apart from the audit
+-- log so the System evidence page (which prints audit details) never shows it.
+CREATE TABLE IF NOT EXISTS discard_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_number TEXT NOT NULL,
+    actor_id TEXT NOT NULL REFERENCES actors(id),
+    reason TEXT NOT NULL,
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS fnol_submissions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     submission_id TEXT NOT NULL UNIQUE,

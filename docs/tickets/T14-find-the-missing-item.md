@@ -26,7 +26,8 @@ the one place it is).
 
 ## Done when
 
-- [x] Each kind of missing item from T13 is a rule in code, with a test per rule.
+- [x] Each kind of missing item from T13 is a rule in code, with a test per rule. The
+      "stuck status" rule's wait time is a placeholder until Luis confirms it.
 - [x] For a claim, the check returns the missing items in priority order, or "nothing missing".
 - [x] Coverage is read only through `coverage_view`. A gen-1 limit of 0 counts as "not
       migrated", never as $0.
