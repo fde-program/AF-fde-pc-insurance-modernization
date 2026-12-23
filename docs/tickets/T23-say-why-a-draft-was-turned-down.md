@@ -12,7 +12,7 @@ Approved by Luis (22 Dec). Built 23 Dec, waiting on Nadia's check of the note fi
 `app/services/next_step_audit.py` (reasons, note limit, counts), table `discard_notes` (the note,
 kept out of the audit log so the System evidence page never shows it), route
 `POST /claims/{claim}/next-step/discard`, `app/templates/claim_detail.html`, `app/static/js/app.js`.
-Tests: `tests/test_t23_discard_reason.py` (32 test functions). The T22 tests now send a reason, because one is
+Tests: `tests/test_t23_discard_reason.py` (34 test functions). The T22 tests now send a reason, because one is
 required. Checked in a browser on the running desk: closing the list leaves the draft and shows
 the "Nothing was recorded" line; picking a reason records it; the note shows on the claim page
 only; the System evidence page shows the counts and never the note.
@@ -41,8 +41,10 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 ## Done when
 
 - [x] Turning a draft down takes one click: picking a reason from the four above records it.
-      A double click is saved once: the exact same reason and note from the same person on the
-      same claim within 10 seconds is not recorded again (added 23 Dec, sent to Luis).
+      A double click is saved once: the same reason from the same person on the same claim
+      within 10 seconds counts as one turn-down, with or without a note. A note sent with the
+      resend is still kept, once (added 23 Dec, sent to Luis; made consistent after Codex's
+      review the same day).
 - [x] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
       It never stores the draft text, and the claim, its evidence and its status don't change.
 - [x] The optional note is limited to 200 characters, checked on the server, not just in the

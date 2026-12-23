@@ -124,42 +124,38 @@ def record_draft_discarded(
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
     with transaction(repos.database_path) as connection:
-        # A double click or a resent form within a few seconds is the same turn-down: record once.
+        # A double click or a resent form within a few seconds is the same turn-down: the same
+        # person, claim and reason count once, with or without a note. A note that comes with the
+        # resend is still kept (once), so a retry never loses it and never changes the counts.
         since = (
             (datetime.now(UTC) - timedelta(seconds=DOUBLE_SUBMIT_SECONDS))
             .replace(microsecond=0)
             .isoformat()
+            .replace("+00:00", "Z")
         )
         repeat = connection.execute(
             "SELECT 1 FROM audit_log WHERE action = ? AND actor_id = ? AND entity_id = ?"
             " AND json_extract(details_json, '$.reason') = ? AND created_at >= ? LIMIT 1",
-            (ACTION, actor_id, claim["claim_number"], reason, since.replace("+00:00", "Z")),
+            (ACTION, actor_id, claim["claim_number"], reason, since),
         ).fetchone()
         if repeat and note:
-            # Only an exact repeat (same reason, same note) is the same turn-down.
-            repeat = connection.execute(
+            # Same note already kept for this turn-down: nothing new to keep.
+            if connection.execute(
                 "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
                 " AND reason = ? AND note = ? AND created_at >= ? LIMIT 1",
-                (claim["claim_number"], actor_id, reason, note, since.replace("+00:00", "Z")),
-            ).fetchone()
-        elif repeat:
-            # Same reason with no note: a repeat only if that earlier one had no note either.
-            repeat = not connection.execute(
-                "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
-                " AND reason = ? AND created_at >= ? LIMIT 1",
-                (claim["claim_number"], actor_id, reason, since.replace("+00:00", "Z")),
-            ).fetchone()
-        if repeat:
-            return details
-        record_audit(
-            connection,
-            actor_id=actor_id,
-            action=ACTION,
-            entity_type="claim",
-            entity_id=claim["claim_number"],
-            details=details,
-            created_at=now,
-        )
+                (claim["claim_number"], actor_id, reason, note, since),
+            ).fetchone():
+                note = ""
+        if not repeat:
+            record_audit(
+                connection,
+                actor_id=actor_id,
+                action=ACTION,
+                entity_type="claim",
+                entity_id=claim["claim_number"],
+                details=details,
+                created_at=now,
+            )
         if note:
             connection.execute(
                 "INSERT INTO discard_notes(claim_number, actor_id, reason, note, created_at)"

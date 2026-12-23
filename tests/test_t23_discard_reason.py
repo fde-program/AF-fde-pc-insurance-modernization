@@ -284,13 +284,31 @@ def test_claim_numbers_and_amounts_in_a_note_are_fine(client, app):
     )
 
 
-def test_double_click_only_merges_exact_repeats(client, app):
+def test_double_click_counts_once_but_keeps_a_note_sent_on_the_resend(client, app):
     discard(client, reason="other")
-    discard(client, reason="other", note="photos came by post")  # different: kept
-    discard(client, reason="other", note="photos came by post")  # exact repeat: merged
-    discard(client, reason="other", note="adjuster on leave")  # different: kept
-    assert len(entries(app)) == 3
+    discard(client, reason="other", note="photos came by post")  # resend with a note: note kept
+    discard(client, reason="other", note="photos came by post")  # exact repeat: nothing new
+    discard(client, reason="other", note="adjuster on leave")  # another note: kept
+    assert len(entries(app)) == 1
     assert [n["note"] for n in notes(app)] == ["photos came by post", "adjuster on leave"]
+
+
+@pytest.mark.parametrize("first,second", [("photos came by post", ""), ("", "photos came by post")])
+def test_double_click_counts_once_whether_or_not_the_resend_has_the_note(
+    client, app, first, second
+):
+    """Codex, 23 Dec: dropping or adding the note on a retry must not count a second turn-down."""
+    discard(client, reason="other", note=first)
+    discard(client, reason="other", note=second)
+    assert len(entries(app)) == 1
+    assert [n["note"] for n in notes(app)] == ["photos came by post"]
+    assert dict(audit.reason_counts(app.state.repositories))["Other"] == 1
+
+
+def test_double_click_with_another_reason_is_a_new_turn_down(client, app):
+    discard(client, reason="other")
+    discard(client, reason="already_sent")
+    assert len(entries(app)) == 2
 
 
 @pytest.mark.parametrize(
