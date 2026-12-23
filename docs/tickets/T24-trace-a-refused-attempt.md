@@ -14,19 +14,26 @@ approved, so it waits for Luis.
 
 ## What changes
 
-When `POST /claims/{claim}/next-step/discard` is refused (T22), one audit entry is written:
+When `POST /claims/{claim}/next-step/discard` is refused by the access check (T22: the signed-in
+person isn't an adjuster or may not view the claim), one audit entry is written. Requests stopped
+earlier are not traced here: no sign-in (nobody to name), a bad form token, or a system account.
+Those already get the plain refusal and stay out of the audit log, so a stranger can't fill it.
 
 - **who**: the signed-in person, from the sign-in, never from the request;
 - **when**: the server's time;
 - **action**: `next_step.discard_refused`, fixed by the route;
 - **claim**: the claim number exactly as sent, but only if it has the claim number shape
-  (`JVM-CL-` and six digits, the same check the claim agent already uses). Anything else is stored
+  (the whole value matches `JVM-CL-[0-9]{6}`, checked with a full match, the same rule the claim
+  agent already uses). Anything else is stored
   as the words `not a claim number`, never the text itself.
 
 Nothing else in the entry comes from what the person typed. The entry doesn't say whether the claim
 exists or why the request was refused, and nothing about the claim is read to write it: the access
 check still runs first. The person refused still only sees "That claim isn't available to you."
 Auditors see the entry on the System evidence page, next to the turned-down drafts.
+
+To stop one person filling the log, at most 20 refusal entries per person per hour are written;
+after that, one entry says "more refusals not recorded this hour" and the rest are only counted.
 
 ## Done when
 
@@ -35,10 +42,13 @@ Auditors see the entry on the System evidence page, next to the turned-down draf
 - [ ] The claim field holds the number as sent when it matches `JVM-CL-` and six digits, and
       `not a claim number` otherwise. Three tests: a normal claim number, a pasted sentence with a
       name in it, and a very long string. Only the first is stored as sent.
+- [ ] Past 20 refusals in an hour for one person, one "more refusals not recorded" entry and
+      nothing more that hour (test).
 - [ ] Who and when come from the sign-in and the server, never from the request (test sends a
       different name in the form and checks it is ignored).
 - [ ] The claim, its evidence and its status are not read or changed by a refusal (test counts
-      reads, like `test_model_cannot_ask_as_someone_else`).
+      claim reads, like the T17 test
+      `test_a_model_asking_for_more_tools_or_another_role_changes_nothing`).
 - [ ] The person refused sees the same words as today, and an adjuster's normal discard is
       unchanged (T22 tests still pass).
 - [ ] Nadia gets the change to check before it ships, because it writes on a refusal.
@@ -47,3 +57,6 @@ Auditors see the entry on the System evidence page, next to the turned-down draf
 
 - Should refusals on the claim page itself (opening a claim you can't see) be traced the same way?
   Left out here to keep this ticket small; ask Dana.
+- Should a system account trying to turn a draft down be traced too? It is refused before the
+  access check today (no web sign-in for system accounts), so it leaves no entry. Ask Nadia.
+- Is 20 an hour the right cap? Placeholder until Dana says.
