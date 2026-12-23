@@ -10,9 +10,10 @@ my auditors can trace who tried, without the record holding anything about the c
 To build. Kwame asked for it in chat on 23 Dec: today a refusal leaves no trace, because the web
 server's request log has the address and the result but no person, and the audit log only records
 things that happened. Not part of the Week 3 pull request: it changes what we record after T22 was
-approved. Luis approved it on 23 Dec. After the version he read, two things were added and sent
-back to him: which refusals are traced (the access check only), and a cap of 20 entries per
-person per hour. Nadia's two points (23 Dec) are boxes below.
+approved. Luis approved it on 23 Dec. After the version he read, two things were added: which
+refusals are traced (the access check only), and a cap of 20 entries per person per hour.
+Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's two points
+(23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
 
 ## What changes
 

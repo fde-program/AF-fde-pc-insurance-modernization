@@ -248,6 +248,28 @@ def test_a_note_with_a_phone_number_or_email_is_refused_and_says_how_to_fix_it(c
     assert entries(app) == [] and notes(app) == []
 
 
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Call Jordan Fakename 555-0142",
+        "ring Fakename on (313) 555 0142",
+        "mail fakename@example.com",
+        "Fakename at gmail dot com",
+    ],
+)
+def test_a_refused_note_is_never_repeated_back_or_logged(client, app, caplog, note):
+    """Nadia, 23 Dec: the refusal for a rejected note must not echo the note."""
+    caplog.set_level(logging.DEBUG)
+    caplog.clear()
+    response = discard(client, reason="other", note=note)
+    assert response.status_code == 422
+    assert response.json() == {"recorded": False, "message": audit.CONTACT_REFUSED}
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    for text in (response.text, logged):
+        assert "fakename" not in text.lower() and "555" not in text
+    assert entries(app) == [] and notes(app) == []
+
+
 def test_contact_check_runs_after_the_access_check(client, app):
     response = discard(client, who="maya.chen", reason="other", note="555-1234")
     assert response.status_code == 403

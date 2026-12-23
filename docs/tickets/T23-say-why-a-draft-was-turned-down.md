@@ -12,7 +12,7 @@ Approved by Luis (22 Dec). Built 23 Dec, waiting on Nadia's check of the note fi
 `app/services/next_step_audit.py` (reasons, note limit, counts), table `discard_notes` (the note,
 kept out of the audit log so the System evidence page never shows it), route
 `POST /claims/{claim}/next-step/discard`, `app/templates/claim_detail.html`, `app/static/js/app.js`.
-Tests: `tests/test_t23_discard_reason.py` (19). The T22 tests now send a reason, because one is
+Tests: `tests/test_t23_discard_reason.py` (32 test functions). The T22 tests now send a reason, because one is
 required. Checked in a browser on the running desk: closing the list leaves the draft and shows
 the "Nothing was recorded" line; picking a reason records it; the note shows on the claim page
 only; the System evidence page shows the counts and never the note.
@@ -49,6 +49,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       log lines, error messages and exception traces. A test sends a note with a fake name and
       phone number and checks the log lines and every reply (saved, too long, bad reason) don't
       contain it. Request logs hold only the URL, and the note is never in the URL (box below).
+      A note refused for a phone number or email is never repeated back either: a test checks
+      the refusal reply and the log lines hold none of it (Nadia, 23 Dec).
 - [x] The note is never shown on the System evidence page. That page shows the reason and the
       counts per reason only. The note shows only on the claim's own page, to people who may view
       that claim.

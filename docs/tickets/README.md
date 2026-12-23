@@ -8,7 +8,7 @@ Ortega; the pull request is due Thursday 24 December at noon; walkthrough the fo
 T18 to T20 come from the client feedback at the 21 December demo. Workflow, failure paths and
 cost: [next-request-workflow.md](../next-request-workflow.md).
 
-| Ticket | What it is | Luis's verdict | Status (21 Dec) |
+| Ticket | What it is | Luis's verdict | Status (23 Dec) |
 | --- | --- | --- | --- |
 | T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Approved (21 Dec, after fixes) | Done |
 | T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Approved (21 Dec) | Done |
