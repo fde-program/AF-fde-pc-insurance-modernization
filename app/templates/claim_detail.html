@@ -14,8 +14,9 @@
 
 <section class="claim-survey" aria-label="Claim evidence line">
   <div class="survey-block survey-block--coverage" id="coverage">
-    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% else %}Mirror generation 2{% endif %}</span></div>
+    <div class="block-title-row"><h2>Coverage snapshot</h2><span class="generation-badge generation-badge--g{{ snapshot_view.generation }}">{% if snapshot_view.generation == 1 %}AS400 generation 1{% elif snapshot_view.generation == 0 %}Can't be read{% else %}Mirror generation 2{% endif %}</span></div>
     <p><a href="/policies/{{ claim.policy_number }}"><code>{{ claim.policy_number }}</code></a>, {{ claim.holder_name }}</p>
+    {% if snapshot_view.generation == 0 %}<p class="constraint-note constraint-note--warning">The coverage on file can't be read here. Check the policy record by hand; don't use any amount until it's confirmed.</p>{% endif %}
     <dl class="fact-grid fact-grid--compact">
       {% for line in snapshot_view.lines %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Limit not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
       {% for line in snapshot_view.deductibles %}<div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark" title="Deductible not migrated from Polaris">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>{% endfor %}
@@ -62,14 +63,25 @@
       {% endif %}
       <label for="next-step-note">Draft note (edit it, copy it or ignore it; nothing is saved or sent)</label>
       <textarea id="next-step-note" rows="6">{{ next_step.note.text }}</textarea>
-      <button type="button" class="button button--secondary" data-discard-draft="next-step-note" data-discard-url="/claims/{{ claim.claim_number }}/next-step/discard" data-csrf="{{ csrf_token }}">Discard draft</button>
-      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status">Draft discarded. Nothing was saved or sent.</p>
+      <details class="discard-reasons" data-discard-draft="next-step-note" data-discard-url="/claims/{{ claim.claim_number }}/next-step/discard" data-csrf="{{ csrf_token }}">
+        <summary class="button button--secondary">Discard draft</summary>
+        <p>Why are you turning it down? Picking a reason records it.</p>
+        <label for="next-step-discard-note">Note (optional, up to {{ note_max }} characters)</label>
+        <input id="next-step-discard-note" name="note" maxlength="{{ note_max }}" autocomplete="off">
+        <small>Don't enter names, phone numbers or addresses.</small>
+        <div class="discard-reasons__list">{% for code, label in discard_reasons.items() %}<button type="button" class="button button--secondary" data-reason="{{ code }}">{{ label }}</button>{% endfor %}</div>
+      </details>
+      <p class="next-step__discarded" id="next-step-note-discarded" hidden role="status" tabindex="-1"></p>
+      {% endif %}
+      {% if discard_notes %}
+      <h3>Earlier drafts turned down</h3>
+      <ul class="next-step__turned-down">{% for n in discard_notes %}<li>{{ n.actor_name }}, <time datetime="{{ n.created_at }}">{{ n.created_at|when }}</time>: {{ n.reason }}. {{ n.note }}</li>{% endfor %}</ul>
       {% endif %}
       <small>The assistant suggests; you decide. It can only read this claim.</small>
     </div>
     <aside class="next-step__looked" aria-label="What it looked at">
       <h3>What it looked at</h3>
-      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} {% if row.kind == "Coverage" %}frozen {% endif %}<time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
     </aside>
   </div>
 </section>

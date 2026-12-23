@@ -25,8 +25,9 @@ Choose **Eli Brooks, Claims adjuster** under "Switch role (demo)".
 | JVM-CL-260017 | Came in overnight through the partner connection | Request the first evidence, sent to the policyholder on the policy, not to the partner connection. |
 
 For each one, point at **"What it looked at"**: the claim status and coverage lines it read, each a
-link. Then show the draft note: the adjuster can edit it, copy it, or click **Discard draft**, which
-records who turned it down and when, never the draft text (T22).
+link. Then show the draft note: the adjuster can edit it, copy it, or click **Discard draft** and
+pick a reason, which records who turned it down, when and why, never the draft text (T22, T23).
+Closing the list without a reason records nothing and keeps the draft.
 
 ## The four questions
 
@@ -66,7 +67,7 @@ first, are in [Should the assistant send requests by itself?](next-request-auto-
 
 ## The spec, stories and tickets
 
-- Tickets T13 to T22, each with its user story and "Done when" checklist: [docs/tickets](tickets/README.md).
+- Tickets T13 to T23, each with its user story and "Done when" checklist: [docs/tickets](tickets/README.md).
 - How it works, its failure paths and cost: [workflow](next-request-workflow.md).
 - Who can use it: [access rules](next-request-access.md).
 - How we know it finds the gap: [evaluation](next-request-evaluation.md).

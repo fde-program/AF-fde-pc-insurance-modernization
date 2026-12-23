@@ -65,12 +65,17 @@ def _allowed(repos: Repositories, actor_id: str) -> bool:
 
 def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
     number = claim["claim_number"]
+    # The status date is when it last changed (newest history entry), else when the claim opened.
+    changes = [str(e["created_at"]) for e in claim.get("events", []) if e.get("created_at")]
+    status_date = max(changes) if changes else str(claim.get("created_at", ""))
+    # Coverage is frozen when the claim is opened, so its date is the claim's open date.
+    frozen = str(claim.get("created_at", ""))
     rows = [
         LookedAt(
             "Claim status",
             number,
             claim["status"].replace("_", " ").capitalize(),
-            str(claim.get("created_at", "")),
+            status_date,
             f"/claims/{number}",
         )
     ]
@@ -87,11 +92,15 @@ def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
     try:
         view = coverage_view(claim["coverage_snapshot"])
     except (UnknownCoverageShape, ValueError, TypeError):
-        rows.append(LookedAt("Coverage", "on file", "can't be read here", "", f"/claims/{number}"))
+        rows.append(
+            LookedAt(
+                "Coverage", "on file", "can't be read here", frozen, f"/claims/{number}#coverage"
+            )
+        )
         return tuple(rows)
     for line in view.lines + view.deductibles:
         shown = "not migrated" if line.amount_usd is None else f"${line.amount_usd:,}"
-        rows.append(LookedAt("Coverage", line.label, shown, "", f"/claims/{number}#coverage"))
+        rows.append(LookedAt("Coverage", line.label, shown, frozen, f"/claims/{number}#coverage"))
     return tuple(rows)
 
 

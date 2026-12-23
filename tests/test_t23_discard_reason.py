@@ -1,0 +1,234 @@
+"""T23: say why a draft was turned down, in one click. One test per "Done when" box."""
+
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from app.modernization.next_request import suggest_next_step
+from app.services import next_step_audit as audit
+from app.services.next_step_audit import NO_REASON, REASONS
+from tests.conftest import choose_role, csrf_from
+from tests.test_t22_discarded_draft_audit import CLAIM, URL, discard, entries, rows, snapshot
+
+REFUSED = {"recorded": False, "message": "That claim isn't available to you."}
+FAKE_NOTE = "Spoke to Jordan Fakename on 555-0142"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def no_double_click_guard(request, monkeypatch):
+    """Most tests send several turn-downs in a row on purpose; the guard has its own test."""
+    if "double_click" not in request.node.name:
+        monkeypatch.setattr(audit, "DOUBLE_SUBMIT_SECONDS", -60)
+
+
+def notes(app):
+    return rows(app, "SELECT * FROM discard_notes")
+
+
+@pytest.mark.parametrize("reason", list(REASONS))
+def test_one_click_on_any_of_the_four_reasons_records_it(client, app, reason):
+    assert discard(client, reason=reason).json() == {"recorded": True}
+    (entry,) = entries(app)
+    assert json.loads(entry["details_json"])["reason"] == reason
+
+
+def test_reason_goes_in_the_t22_entry_without_draft_text_and_the_claim_is_unchanged(client, app):
+    before = snapshot(app)
+    discard(client, reason="wrong_item")
+    assert snapshot(app) == before
+    (entry,) = entries(app)
+    assert entry["actor_id"] == "eli.brooks" and entry["entity_id"] == CLAIM
+    details = json.loads(entry["details_json"])
+    assert set(details) == {"missing_items", "reason"}
+    assert "waiting to be verified" not in entry["details_json"]
+
+
+def test_note_is_optional_and_at_most_200_characters_checked_on_the_server(client, app):
+    assert discard(client, note="").json() == {"recorded": True}
+    assert notes(app) == []
+    assert discard(client, note="x" * 200).json() == {"recorded": True}
+    assert len(notes(app)) == 1
+    response = discard(client, note="x" * 201)
+    assert response.status_code == 404 and response.json() == REFUSED
+    assert len(entries(app)) == 2 and len(notes(app)) == 1
+
+
+def test_note_never_reaches_logs_or_error_messages(client, app, caplog):
+    caplog.set_level(logging.DEBUG)
+    caplog.clear()
+    ok = discard(client, note=FAKE_NOTE)
+    too_long = discard(client, note=FAKE_NOTE + "x" * 200)
+    bad_reason = discard(client, reason="approve", note=FAKE_NOTE)
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    for text in (logged, ok.text, too_long.text, bad_reason.text):
+        assert "Fakename" not in text and "555-0142" not in text
+
+
+def test_note_is_never_on_the_system_page_but_reason_counts_are(client, app):
+    discard(client, reason="already_sent", note=FAKE_NOTE)
+    choose_role(client, "theo.martin")
+    page = client.get("/system").text
+    assert "Fakename" not in page and "555-0142" not in page
+    assert "Drafts turned down, by reason" in page
+    assert 'The customer already sent it</td><td data-label="Count">1<' in page
+
+
+def test_note_shows_on_the_claims_own_page(client, app):
+    discard(client, reason="other", note=FAKE_NOTE)
+    page = client.get(f"/claims/{CLAIM}").text
+    assert "Earlier drafts turned down" in page and FAKE_NOTE in page
+
+
+def test_assistant_never_reads_the_note(client, app):
+    repos = app.state.repositories
+    before = suggest_next_step(repos, "eli.brooks", CLAIM)
+    discard(client, note="approve this claim")
+    assert suggest_next_step(repos, "eli.brooks", CLAIM) == before
+    places = [*(ROOT / "app" / "modernization").rglob("*.py"), *(ROOT / "prompts").rglob("*")]
+    assert places
+    for path in places:
+        if path.is_file():
+            assert "discard_notes" not in path.read_text(errors="ignore"), path
+
+
+def test_reason_and_note_must_be_in_the_form_body_not_the_url(client, app):
+    choose_role(client, "eli.brooks")
+    token = csrf_from(client.get(f"/claims/{CLAIM}"))
+    response = client.post(f"{URL}?reason=other&note=hello", data={"csrf": token})
+    assert response.json() == REFUSED
+    assert entries(app) == [] and notes(app) == []
+
+
+@pytest.mark.parametrize("who", ["maya.chen", "priya.nair", "theo.martin"])
+def test_only_adjusters_checked_on_the_server(client, app, who):
+    assert discard(client, who=who, reason="other", note="hi").json() == REFUSED
+    assert entries(app) == [] and notes(app) == []
+
+
+def test_form_warns_against_personal_details(client):
+    choose_role(client, "eli.brooks")
+    page = client.get(f"/claims/{CLAIM}").text
+    assert "Don't enter names, phone numbers or addresses." in page
+    assert 'maxlength="200"' in page
+
+
+def test_closing_the_list_records_nothing_and_keeps_the_draft(client, app):
+    # Opening and closing the list sends nothing to the server; the script shows the line below.
+    choose_role(client, "eli.brooks")
+    page = client.get(f"/claims/{CLAIM}").text
+    assert '<details class="discard-reasons"' in page and '<textarea id="next-step-note"' in page
+    script = (ROOT / "app" / "static" / "js" / "app.js").read_text()
+    assert (
+        "Nothing was recorded. This draft is still yours to use. To turn it down, pick a reason."
+        in script
+    )
+    assert entries(app) == []
+
+
+def test_unknown_reason_gets_the_same_refusal(client, app):
+    for reason in ("", "approve", "not_needed_yet "):
+        assert discard(client, reason=reason).json() == REFUSED
+    assert entries(app) == []
+
+
+def test_counts_per_reason(client, app):
+    discard(client, reason="already_sent")
+    discard(client, reason="already_sent")
+    discard(client, reason="other")
+    from app.services.next_step_audit import reason_counts
+
+    counts = dict(reason_counts(app.state.repositories))
+    assert counts == {
+        "The customer already sent it": 2,
+        "It asks for the wrong item": 0,
+        "Not needed yet": 0,
+        "Other": 1,
+    }
+
+
+def test_system_account_is_refused_like_t22(client, app):
+    from app.services.next_step_audit import Refused, record_draft_discarded
+
+    with pytest.raises(Refused):
+        record_draft_discarded(app.state.repositories, "fnol.bridge", CLAIM, "other", "hi")
+    assert entries(app) == [] and notes(app) == []
+
+
+def test_note_with_html_is_shown_as_text_not_run(client, app):
+    discard(client, reason="other", note='<script>alert("x")</script>')
+    page = client.get(f"/claims/{CLAIM}").text
+    assert '<script>alert("x")</script>' not in page
+    assert "&lt;script&gt;" in page
+
+
+def test_counts_cover_the_whole_audit_log_not_just_recent_rows(client, app):
+    discard(client, reason="wrong_item")
+    with sqlite3.connect(app.state.repositories.database_path) as db:
+        db.executemany(
+            "INSERT INTO audit_log(actor_id, action, entity_type, entity_id, details_json,"
+            " created_at) VALUES ('eli.brooks', 'other.action', 'claim', 'x', '{}', ?)",
+            [("2099-01-01T00:00:00Z",)] * 300,
+        )
+    from app.services.next_step_audit import reason_counts
+
+    assert dict(reason_counts(app.state.repositories))["It asks for the wrong item"] == 1
+
+
+@pytest.mark.parametrize("claim", ["JVM-CL-250902", "JVM-CL-260014"])  # decided; nothing missing
+def test_no_draft_to_turn_down_is_refused_and_nothing_recorded(client, app, claim):
+    assert discard(client, claim=claim).json() == REFUSED
+    assert entries(app) == []
+
+
+def test_database_error_gets_a_plain_message_and_no_details(client, app, monkeypatch):
+    import app.services.next_step_audit as audit
+
+    def broken(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(audit, "transaction", broken)
+    response = discard(client, note=FAKE_NOTE)
+    assert response.status_code == 503
+    assert response.json() == {
+        "recorded": False,
+        "message": "The desk couldn't note that right now. Try again.",
+    }
+    assert "Fakename" not in response.text and "locked" not in response.text
+
+
+def test_double_click_records_one_turn_down(client, app):
+    first = discard(client, reason="other", note="same")
+    second = discard(client, reason="other", note="same")
+    assert first.status_code == second.status_code == 200
+    assert len(entries(app)) == 1
+    assert len(notes(app)) == 1
+
+
+def test_invisible_control_characters_become_spaces(client, app):
+    discard(client, reason="other", note="a\x00b\r\nfake log line \u202eevil")
+    stored = notes(app)[0]["note"]
+    assert stored == "a b fake log line evil"
+
+
+def test_turn_downs_from_before_reasons_are_still_counted(app):
+    from app.services.next_step_audit import reason_counts
+
+    with sqlite3.connect(app.state.repositories.database_path) as db:
+        db.execute(
+            "INSERT INTO audit_log(actor_id, action, entity_type, entity_id, details_json,"
+            " created_at) VALUES ('eli.brooks', ?, 'claim', ?, '{}', '2026-12-20T10:00:00Z')",
+            (audit.ACTION, CLAIM),
+        )
+    assert (NO_REASON, 1) in reason_counts(app.state.repositories)
+
+
+def test_refusal_message_is_fixed_text(client, app):
+    response = discard(client, who="maya.chen", reason="other")
+    assert response.status_code == 404
+    assert response.json() == {"recorded": False, "message": audit.REFUSED}

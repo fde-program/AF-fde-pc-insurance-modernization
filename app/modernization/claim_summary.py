@@ -75,11 +75,16 @@ REASON_BUDGET = "today's AI budget is used up"
 REASON_SLOW = "the AI service didn't answer in time"
 REASON_DOWN = "the AI service is down"
 REASON_CHECKS = "held back by our checks"
+REASON_TOO_LONG = "this claim is too long for the AI"
+REASON_SETUP = "the AI isn't set up correctly"
 _UNAVAILABLE_REASONS = {
     "ConfigError": REASON_NO_KEY,
-    "no price for model": REASON_NO_KEY,
+    # Review fix: a model with no known price is a setup problem, not a missing key.
+    "no price for model": REASON_SETUP,
     "over_budget": REASON_BUDGET,
-    "BudgetExceeded": REASON_BUDGET,
+    # Review fix: BudgetExceeded is the model's context window (the prompt is too long), not
+    # today's spending budget, so it gets its own reason and doesn't count as a budget hit.
+    "BudgetExceeded": REASON_TOO_LONG,
     "slow": REASON_SLOW,
     "TimeoutError": REASON_SLOW,
 }
@@ -188,6 +193,11 @@ class DailySpend:
         today = datetime.now(UTC).date().isoformat()
         if today != self.day:
             self.day, self.spent_usd, self.cap_hits = today, 0.0, 0
+
+    def today(self) -> dict[str, float]:
+        """Today's numbers for the System evidence page (T19: budget hits Dana can see)."""
+        self._roll()
+        return {"spent_usd": self.spent_usd, "cap_usd": self.cap_usd, "cap_hits": self.cap_hits}
 
     def over_cap(self) -> bool:
         self._roll()
