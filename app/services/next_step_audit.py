@@ -41,14 +41,16 @@ NO_REASON = "No reason (turned down before reasons were asked)"
 
 # A phone number (7+ digits with spaces, dots, dashes or brackets) or an email in a note.
 _DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+_DOT = r"(?:\.|\s*(?:\[dot\]|\(dot\))\s*|\sdot\s)"
 CONTACT_IN_NOTE = re.compile(
     # A phone shape: (313) 555-0199, 313.555.0199, +1 313 555 0199, 3135550199, 555-1234.
     # Not dates (2026-12-23, 12-23-2026), policy numbers (POL-2024-0001234) or amounts.
     r"(?<![\w-])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?![\w-])"
     r"|(?<![\w-])\d{3}[\s.-]\d{4}(?![\w-])"
-    # An email, also written out: jo@example.com, jo [at] example.com, jo at example dot com.
-    r"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+\s*(?:\.|\[dot\]|\(dot\)|\sdot\s)\s*"
-    r"(?:com|net|org|edu|gov|us|io|co|info|biz)\b"
+    # An email, also written out: jo@example.com, jo@mail.example.ca, jo [at] example.com,
+    # jo at example dot com. Any ending of two or more letters. A plain "." counts only with no
+    # space around it, so "met at the house. Photos ok" is not taken for an email.
+    rf"|[\w.+-]+\s*(?:@|\[at\]|\(at\)|\sat\s)\s*[\w-]+(?:{_DOT}[\w-]+)*{_DOT}[a-z]{{2,}}\b"
     # Seven or more digits spelled out: "five five five one two three four".
     rf"|\b{_DIGIT_WORD}(?:[\s,-]+{_DIGIT_WORD}){{6,}}\b",
     re.IGNORECASE,

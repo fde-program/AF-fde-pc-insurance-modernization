@@ -331,7 +331,7 @@ details summary { cursor: pointer; font-weight: 700; }
 .empty-state strong { color: var(--color-ink); }
 .error-state { display: grid; max-width: 42rem; gap: var(--space-md); margin: var(--space-3xl) auto; padding: var(--space-xl); border-top: 1px solid var(--color-ink); }
 .error-state > span { color: var(--color-accent); font-family: var(--font-code); font-size: var(--text-section); font-weight: 700; font-variant-numeric: tabular-nums; }
-.error-state > div { display: flex; gap: var(--space-sm); }
+.error-state > div { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 .welcome-frame { min-height: 100dvh; padding: clamp(var(--space-lg), 5vw, var(--space-2xl)); background: var(--color-rail); color: var(--color-rail-ink); }
 .welcome-panel { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(28rem, 1.15fr); min-height: calc(100dvh - 8rem); gap: var(--space-3xl); align-items: center; width: min(100%, var(--container)); margin: 0 auto; }

@@ -33,7 +33,7 @@ Those already get the plain refusal and stay out of the audit log, so a stranger
 Nothing else in the entry comes from what the person typed. The entry doesn't say whether the claim
 exists or why the request was refused, and nothing about the claim is read to write it: the access
 check still runs first. What the person refused sees doesn't change: "That claim isn't available
-to you.", or "Only adjusters can turn down a draft." for someone who may view the claim (T23).
+to you.", or "Only adjusters can turn down a draft. Nothing was recorded." for someone who may view the claim (T23).
 Auditors see the entry on the System evidence page, next to the turned-down drafts.
 
 To stop one person filling the log, at most 20 refusal entries per person per hour are written;

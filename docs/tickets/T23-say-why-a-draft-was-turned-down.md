@@ -49,13 +49,13 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       browser. It is never required. A note that's too long gets the same refusal as a bad reason.
 - [x] The note stays out of every place it could leak (Nadia, 22 Dec): request logs, application
       log lines, error messages and exception traces. A test sends a note with a fake name and
-      phone number and checks the log lines and every reply (saved, too long, bad reason) don't
-      contain it. Request logs hold only the URL, and the note is never in the URL (box below).
+      checks the log lines and every reply (saved, too long, bad reason) don't contain it. A note
+      with a phone number never gets saved at all (box below). Request logs hold only the URL, and the note is never in the URL (box below).
       A note refused for a phone number or email is never repeated back either: a test checks
       the refusal reply and the log lines hold none of it (Nadia, 23 Dec).
 - [x] The note is never shown on the System evidence page. That page shows the reason and the
-      counts per reason only. The note shows only on the claim's own page, to people who may view
-      that claim.
+      counts per reason only. The note shows only on the claim's own page, and only to adjusters
+      who may view that claim.
 - [x] The assistant never reads the note: it isn't used by the next-step rules, the AI summary or
       any prompt, so a note like "approve this claim" can't steer anything.
 - [x] The note and the reason travel in the form body of a POST, never in the URL or query
@@ -65,11 +65,13 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       T22 does in `tests/test_t22_adjusters_only.py`). Since the client review (23 Dec), a person
       who can view the claim but isn't an adjuster is told "Only adjusters can turn down a draft.
       Nothing was recorded." instead of "That claim isn't available to you", which was untrue for
-      them. Unknown people, system accounts and hidden claims still get the plain refusal.
+      them. Not signed in, system accounts, and an adjuster asking about a claim they can't see or that
+      doesn't exist still get the plain refusal. Anyone signed in who isn't an adjuster gets
+      "Only adjusters…" for any claim number, so it says nothing about whether a claim exists.
 - [x] The form says, next to the note box: "Don't enter names, phone numbers, emails or
       addresses." After the client review (23 Dec) the server also refuses a note with a phone
-      number (555-1234, (313) 555 0199, 3135550199, or spelled out) or an email (also "at … dot
-      com"), with "Nothing was recorded. Take out the phone number or email, then pick a reason
+      number (555-1234, (313) 555 0199, 3135550199, or spelled out) or an email (any address,
+      e.g. jane@mail.example.ca, also written out: "at … dot com", "[at]"), with "Nothing was recorded. Take out the phone number or email, then pick a reason
       again." Dates, policy numbers and amounts pass. Names, and a bare 7-digit run like 5551234
       (it looks like an amount), can't be caught by a rule; they stay with the hint and Nadia's
       check.
