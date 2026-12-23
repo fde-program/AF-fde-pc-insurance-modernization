@@ -41,6 +41,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 ## Done when
 
 - [x] Turning a draft down takes one click: picking a reason from the four above records it.
+      A double click is saved once: the exact same reason and note from the same person on the
+      same claim within 10 seconds is not recorded again (added 23 Dec, sent to Luis).
 - [x] The reason code is stored in the same T22 audit entry (who, when, claim, missing items).
       It never stores the draft text, and the claim, its evidence and its status don't change.
 - [x] The optional note is limited to 200 characters, checked on the server, not just in the
