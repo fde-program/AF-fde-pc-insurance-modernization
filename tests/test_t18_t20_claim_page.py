@@ -33,7 +33,7 @@ def test_next_step_panel_shows_gaps_note_and_what_it_read(client):
     text = page(client, "JVM-CL-260015")
     assert "Do this next" in text and "What it looked at" in text
     assert "1 evidence record is waiting to be verified." in text
-    assert "nothing is saved or sent" in text
+    assert "Turning it down records your reason." in text
 
 
 def test_panel_never_posts_anything(client):

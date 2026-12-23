@@ -59,7 +59,11 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 - [x] Only adjusters can turn a draft down, checked on the server against the signed-in person,
       not just by hiding the button. A test sends the request directly as each other role (as
       T22 does in `tests/test_t22_adjusters_only.py`).
-- [x] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
+- [x] The form says, next to the note box: "Don't enter names, phone numbers, emails or
+      addresses." After the client review (23 Dec) the server also refuses a note with a phone
+      number (7+ digits) or an email, with "Nothing was recorded. Take out the phone number or
+      email, then pick a reason again." Names can't be caught by a rule; that stays with the hint
+      and Nadia's check.
 - [x] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
       turn it down, pick a reason." shown under the draft, not as a pop-up. The test checks the

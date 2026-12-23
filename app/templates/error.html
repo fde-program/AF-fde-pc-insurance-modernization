@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="error-state">
-  <span>{{ status_code }}</span>
-  <h1>Request stopped</h1>
+  {% if status_code == 403 %}<h1>This page isn't open to your role</h1>{% else %}<span>{{ status_code }}</span>
+  <h1>Request stopped</h1>{% endif %}
   <p>{{ detail }}</p>
   <div><a class="button button--secondary" href="/">Return to open work</a>{% if status_code == 403 %}<a class="button button--quiet" href="/welcome">Choose another role</a>{% endif %}</div>
 </section>

@@ -14,6 +14,7 @@ read by the next-step rules, the AI summary or any prompt.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import UTC, datetime, timedelta
 
@@ -36,6 +37,23 @@ REASONS: dict[str, str] = {
 
 DOUBLE_SUBMIT_SECONDS = 10
 NO_REASON = "No reason (turned down before reasons were asked)"
+
+
+# A phone number (7+ digits with spaces, dots, dashes or brackets) or an email in a note.
+CONTACT_IN_NOTE = re.compile(r"(?:\d[\s().-]*){7,}|[\w.+-]+@[\w-]+\.[\w.-]+")
+CONTACT_REFUSED = (
+    "Nothing was recorded. Take out the phone number or email, then pick a reason again."
+)
+
+
+class ContactInNote(Exception):
+    """The note holds a phone number or email: refused with words that say how to fix it.
+
+    Raised only after the access check and the claim check pass, so it reveals nothing.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(CONTACT_REFUSED)
 
 
 class Refused(Exception):
@@ -74,6 +92,8 @@ def record_draft_discarded(
     # missing, has no draft to turn down, so a direct request for one is refused the same way.
     if check.decided or not check.items:
         raise Refused()
+    if CONTACT_IN_NOTE.search(note):
+        raise ContactInNote()
     details = {"missing_items": [item.code for item in check.items], "reason": reason}
     now = utc_now()
     with transaction(repos.database_path) as connection:
@@ -89,6 +109,21 @@ def record_draft_discarded(
             (ACTION, actor_id, claim["claim_number"], reason, since.replace("+00:00", "Z")),
         ).fetchone()
         if repeat:
+            # Same turn-down sent again: no second audit entry, but a note added on the resend
+            # is kept rather than lost (unless that exact note is already there).
+            if (
+                note
+                and not connection.execute(
+                    "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
+                    " AND note = ? AND created_at >= ? LIMIT 1",
+                    (claim["claim_number"], actor_id, note, since.replace("+00:00", "Z")),
+                ).fetchone()
+            ):
+                connection.execute(
+                    "INSERT INTO discard_notes(claim_number, actor_id, reason, note, created_at)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (claim["claim_number"], actor_id, reason, note, now),
+                )
             return details
         record_audit(
             connection,

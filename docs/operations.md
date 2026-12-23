@@ -75,7 +75,7 @@ The evidence summary on the claim page (adjuster role) is controlled by one sett
 
 | Value | What supervisors see |
 | --- | --- |
-| `off` (default) | "No AI summary" and "AI summary unavailable right now. The evidence notes below are complete." |
+| `off` (default) | "No AI summary: AI is switched off" and "AI summaries are switched off. The evidence notes below are complete." |
 | `standin` | A fixed, offline answer for rehearsal, labelled with the stand-in's name. Never a real model. |
 | `bedrock` | The live model (`BEDROCK_MODEL_ID`, default Nova Lite), checked before it is shown. |
 

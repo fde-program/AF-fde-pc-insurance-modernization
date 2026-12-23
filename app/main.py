@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
-from app.display import when
+from app.display import audit_details, when
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
@@ -68,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.filters["money"] = lambda value: f"${value:,.0f}"
     templates.env.filters["coverage"] = coverage_view
     templates.env.filters["when"] = when
+    templates.env.filters["audit_details"] = audit_details
     app.state.settings = active_settings
     app.state.repositories = repositories
     app.state.templates = templates

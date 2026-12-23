@@ -48,11 +48,17 @@ def require_actor(request: Request) -> Actor:
     return actor
 
 
+# Plain words for pages some roles can't open (week 3 client review).
+PERMISSION_WORDS = {
+    Permission.VIEW_SYSTEM: "This page is for the technical lead.",
+}
+
+
 def require_permission(request: Request, permission: Permission) -> Actor:
     actor = require_actor(request)
     if not can(actor.role, permission):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"{actor.title} cannot perform this action.",
+            detail=PERMISSION_WORDS.get(permission, f"{actor.title} cannot perform this action."),
         )
     return actor

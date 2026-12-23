@@ -26,3 +26,27 @@ def when(value: object) -> str:
     m = moment.astimezone(UTC)
     hour = m.hour % 12 or 12  # portable: no %-I, which Windows strftime doesn't support
     return f"{m:%b} {m.day}, {m.year}, {hour}:{m:%M} {m:%p} UTC"
+
+
+def audit_details(details: object) -> str:
+    """An audit entry's details in plain words for auditors, not a raw dict.
+
+    Known codes become their labels; anything else is shown as "key: value" so nothing is hidden.
+    """
+    if not isinstance(details, dict):
+        return "" if details is None else str(details)
+    from app.services.next_step_audit import REASONS  # here, not at the top: avoids a cycle
+
+    parts = []
+    for key, value in details.items():
+        label = key.replace("_", " ").capitalize()
+        if key == "reason" and value in REASONS:
+            value = REASONS[value]
+        elif key == "missing_items" and isinstance(value, list):
+            value = ", ".join(str(v).replace("_", " ") for v in value) or "none"
+        elif isinstance(value, (list, tuple)):
+            value = ", ".join(str(v) for v in value)
+        elif isinstance(value, dict):
+            value = "; ".join(f"{k.replace('_', ' ')} {v}" for k, v in value.items())
+        parts.append(f"{label}: {value}")
+    return ". ".join(parts)

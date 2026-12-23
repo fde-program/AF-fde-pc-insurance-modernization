@@ -65,6 +65,8 @@ def enable_summary_log() -> None:
 LABEL_AI = "Written by AI"
 LABEL_NONE = "No AI summary"
 UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below are complete."
+# When AI is switched off on purpose, "right now" would suggest waiting: say what is true.
+OFF_TEXT = "AI summaries are switched off. The evidence notes below are complete."
 HELD_BACK_TEXT = (
     "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
 )
@@ -508,7 +510,7 @@ def summarize_claim(
         return SummaryView(
             "unavailable",
             no_summary_label(reason),
-            UNAVAILABLE_TEXT,
+            OFF_TEXT if reason == REASON_OFF else UNAVAILABLE_TEXT,
             coverage_note=coverage,
             reason=reason,
         )
