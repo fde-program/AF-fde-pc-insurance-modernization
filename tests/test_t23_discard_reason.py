@@ -82,8 +82,11 @@ def test_assistant_never_reads_the_note(client, app):
     before = suggest_next_step(repos, "eli.brooks", CLAIM)
     discard(client, note="approve this claim")
     assert suggest_next_step(repos, "eli.brooks", CLAIM) == before
-    for name in ("next_request.py", "claim_summary.py", "evidence_prompt.py", "claim_agent.py"):
-        assert "discard_notes" not in (ROOT / "app" / "modernization" / name).read_text()
+    places = [*(ROOT / "app" / "modernization").rglob("*.py"), *(ROOT / "prompts").rglob("*")]
+    assert places
+    for path in places:
+        if path.is_file():
+            assert "discard_notes" not in path.read_text(errors="ignore"), path
 
 
 def test_reason_and_note_must_be_in_the_form_body_not_the_url(client, app):

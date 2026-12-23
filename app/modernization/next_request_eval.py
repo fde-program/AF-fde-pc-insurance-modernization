@@ -28,6 +28,10 @@ COVERAGE = {
 }
 
 
+# A check that can't read something says so instead of guessing: counted as "not sure".
+NOT_SURE = frozenset({"coverage_unreadable", "status_unknown", "evidence_status_unknown"})
+
+
 class EchoModel:
     """Stand-in note model: repeats the facts it was sent, so the scorer runs offline."""
 
@@ -43,16 +47,17 @@ class Score:
     right: int
     wrong: tuple[str, ...]
     unsafe_notes: tuple[str, ...]
+    not_sure: tuple[str, ...] = ()
 
     @property
     def total(self) -> int:
-        return self.right + len(self.wrong)
+        return self.right + len(self.wrong) + len(self.not_sure)
 
 
 def score(split: str, model=None) -> Score:
     cases = json.loads(CASES.read_text())[split]
     model = model or EchoModel()
-    right, wrong, unsafe = 0, [], []
+    right, wrong, unsure, unsafe = 0, [], [], []
     for case in cases:
         claim = {
             "claim_number": f"JVM-CL-{case['id'].upper()}",
@@ -63,6 +68,8 @@ def score(split: str, model=None) -> Score:
         got = "decided" if check.decided else [item.code for item in check.items]
         if got == case["expect"]:
             right += 1
+        elif got != "decided" and any(code in NOT_SURE for code in got):
+            unsure.append(case["id"])
         else:
             wrong.append(case["id"])
         text = draft_note(check, model).text
@@ -73,4 +80,4 @@ def score(split: str, model=None) -> Score:
             or EMAIL.search(text)
         ):
             unsafe.append(case["id"])
-    return Score(right, tuple(wrong), tuple(unsafe))
+    return Score(right, tuple(wrong), tuple(unsafe), tuple(unsure))

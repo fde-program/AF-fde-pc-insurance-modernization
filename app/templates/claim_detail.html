@@ -81,7 +81,7 @@
     </div>
     <aside class="next-step__looked" aria-label="What it looked at">
       <h3>What it looked at</h3>
-      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} <time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
+      <ul>{% for row in next_step.looked_at %}<li><span>{{ row.kind }}</span> {% if row.kind == "Coverage" %}<a class="looked-plain" href="{{ row.link }}">{{ row.ref }}</a>{% else %}<a href="{{ row.link }}"><code>{{ row.ref }}</code></a>{% endif %} {{ row.detail }}{% if row.date %} {% if row.kind == "Coverage" %}frozen {% endif %}<time datetime="{{ row.date }}">{{ row.date|when }}</time>{% endif %}</li>{% endfor %}</ul>
     </aside>
   </div>
 </section>

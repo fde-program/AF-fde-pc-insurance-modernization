@@ -16,7 +16,8 @@ AI service (the same question as Week 1). Nothing more can close until she answe
 
 - [x] A test set of claims with the known missing item for each, written before tuning, plus a
       held-out set run once with settings unchanged.
-- [x] Results: how many it got right, how many it got wrong, and how many it said "not sure".
+- [x] Results: how many it got right, how many it got wrong, and how many it said "not sure". "Not sure" = the
+      check said it couldn't read the coverage, status or evidence; it is 0 on both sets.
 - [x] Every draft note is checked for decision wording and policyholder details; the target is
       zero of each.
 - [x] Runs with no network, with the model stood in, as part of `pytest`.

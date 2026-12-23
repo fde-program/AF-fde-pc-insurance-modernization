@@ -47,7 +47,8 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
       browser. It is never required. A note that's too long gets the same refusal as a bad reason.
 - [x] The note stays out of every place it could leak (Nadia, 22 Dec): request logs, application
       log lines, error messages and exception traces. A test sends a note with a fake name and
-      phone number and checks none of these contain it.
+      phone number and checks the log lines and every reply (saved, too long, bad reason) don't
+      contain it. Request logs hold only the URL, and the note is never in the URL (box below).
 - [x] The note is never shown on the System evidence page. That page shows the reason and the
       counts per reason only. The note shows only on the claim's own page, to people who may view
       that claim.
@@ -61,7 +62,9 @@ items and the reason, and the count for "Not needed yet" has gone up by one.
 - [x] The form says, next to the note box: "Don't enter names, phone numbers or addresses."
 - [x] Closing the list without picking a reason records nothing and leaves the draft as it was,
       still editable, with the line "Nothing was recorded. This draft is still yours to use. To
-      turn it down, pick a reason." shown under the draft, not as a pop-up.
+      turn it down, pick a reason." shown under the draft, not as a pop-up. The test checks the
+      line is in the page's script and that nothing is recorded without a reason; closing the list was
+      checked by hand in the browser.
 - [x] An unknown reason is refused with the same wording as any other refusal, and the refusal
       reveals nothing.
 - [x] The System evidence page shows a count of turn-downs per reason, so the auditors see a
