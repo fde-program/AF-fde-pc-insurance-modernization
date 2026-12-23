@@ -284,13 +284,15 @@ def test_claim_numbers_and_amounts_in_a_note_are_fine(client, app):
     )
 
 
-def test_double_click_counts_once_but_keeps_a_note_sent_on_the_resend(client, app):
+def test_double_click_counts_once_and_keeps_one_note(client, app):
     discard(client, reason="other")
-    discard(client, reason="other", note="photos came by post")  # resend with a note: note kept
+    discard(client, reason="other", note="photos came by post")  # first had none: note kept
     discard(client, reason="other", note="photos came by post")  # exact repeat: nothing new
-    discard(client, reason="other", note="adjuster on leave")  # another note: kept
+    discard(client, reason="other", note="adjuster on leave")  # already has a note: not added
     assert len(entries(app)) == 1
-    assert [n["note"] for n in notes(app)] == ["photos came by post", "adjuster on leave"]
+    assert [n["note"] for n in notes(app)] == ["photos came by post"]
+    page = client.get(f"/claims/{CLAIM}").text
+    assert page.count("photos came by post") == 1 and "adjuster on leave" not in page
 
 
 @pytest.mark.parametrize("first,second", [("photos came by post", ""), ("", "photos came by post")])

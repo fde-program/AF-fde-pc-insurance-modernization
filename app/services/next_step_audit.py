@@ -125,8 +125,9 @@ def record_draft_discarded(
     now = utc_now()
     with transaction(repos.database_path) as connection:
         # A double click or a resent form within a few seconds is the same turn-down: the same
-        # person, claim and reason count once, with or without a note. A note that comes with the
-        # resend is still kept (once), so a retry never loses it and never changes the counts.
+        # person, claim and reason count once, with or without a note. One turn-down keeps at most
+        # one note: a note on the resend is kept only if the first send had none, so a retry never
+        # loses a note, never changes the counts, and the claim page never shows an extra one.
         since = (
             (datetime.now(UTC) - timedelta(seconds=DOUBLE_SUBMIT_SECONDS))
             .replace(microsecond=0)
@@ -139,11 +140,11 @@ def record_draft_discarded(
             (ACTION, actor_id, claim["claim_number"], reason, since),
         ).fetchone()
         if repeat and note:
-            # Same note already kept for this turn-down: nothing new to keep.
+            # This turn-down already has its note: keep the first one, add nothing.
             if connection.execute(
                 "SELECT 1 FROM discard_notes WHERE claim_number = ? AND actor_id = ?"
-                " AND reason = ? AND note = ? AND created_at >= ? LIMIT 1",
-                (claim["claim_number"], actor_id, reason, note, since),
+                " AND reason = ? AND created_at >= ? LIMIT 1",
+                (claim["claim_number"], actor_id, reason, since),
             ).fetchone():
                 note = ""
         if not repeat:
