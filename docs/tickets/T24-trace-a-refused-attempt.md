@@ -14,6 +14,8 @@ approved. Luis approved it on 23 Dec. After the version he read, two things were
 refusals are traced (the access check only), and a cap of 20 entries per person per hour.
 Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's two points
 (23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
+Added after that, from Kwame's question in chat (23 Dec): how an hour is counted (below). To be
+sent to Luis with the next change.
 
 ## What changes
 
@@ -38,6 +40,10 @@ Auditors see the entry on the System evidence page, next to the turned-down draf
 
 To stop one person filling the log, at most 20 refusal entries per person per hour are written;
 after that, one entry says "more refusals not recorded this hour" and the rest are only counted.
+An hour is a clock hour on the server (for example 4:00 to 5:00 PM), not the 60 minutes after the
+first refusal. The "more refusals" entry names the hour it covers ("more refusals not recorded,
+4:00 to 5:00 PM"). At the next clock hour the count starts again from zero. Every entry carries
+its own time, so an auditor can see where one hour ends and the next begins.
 
 ## Done when
 
@@ -46,8 +52,10 @@ after that, one entry says "more refusals not recorded this hour" and the rest a
 - [ ] The claim field holds the number as sent when it matches `JVM-CL-` and six digits, and
       `not a claim number` otherwise. Three tests: a normal claim number, a pasted sentence with a
       name in it, and a very long string. Only the first is stored as sent.
-- [ ] Past 20 refusals in an hour for one person, one "more refusals not recorded" entry and
-      nothing more that hour (test).
+- [ ] Past 20 refusals in an hour for one person, one "more refusals not recorded" entry that
+      names the hour, and nothing more that hour; at the next clock hour, entries start again
+      (test with a fixed clock: 25 refusals in one hour give 20 entries plus the one line, and a
+      refusal at the start of the next hour gives a new entry).
 - [ ] Who and when come from the sign-in and the server, never from the request (test sends a
       different name in the form and checks it is ignored).
 - [ ] The claim, its evidence and its status are not read or changed by a refusal (test counts
