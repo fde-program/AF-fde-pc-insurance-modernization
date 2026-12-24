@@ -103,16 +103,23 @@ uv run python -m scripts.check_docs
 
 The tests cover business behavior, direct authorization failures, CSRF, escaped evidence output, deterministic fixtures, retrieval limits, security headers, handoff schemas, and pages. `scripts.check_docs` checks that the required docs exist and that their local links resolve.
 
+Turn on the secret scan once per clone. It runs gitleaks before every commit and blocks anything that looks like a key:
+
+```bash
+uv sync --locked --group dev
+uv run pre-commit install
+```
+
 ## What is built and what is not
 
 | Kind | Included |
 | --- | --- |
-| Built | policy/claim/evidence journey, role authorization, CSRF, audit log, deterministic mixed-generation seed, same-origin UI/API, sequenced Polaris mirror import, pinned FNOL v1 bridge with dedupe/drift conflicts, transactional payment outbox with at-least-once dispatcher |
-| Local stand-ins | extractive summary fallback, keyword evidence retrieval, recorded surge replay, extract fixtures, file-ledger dispatch |
+| Built | policy/claim/evidence journey, role authorization, CSRF, audit log, deterministic mixed-generation seed, same-origin UI/API, sequenced Polaris mirror import, pinned FNOL v1 bridge with dedupe/drift conflicts, transactional payment outbox with at-least-once dispatcher, policy search by meaning with its evaluation (Week 2), next-request assistant and a claim agent whose writes wait for an adjuster's approval, with paused runs kept in a SQLite checkpointer so they survive a restart (Week 3), an optional Bedrock model adapter for summaries and the claim agent (off by default), local evidence-note search by meaning (T4) |
+| Local stand-ins | extractive summary fallback, recorded surge replay, extract fixtures, file-ledger dispatch |
 | Inherited legacy | generation-1 coverage snapshots and the unmigrated-limit sentinel, paused evidence-checksum backfill, AS400 case references, the v1 wire dialect |
-| Not built yet | model provider gateway, semantic retrieval and evaluation, agent tooling, durable orchestration, graph store, cloud deployment |
+| Not built yet | graph store, cloud deployment, production sign-in |
 
-SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The relationship export is not a graph database. The outbox ledger file is not Kafka. The mirror import reads committed fixtures, not a live feed. The role picker is not production authentication. See [docs/architecture.md](docs/architecture.md).
+SQLite is not PostgreSQL. The evidence-note search is local word groups and scoring, not an embedding model. The relationship export is not a graph database. The outbox ledger file is not Kafka. The mirror import reads committed fixtures, not a live feed. The role picker is not production authentication. See [docs/architecture.md](docs/architecture.md).
 
 ## Documentation
 
@@ -122,7 +129,11 @@ SQLite is not PostgreSQL. The keyword retriever is not semantic retrieval. The r
 - [Troubleshooting](docs/troubleshooting.md)
 - [Repository map](docs/repository-map.md)
 - [Engineering evidence handoff](docs/handoff.md)
+- [Team handoff (what runs, who owns what, open items)](docs/team-handoff.md)
 - [Architecture decisions](docs/adr/0001-modular-monolith.md)
 - [An honest read of the system (for the client)](docs/system-read.md)
+- [Data reality check: migration gaps per claim (T2)](docs/data-reality-check.md)
+- [Next-request assistant: demo on real claims, with answers to the client questions](docs/next-request-demo.md)
+- [Should the assistant send requests by itself? (our answer)](docs/next-request-auto-send.md)
 
 No credential, production URL, model response, or customer record is committed.

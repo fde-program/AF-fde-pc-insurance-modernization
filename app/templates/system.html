@@ -9,7 +9,7 @@
       {% if operations.mirror.extract %}
       <dl class="fact-grid fact-grid--compact">
         <div><dt>Last extract</dt><dd><code>{{ operations.mirror.extract.extract_file }}</code> (seq {{ operations.mirror.extract.sequence }})</dd></div>
-        <div><dt>Generated</dt><dd>{{ operations.mirror.extract.generated_at }}</dd></div>
+        <div><dt>Generated</dt><dd>{{ operations.mirror.extract.generated_at|when }}</dd></div>
         <div><dt>Rows applied</dt><dd>{{ operations.mirror.extract.applied_count }} of {{ operations.mirror.extract.row_count }}</dd></div>
         <div><dt>Policies mirrored</dt><dd>{{ operations.mirror.policy_count }}</dd></div>
         <div><dt>Quarantined rows</dt><dd>{{ operations.mirror.reject_total }}</dd></div>
@@ -32,7 +32,7 @@
         <div><dt>Pending</dt><dd>{{ operations.outbox.pending }}</dd></div>
         <div><dt>Dispatched</dt><dd>{{ operations.outbox.dispatched }}</dd></div>
         <div><dt>Delivery attempts</dt><dd>{{ operations.outbox.attempts }}</dd></div>
-        {% if operations.outbox.oldest_pending %}<div><dt>Oldest pending</dt><dd><code>{{ operations.outbox.oldest_pending.instruction_id }}</code> since {{ operations.outbox.oldest_pending.created_at }}</dd></div>{% endif %}
+        {% if operations.outbox.oldest_pending %}<div><dt>Oldest pending</dt><dd><code>{{ operations.outbox.oldest_pending.instruction_id }}</code> since {{ operations.outbox.oldest_pending.created_at|when }}</dd></div>{% endif %}
       </dl>
       <small>Approvals queue <code>payment-instruction/v1</code> rows transactionally. The local dispatcher is at-least-once: consumers dedupe on <code>instructionId</code>. The ledger file is not Kafka.</small>
     </article>
@@ -41,7 +41,7 @@
       {% for job in operations.backfills %}
       <dl class="fact-grid fact-grid--compact">
         <div><dt>Job</dt><dd><code>{{ job.job_name }}</code></dd></div>
-        <div><dt>State</dt><dd>{% if job.completed_at %}Completed {{ job.completed_at }}{% else %}<span class="unmigrated-mark">Paused</span>{% endif %}</dd></div>
+        <div><dt>State</dt><dd>{% if job.completed_at %}Completed {{ job.completed_at|when }}{% else %}<span class="unmigrated-mark">Paused</span>{% endif %}</dd></div>
         <div><dt>Progress</dt><dd>{{ job.processed_count }} done, {{ job.remaining_count }} remaining</dd></div>
       </dl>
       <p class="constraint-note">{{ job.notes }}</p>
@@ -59,8 +59,8 @@
 </section>
 <section class="system-split">
   <div>
-    <h2>Deterministic modernization seams</h2>
-    <p>The starter runs a local rules gateway and keyword retriever. No model, vector store, agent runtime, orchestration engine, or graph database is active.</p>
+    <h2>What runs on this desk</h2>
+    <p>Rules, not AI, find what is missing on a claim and draft the next-step note. The AI evidence summary calls the AI service only when it is switched on; right now it is {{ "on" if ai_on else "off" }}. The claim agent only proposes changes: an adjuster approves each one on the Approvals page. The read-only tools the desk's checks use:</p>
     <div class="tool-register">
       {% for tool in tool_specs %}
       <article><h3>{{ tool.name }}</h3><p>{{ tool.description }}</p><dl><div><dt>Permission</dt><dd>{{ tool.permission }}</dd></div><div><dt>Input</dt><dd><code>{{ tool.input_schema.properties.keys()|join(', ') }}</code></dd></div></dl></article>
@@ -72,10 +72,20 @@
     <ul class="constraint-list"><li>SQLite serializes local writes and does not model production PostgreSQL behavior.</li><li>The policy mirror is fed by sequenced Polaris extract files under <code>fixtures/polaris/</code>; there is no live feed.</li><li>Generation-1 coverage snapshots and unchecksummed migrated evidence persist because decided claims are immutable.</li><li>The outbox dispatcher writes a local ledger file at-least-once; it is not a broker and no event streaming is wired in yet.</li><li>Evidence is plain text; no PDF parser or document store is present.</li><li>The relationship endpoint exports JSON from relational records. It does not execute Cypher or Neo4j.</li><li>No cloud, model, or email provider is connected by default.</li></ul>
   </div>
 </section>
+<section class="audit-section" aria-labelledby="ai-budget-title">
+  <h2 id="ai-budget-title">AI summaries today</h2>
+  <p>Skipped because today's AI budget was used up: <strong>{{ ai_today.cap_hits }}</strong>. Spent so far today: {{ "$%.2f"|format(ai_today.spent_usd) }} of {{ "$%.2f"|format(ai_today.cap_usd) }}. Resets at midnight UTC; a restart also resets it.</p>
+</section>
+
+<section class="audit-section" aria-labelledby="reasons-title">
+  <h2 id="reasons-title">Drafts turned down, by reason</h2>
+  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>{% for label, count in discard_reason_counts %}<tr><td data-label="Reason">{{ label }}</td><td data-label="Count">{{ count }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
 <section class="audit-section" aria-labelledby="audit-title">
   <h2 id="audit-title">Recent audit records</h2>
   {% if audit %}
-  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time">{{ item.created_at }}</td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action"><code>{{ item.action }}</code></td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details"><code>{{ item.details }}</code></td></tr>{% endfor %}</tbody></table></div>
+  <div class="ledger-table-wrap"><table class="ledger-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for item in audit %}<tr><td data-label="Time"><time datetime="{{ item.created_at }}">{{ item.created_at|when }}</time></td><td data-label="Actor">{{ item.actor_name }}<span>{{ item.actor_title }}</span></td><td data-label="Action">{% if item.action == "next_step.draft_discarded" %}Draft turned down{% else %}<code>{{ item.action }}</code>{% endif %}</td><td data-label="Entity">{{ item.entity_type }}<span>{{ item.entity_id }}</span></td><td data-label="Details">{{ item.details|audit_details }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="empty-state"><strong>No local mutations yet.</strong><span>Create or update a record to populate the audit trail.</span></div>{% endif %}
 </section>
 {% endblock %}

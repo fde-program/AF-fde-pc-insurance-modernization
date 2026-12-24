@@ -1,25 +1,45 @@
 from __future__ import annotations
 
 import json
+import logging
+import sqlite3
+import threading
 from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.auth import (
     COOKIE_NAME,
     current_actor,
+    is_person,
     require_actor,
     require_permission,
     verify_csrf,
 )
+from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import CoverageView, UnknownCoverageShape, coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.missing_item import not_migrated_messages
+from app.modernization.next_request import REFUSED, Suggestion, Unavailable, suggest_next_step
+from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
+from app.services.next_step_audit import (
+    CONTACT_REFUSED,
+    NOT_ADJUSTER,
+    NOTE_MAX,
+    REASONS,
+    ContactInNote,
+    NotAdjuster,
+    Refused,
+    discard_notes,
+    reason_counts,
+    record_draft_discarded,
+)
 
 router = APIRouter()
 
@@ -47,8 +67,9 @@ def welcome(request: Request):
 
 @router.post("/session")
 def set_session(request: Request, actor_id: str = Form(...)):
-    actor = request.app.state.repositories.get_actor(actor_id)
-    if actor is None:
+    repositories = request.app.state.repositories
+    actor = repositories.get_actor(actor_id) if is_person(repositories, actor_id) else None
+    if actor is None:  # unknown, or a system account: same answer
         raise HTTPException(status_code=400, detail="Unknown local role.")
     response = redirect("/", notice=f"Working as {actor.name}.")
     response.set_cookie(
@@ -129,16 +150,28 @@ def claims(request: Request, q: str = "", status_filter: str = ""):
 @router.get("/claims/new", response_class=HTMLResponse)
 def new_claim(request: Request, policy_number: str = ""):
     require_permission(request, Permission.CREATE_CLAIM)
-    policy = request.app.state.repositories.get_policy(policy_number) if policy_number else None
+    return _new_claim_page(request, {"policy_number": policy_number})
+
+
+def _new_claim_page(request: Request, form: dict[str, str], *, error: str = ""):
+    """The first-notice form. After a refusal it is shown again (422) with what was typed and
+    the reason next to the form: nothing typed ever goes into a URL."""
+    policies = [
+        policy
+        for policy in request.app.state.repositories.list_policies()
+        if policy["status"] == "ACTIVE"  # an expired or cancelled policy can't take a new notice
+    ]
     return templates(request).TemplateResponse(
         request,
         "claim_new.html",
         page_context(
             request,
             title="Record first notice",
-            selected_policy=policy,
-            policies=request.app.state.repositories.list_policies(),
+            policies=policies,
+            form=form,
+            form_error=error,
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if error else status.HTTP_200_OK,
     )
 
 
@@ -164,7 +197,14 @@ def create_claim(
             location=location,
         )
     except DomainError as exc:
-        return redirect("/claims/new", error=str(exc))
+        typed = {
+            "policy_number": policy_number,
+            "incident_date": incident_date,
+            "loss_type": loss_type,
+            "summary": summary,
+            "location": location,
+        }
+        return _new_claim_page(request, typed, error=str(exc))
     return redirect(f"/claims/{claim_number}", notice="First notice recorded.")
 
 
@@ -208,15 +248,26 @@ def claim_policy_search(
     return _claim_page(request, claim_number, q="", pq=pq)
 
 
-def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
+def _claim_page(
+    request: Request,
+    claim_number: str,
+    *,
+    q: str,
+    pq: str,
+    decision_form: dict[str, str] | None = None,
+    decision_error: str = "",
+):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
-        raise HTTPException(status_code=404, detail="Claim not found.")
+        raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    snapshot_view = coverage_view(claim["coverage_snapshot"])
-    ai_summary = note_search = policy_search = None
+    try:
+        snapshot_view = coverage_view(claim["coverage_snapshot"])
+    except UnknownCoverageShape:  # show the page; the coverage block says it can't be read
+        snapshot_view = CoverageView(generation=0, lines=(), deductibles=())
+    ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
         if pq.strip():
@@ -231,10 +282,25 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
                 note=missing,
             )
         ai_summary = summarize_claim(claim, state.ai_model, state.ai_spend, state.ai_cache)
+        # The page shows the rules-only note: no model call (and no cost) on every page view.
+        found = suggest_next_step(state.repositories, actor.id, claim_number)
+        next_step = found if isinstance(found, (Suggestion, Unavailable)) else None
         if q.strip():
             note_search = search_notes(claim_number, q, state.retriever)
-    current = ClaimStatus(claim["status"])
-    transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    try:
+        current = ClaimStatus(claim["status"])
+    except ValueError:  # unknown status: show the page and the manual-check warning, no actions
+        transitions = []
+    else:
+        transitions = [item.value for item in request.app.state.allowed_transitions[current]]
+    missing_coverage = [
+        f"{line.label.lower()} limit" for line in snapshot_view.lines if line.amount_usd is None
+    ] + [line.label.lower() for line in snapshot_view.deductibles if line.amount_usd is None]
+    uw_request = (
+        ", ".join(missing_coverage[:-1]) + " and " + missing_coverage[-1]
+        if len(missing_coverage) > 1
+        else "".join(missing_coverage)
+    )
     mirror_diverged = (
         claim["policy_status"] != "ACTIVE"
         or json.loads(claim["policy_coverage_json"]) != claim["coverage_snapshot"]
@@ -249,11 +315,32 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             snapshot_view=snapshot_view,
             mirror_diverged=mirror_diverged,
             ai_summary=ai_summary,
+            next_step=next_step,
+            next_actions=NEXT_STEPS,
+            discard_reasons=REASONS,
+            note_max=NOTE_MAX,
+            # T23: the turn-down notes show here, on the claim's own page, and nowhere else.
+            discard_notes=(
+                discard_notes(request.app.state.repositories, claim["claim_number"])
+                if actor.role is Role.ADJUSTER
+                else []
+            ),
+            not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
+            uw_request=uw_request,
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
+            decision_form=decision_form or {},
+            decision_error=decision_error,
+            # no decision form to show it next to (say, decided meanwhile): show it at the top
+            **(
+                {"error": decision_error}
+                if decision_error and claim["status"] != ClaimStatus.READY_DECISION.value
+                else {}
+            ),
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if decision_error else status.HTTP_200_OK,
     )
 
 
@@ -349,7 +436,12 @@ def decide_claim(
             approved_amount=approved_amount,
         )
     except (DomainError, ValueError) as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
+        # Show the claim again with what was typed and the reason next to the form (422); the
+        # rationale is never put in a URL.
+        typed = {"decision": decision, "approved_amount": approved_amount, "reason": reason}
+        return _claim_page(
+            request, claim_number, q="", pq="", decision_form=typed, decision_error=str(exc)
+        )
     return redirect(f"/claims/{claim_number}", notice="Human decision recorded.")
 
 
@@ -363,7 +455,168 @@ def system_evidence(request: Request):
             request,
             title="System evidence",
             audit=request.app.state.repositories.list_audit(),
+            discard_reason_counts=reason_counts(request.app.state.repositories),
+            ai_today=request.app.state.ai_spend.today(),
+            ai_on=request.app.state.ai_model is not None,
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
     )
+
+
+DRAFT_COLUMNS = """
+    d.id, d.claim_number, d.proposed_json, d.status, d.reason, d.created_at, d.decided_at,
+    d.reviewer_id, requester.name AS requester_name, reviewer.name AS reviewer_name,
+    d.thread_id, d.interrupt_id, c.status AS claim_status
+    FROM agent_drafts d
+    LEFT JOIN claims c ON c.claim_number = d.claim_number
+    JOIN actors requester ON requester.id = d.requester_id
+    LEFT JOIN actors reviewer ON reviewer.id = d.reviewer_id
+"""
+
+
+def _draft_rows(request: Request) -> tuple[list[dict], list[dict]]:
+    """Waiting and recently decided drafts, read from agent_drafts; no model is used."""
+    with connect(request.app.state.settings.database_path) as connection:
+        waiting = connection.execute(
+            f"SELECT {DRAFT_COLUMNS} WHERE d.status = 'waiting' ORDER BY d.id"  # noqa: S608
+        ).fetchall()
+        decided = connection.execute(
+            f"SELECT {DRAFT_COLUMNS} WHERE d.status IN ('approved', 'rejected')"  # noqa: S608
+            " ORDER BY d.decided_at DESC, d.id DESC LIMIT 10"
+        ).fetchall()
+
+    from app.modernization.claim_review import checkpoint_path_for, paused_interrupt_ids
+
+    checkpoints = checkpoint_path_for(request.app.state.settings.database_path)
+
+    def view(row) -> dict:
+        proposed = json.loads(row["proposed_json"])
+        target = str(proposed.get("target_status", "")).replace("_", " ").capitalize()
+        not_applied = row["status"] == "approved" and row["claim_status"] != proposed.get(
+            "target_status"
+        )
+        # Only a run that is still paused can be finished; one that ended on a business
+        # rule (say, missing verified evidence) is shown as not applied, with no button.
+        paused = not_applied and row["interrupt_id"] in paused_interrupt_ids(
+            checkpoints, row["thread_id"]
+        )
+        return {
+            **dict(row),
+            "change": f"Move to {target}",
+            "proposed_reason": proposed.get("reason", ""),
+            "unfinished": paused,
+            "not_applied": not_applied and not paused,
+        }
+
+    return [view(row) for row in waiting], [view(row) for row in decided]
+
+
+_DESK_LOCK = threading.Lock()
+
+
+def _claim_desk(request: Request):
+    """The claim desk, built the first time an adjuster decides (it needs the model)."""
+    with _DESK_LOCK:  # concurrent first decisions share one desk and one checkpointer
+        if request.app.state.claim_desk is None:
+            from app.modernization.claim_review import ClaimDesk, checkpoint_path_for
+
+            database_path = request.app.state.settings.database_path
+            request.app.state.claim_desk = ClaimDesk(
+                database_path, checkpoint_path_for(database_path)
+            )
+    return request.app.state.claim_desk
+
+
+@router.get("/approvals", response_class=HTMLResponse)
+def approvals(request: Request):
+    require_permission(request, Permission.TRANSITION_CLAIM)
+    waiting, decided = _draft_rows(request)
+    return templates(request).TemplateResponse(
+        request,
+        "approvals.html",
+        page_context(request, title="Agent approvals", waiting=waiting, decided=decided),
+    )
+
+
+@router.post("/approvals/{draft_id}")
+def decide_draft(
+    request: Request,
+    draft_id: int,
+    decision: str = Form(...),
+    reason: str = Form(""),
+    csrf: str = Form(...),
+):
+    actor = require_permission(request, Permission.TRANSITION_CLAIM)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    from app.modernization.claim_review import ReviewError
+
+    if decision not in ("approve", "reject"):
+        return redirect("/approvals", error="Choose approve or reject.")
+    if decision == "reject" and not reason.strip():
+        return redirect("/approvals", error="Give a reason to reject this change.")
+    try:
+        _claim_desk(request).review(
+            draft_id=draft_id, reviewer_id=actor.id, decision=decision, reason=reason
+        )
+    except (ReviewError, DomainError) as exc:
+        return redirect("/approvals", error=str(exc))
+    except Exception:  # the model or checkpoint store failed
+        logging.getLogger("loss_desk.approvals").exception("draft %s review failed", draft_id)
+        with connect(request.app.state.settings.database_path) as connection:
+            row = connection.execute(
+                "SELECT status FROM agent_drafts WHERE id = ?", (draft_id,)
+            ).fetchone()
+        if row is not None and row["status"] != "waiting":
+            return redirect(
+                "/approvals",
+                error="Your decision is saved, but the agent could not finish it. "
+                "Use Finish under Recently decided to try again.",
+            )
+        return redirect(
+            "/approvals", error="The agent is not available right now. Nothing was changed."
+        )
+    if decision == "reject":
+        return redirect("/approvals", notice="Rejected. The claim was not changed.")
+    draft = _claim_desk(request)._draft(draft_id)
+    target = json.loads(draft["proposed_json"]).get("target_status")
+    claim = request.app.state.repositories.get_claim(draft["claim_number"])
+    if claim is not None and claim["status"] == target:
+        return redirect("/approvals", notice=f"Approved. {draft['claim_number']} moved.")
+    return redirect(
+        "/approvals",
+        error=f"Approved, but {draft['claim_number']} could not move; open the claim to check.",
+    )
+
+
+@router.post("/claims/{claim_number}/next-step/discard")
+def discard_next_step(
+    request: Request,
+    claim_number: str,
+    csrf: str = Form(...),
+    reason: str = Form(""),
+    note: str = Form(""),
+):
+    """T22: note in the audit log that the adjuster turned the suggested note down.
+
+    Who comes from the sign-in; the missing items are worked out on the server. The draft text
+    is never sent here or stored, and the claim is not changed. T23: the reason and the optional
+    note come in the form body (never the URL); a bad reason or a long note gets the same refusal.
+    """
+    actor = require_actor(request)
+    verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
+    try:
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
+    except ContactInNote:
+        return JSONResponse({"recorded": False, "message": CONTACT_REFUSED}, status_code=422)
+    except NotAdjuster:
+        return JSONResponse({"recorded": False, "message": NOT_ADJUSTER}, status_code=403)
+    except Refused:
+        return JSONResponse({"recorded": False, "message": REFUSED}, status_code=404)
+    except sqlite3.Error:
+        # The desk couldn't write it: say so plainly, nothing about the request or the note.
+        return JSONResponse(
+            {"recorded": False, "message": "The desk couldn't note that right now. Try again."},
+            status_code=503,
+        )
+    return JSONResponse({"recorded": True})

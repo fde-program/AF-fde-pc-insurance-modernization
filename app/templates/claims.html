@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <header class="page-head page-head--split">
-  <div><h1>Claim register</h1><p>Filter the inherited queue by state, policy, holder, or loss.</p></div>
+  <div><h1>Claim register</h1><p>Find a claim by status, policy, policyholder or loss.</p></div>
   {% if 'create_claim' in permissions %}<a class="button button--primary" href="/claims/new">Record first notice</a>{% endif %}
 </header>
 <form class="filter-bar filter-bar--claims" action="/claims" method="get" role="search">
   <div><label for="claim-query">Claim, policy, holder, or loss</label><input id="claim-query" name="q" value="{{ query }}" placeholder="JVM-CL-260014" autocomplete="off"></div>
-  <div><label for="status-filter">Claim status</label><select id="status-filter" name="status_filter"><option value="">All open and closed</option>{% for item in claim_statuses %}<option value="{{ item }}" {% if item == status_filter %}selected{% endif %}>{{ item|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+  <div><label for="status-filter">Claim status</label><select id="status-filter" name="status_filter"><option value="">All open and closed</option>{% for item in claim_statuses %}<option value="{{ item }}" {% if item == status_filter %}selected{% endif %}>{{ item|words }}</option>{% endfor %}</select></div>
   <button class="button button--secondary" type="submit">Apply filters</button>
 </form>
 <div class="ledger-table-wrap">
@@ -17,10 +17,10 @@
   <tr>
     <td data-label="Claim"><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span><code>{{ claim.policy_number }}</code></span></td>
     <td data-label="Policyholder">{{ claim.holder_name }}</td>
-    <td data-label="Loss">{{ claim.loss_type }}<span>{{ claim.incident_date }}</span></td>
+    <td data-label="Loss">{{ claim.loss_type }}<span>{{ claim.incident_date|when }}</span></td>
     <td data-label="Evidence">{{ claim.verified_count or 0 }} verified of {{ claim.evidence_count }}</td>
     <td data-label="Assigned">{{ claim.assigned_name }}</td>
-    <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></td>
+    <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></td>
   </tr>
   {% else %}
   <tr><td colspan="6"><div class="empty-state"><strong>No claims match these filters.</strong><span>Clear the filters to return to the full register.</span><a href="/claims">Clear filters</a></div></td></tr>

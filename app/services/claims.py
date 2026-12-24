@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from app.domain import Actor, ClaimStatus, DomainError, assert_transition
@@ -11,12 +13,23 @@ from app.repositories import Repositories
 from app.services.common import next_number, record_audit, utc_now
 from app.services.outbox import enqueue_payment_instruction
 
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
 
 def parse_amount_cents(raw: str) -> int:
+    """'1240.50', '$1,240.50' -> 124050. Refuses Infinity/NaN and anything past whole cents."""
+    text = raw.strip().replace(",", "").removeprefix("$").strip()
     try:
-        cents = int(Decimal(raw.strip()) * 100)
+        amount = Decimal(text)
     except (InvalidOperation, ValueError) as exc:
-        raise DomainError("The approved amount must be a dollar figure.") from exc
+        raise DomainError("The approved amount must be a dollar figure, like 1240.50.") from exc
+    if not amount.is_finite():
+        raise DomainError("The approved amount must be a dollar figure, like 1240.50.")
+    if amount >= Decimal("1000000000"):
+        raise DomainError("The approved amount is too large to be a claim payment.")
+    if amount.as_tuple().exponent < -2 and amount != amount.quantize(Decimal("0.01")):
+        raise DomainError("The approved amount can't go past whole cents, like 1240.50.")
+    cents = int(amount * 100)
     if cents <= 0:
         raise DomainError("The approved amount must be greater than zero.")
     return cents
@@ -72,6 +85,13 @@ class ClaimService:
     ) -> str:
         if not all(value.strip() for value in (incident_date, loss_type, summary, location)):
             raise DomainError("Every first-notice field is required.")
+        try:
+            # Only YYYY-MM-DD: fromisoformat alone also takes forms like 20261201.
+            if not _ISO_DATE.fullmatch(incident_date.strip()):
+                raise ValueError(incident_date)
+            incident_date = date.fromisoformat(incident_date.strip()).isoformat()
+        except ValueError as exc:
+            raise DomainError("The incident date must be a real date, like 2026-12-01.") from exc
         if len(summary.strip()) < 20:
             raise DomainError("The loss summary must be at least 20 characters.")
         now = utc_now()
@@ -134,11 +154,31 @@ class ClaimService:
         claim_number: str,
         target: ClaimStatus,
         note: str,
-    ) -> None:
+        idempotency_key: str | None = None,
+    ) -> str:
+        """Move a claim to ``target``. Returns what happened, as one plain sentence.
+
+        With ``idempotency_key`` (a server-issued request id), a repeat of the same request
+        returns the first result and changes nothing: the key is stored in the same
+        transaction as the change, so a crash can't leave one without the other.
+        """
         if len(note.strip()) < 8:
             raise DomainError("Add a short reason for the state change.")
         now = utc_now()
         with self.repositories.write() as connection:
+            if idempotency_key:
+                done = connection.execute(
+                    "SELECT claim_number, result FROM write_requests WHERE idempotency_key = ?",
+                    (idempotency_key,),
+                ).fetchone()
+                if done is not None:
+                    # A replay only counts for the very same change: same claim, same target.
+                    same = done["claim_number"] == claim_number and done["result"].endswith(
+                        f" to {target.value}."
+                    )
+                    if not same:
+                        raise DomainError("This request was already used for a different change.")
+                    return done["result"]
             claim = connection.execute(
                 "SELECT * FROM claims WHERE claim_number = ?", (claim_number,)
             ).fetchone()
@@ -175,6 +215,14 @@ class ClaimService:
                 details={"from": current.value, "to": target.value, "note": note.strip()},
                 created_at=now,
             )
+            result = f"{claim_number} moved from {current.value} to {target.value}."
+            if idempotency_key:
+                connection.execute(
+                    "INSERT INTO write_requests(idempotency_key, claim_number, result, created_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    (idempotency_key, claim_number, result, now),
+                )
+            return result
 
     def decide(
         self,

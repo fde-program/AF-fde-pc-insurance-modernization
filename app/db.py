@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TEXT NOT NULL
 );
 
+-- T23: the optional note an adjuster adds when turning a draft down. Kept apart from the audit
+-- log so the System evidence page (which prints audit details) never shows it.
+CREATE TABLE IF NOT EXISTS discard_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_number TEXT NOT NULL,
+    actor_id TEXT NOT NULL REFERENCES actors(id),
+    reason TEXT NOT NULL,
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS fnol_submissions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     submission_id TEXT NOT NULL UNIQUE,
@@ -140,6 +151,31 @@ CREATE TABLE IF NOT EXISTS backfill_jobs (
     processed_count INTEGER NOT NULL,
     remaining_count INTEGER NOT NULL,
     notes TEXT NOT NULL
+);
+
+-- Week 3: status changes the claim agent proposes. A person decides each one here, and the
+-- decision is written before the paused run resumes. Rows are never deleted.
+CREATE TABLE IF NOT EXISTS agent_drafts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_number TEXT NOT NULL,
+    thread_id TEXT NOT NULL,
+    interrupt_id TEXT NOT NULL UNIQUE,
+    request_id TEXT NOT NULL,
+    requester_id TEXT NOT NULL REFERENCES actors(id),
+    proposed_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reviewer_id TEXT REFERENCES actors(id),
+    reason TEXT,
+    decided_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+-- One write per server-issued request: a repeat returns the first result.
+CREATE TABLE IF NOT EXISTS write_requests (
+    idempotency_key TEXT PRIMARY KEY,
+    claim_number TEXT NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_claims_policy ON claims(policy_id);

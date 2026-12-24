@@ -11,6 +11,7 @@ from app.modernization.claim_summary import (
     HELD_BACK_TEXT,
     LABEL_AI,
     LABEL_NONE,
+    OFF_TEXT,
     UNAVAILABLE_TEXT,
     AiSettings,
     BedrockModel,
@@ -40,7 +41,7 @@ def test_ai_is_off_by_default_and_the_desk_still_works(client, app):
     assert build_model(AiSettings.from_env()) is None
     text = _page(client, app)
     assert LABEL_NONE in text
-    assert UNAVAILABLE_TEXT in text
+    assert OFF_TEXT in text and UNAVAILABLE_TEXT not in text
     assert "Evidence register" in text
     assert LABEL_AI not in text
 

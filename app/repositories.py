@@ -38,7 +38,9 @@ class Repositories:
                 SELECT c.claim_number, c.loss_type, c.status, c.incident_date,
                        p.holder_name, p.policy_number
                 FROM claims c JOIN policies p ON p.id = c.policy_id
-                ORDER BY c.created_at DESC LIMIT 5
+                WHERE c.status NOT IN ('APPROVED', 'DENIED')
+                ORDER BY c.status = 'READY_DECISION' DESC, c.created_at ASC
+                LIMIT 50
                 """
             ).fetchall()
         return {
@@ -120,10 +122,12 @@ class Repositories:
                 SELECT c.*, p.policy_number, p.holder_name, p.property_address,
                        p.effective_date, p.expiry_date, p.mirror_updated_at,
                        p.status AS policy_status, p.coverage_json AS policy_coverage_json,
-                       a.name AS assigned_name, a.title AS assigned_title
+                       a.name AS assigned_name, a.title AS assigned_title,
+                       creator.name AS created_by_name, creator.kind AS created_by_kind
                 FROM claims c
                 JOIN policies p ON p.id = c.policy_id
                 LEFT JOIN actors a ON a.id = c.assigned_actor_id
+                LEFT JOIN actors creator ON creator.id = c.created_by
                 WHERE c.claim_number = ?
                 """,
                 (claim_number,),

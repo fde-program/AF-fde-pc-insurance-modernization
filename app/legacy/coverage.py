@@ -72,7 +72,7 @@ def _gen1_view(raw: dict[str, Any]) -> CoverageView:
         code = str(item.get("cd", "")).upper()
         label = GEN1_LINE_LABELS.get(code, f"Legacy line {code or '?'}")
         cents = item.get("lim")
-        if not isinstance(cents, int) or cents < 0:
+        if isinstance(cents, bool) or not isinstance(cents, int) or cents < 0:
             raise UnknownCoverageShape(f"Generation 1 limit for {code!r} is not integer cents.")
         lines.append(CoverageLine(code, label, None if cents == 0 else cents // 100))
     deductibles = []
@@ -80,7 +80,7 @@ def _gen1_view(raw: dict[str, Any]) -> CoverageView:
         cents = raw.get(key)
         if cents is None:
             continue
-        if not isinstance(cents, int) or cents < 0:
+        if isinstance(cents, bool) or not isinstance(cents, int) or cents < 0:
             raise UnknownCoverageShape(f"Generation 1 deductible {key!r} is not integer cents.")
         deductibles.append(CoverageLine(key, label, None if cents == 0 else cents // 100))
     return CoverageView(generation=1, lines=tuple(lines), deductibles=tuple(deductibles))
@@ -92,7 +92,7 @@ def _gen2_view(raw: dict[str, Any]) -> CoverageView:
     for key, value in raw.items():
         if key == "schema_version":
             continue
-        if not isinstance(value, int) or value < 0:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise UnknownCoverageShape(f"Generation 2 amount {key!r} is not a dollar integer.")
         if key in GEN2_DEDUCTIBLE_LABELS:
             deductibles.append(CoverageLine(key, GEN2_DEDUCTIBLE_LABELS[key], value))
@@ -103,9 +103,18 @@ def _gen2_view(raw: dict[str, Any]) -> CoverageView:
 
 
 def coverage_view(raw: dict[str, Any]) -> CoverageView:
-    """Normalize either snapshot generation into one display/validation shape."""
-    if raw.get("schemaVersion") == 1:
-        return _gen1_view(raw)
-    if raw.get("schema_version", 2) == 2:
-        return _gen2_view(raw)
-    raise UnknownCoverageShape(f"Unknown coverage schema marker in {sorted(raw)!r}.")
+    """Normalize either snapshot generation into one display/validation shape.
+
+    Anything that isn't a readable snapshot (null, a list, text, odd items inside) raises
+    UnknownCoverageShape, so every caller has one error to handle and nothing crashes.
+    """
+    if not isinstance(raw, dict):
+        raise UnknownCoverageShape("Coverage snapshot is not an object.")
+    try:
+        if raw.get("schemaVersion") == 1:
+            return _gen1_view(raw)
+        if raw.get("schema_version", 2) == 2:
+            return _gen2_view(raw)
+    except (AttributeError, TypeError) as exc:
+        raise UnknownCoverageShape("Coverage snapshot has items of an unexpected shape.") from exc
+    raise UnknownCoverageShape(f"Unknown coverage schema marker in {sorted(map(str, raw))!r}.")

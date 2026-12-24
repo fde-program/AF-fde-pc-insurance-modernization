@@ -75,7 +75,7 @@ The evidence summary on the claim page (adjuster role) is controlled by one sett
 
 | Value | What supervisors see |
 | --- | --- |
-| `off` (default) | "No AI summary" and "AI summary unavailable right now. The evidence notes below are complete." |
+| `off` (default) | "No AI summary: AI is switched off" and "AI summaries are switched off. The full evidence record is below." |
 | `standin` | A fixed, offline answer for rehearsal, labelled with the stand-in's name. Never a real model. |
 | `bedrock` | The live model (`BEDROCK_MODEL_ID`, default Nova Lite), checked before it is shown. |
 
@@ -87,7 +87,7 @@ The desk also falls back to the "unavailable" message by itself when the model t
 `LOSS_DESK_AI_TIMEOUT_SECONDS` (default 10), is down, has no key, or today's spend has reached
 `LOSS_DESK_AI_DAILY_CAP_USD` (default 20; counted in memory, so a restart resets it). An answer
 that fails the checks in `app/modernization/evidence_prompt.py` is never shown; supervisors see
-"AI summary held back: it didn't pass our checks. The evidence notes below are complete."
+"AI summary held back: it didn't pass our checks. The full evidence record is below."
 
 Each summary writes one log line, `ai_summary claim=... model=... cost_usd=... ms=...
 outcome=...`, and nothing about the policyholder or the evidence text.

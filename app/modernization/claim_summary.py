@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -41,6 +42,7 @@ from app.modernization.llm_client import (
     LLMClient,
     LLMRequest,
     RejectedReply,
+    TimedOut,
     billable_tokens,
     model_prices,
 )
@@ -63,10 +65,44 @@ def enable_summary_log() -> None:
 
 LABEL_AI = "Written by AI"
 LABEL_NONE = "No AI summary"
-UNAVAILABLE_TEXT = "AI summary unavailable right now. The evidence notes below are complete."
+# "The full evidence record is below" stays true even when a claim has no evidence yet
+# (the register then says so); "the notes below are complete" was untrue on those claims.
+UNAVAILABLE_TEXT = "AI summary unavailable right now. The full evidence record is below."
+# When AI is switched off on purpose, "right now" would suggest waiting: say what is true.
+OFF_TEXT = "AI summaries are switched off. The full evidence record is below."
 HELD_BACK_TEXT = (
-    "AI summary held back: it didn't pass our checks. The evidence notes below are complete."
+    "AI summary held back: it didn't pass our checks. The full evidence record is below."
 )
+# T19: the one reason shown next to "No AI summary". Never claim details or error internals.
+REASON_OFF = "AI is switched off"
+REASON_NO_KEY = "no AI key is set up"
+REASON_BUDGET = "today's AI budget is used up"
+REASON_SLOW = "the AI service didn't answer in time"
+REASON_DOWN = "the AI service is down"
+REASON_CHECKS = "held back by our checks"
+REASON_TOO_LONG = "this claim is too long for the AI"
+REASON_SETUP = "the AI isn't set up correctly"
+_UNAVAILABLE_REASONS = {
+    "ConfigError": REASON_NO_KEY,
+    # Review fix: a model with no known price is a setup problem, not a missing key.
+    "no price for model": REASON_SETUP,
+    "over_budget": REASON_BUDGET,
+    # Review fix: BudgetExceeded is the model's context window (the prompt is too long), not
+    # today's spending budget, so it gets its own reason and doesn't count as a budget hit.
+    "BudgetExceeded": REASON_TOO_LONG,
+    "slow": REASON_SLOW,
+    "TimeoutError": REASON_SLOW,
+}
+
+
+def unavailable_reason(exc: Exception) -> str:
+    return _UNAVAILABLE_REASONS.get(str(exc), REASON_DOWN)
+
+
+def no_summary_label(reason: str) -> str:
+    return f"{LABEL_NONE}: {reason}"
+
+
 MAX_RETRIES = 1  # Day 4: one retry with the problems fed back, then held back. Each try is billed.
 REFUSAL = re.compile(
     r"^\s*(i\s+(can(no|['\u2019])t|am\s+(not\s+able|unable)|won['\u2019]t|apologi[sz]e)"
@@ -135,18 +171,22 @@ class AiSettings:
             mode=os.getenv("LOSS_DESK_AI", "off").strip().lower(),
             standin_behaviour=os.getenv("LOSS_DESK_AI_STANDIN", "ok").strip().lower(),
             timeout_seconds=_positive(os.getenv("LOSS_DESK_AI_TIMEOUT_SECONDS"), 10.0),
-            daily_cap_usd=float(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD", "20")),
+            daily_cap_usd=_positive(os.getenv("LOSS_DESK_AI_DAILY_CAP_USD"), 20.0),
             model_id=os.getenv("BEDROCK_MODEL_ID") or DEFAULT_MODEL,
             region=os.getenv("AWS_REGION") or "us-east-1",
         )
 
 
 def _positive(raw: str | None, default: float) -> float:
+    """A setting that must be a positive, finite number; anything else uses the default.
+
+    "nan" or "inf" would quietly switch a cap off, and text would stop the desk at boot.
+    """
     try:
         value = float(raw) if raw else default
     except ValueError:
         return default
-    return value if value > 0 else default
+    return value if math.isfinite(value) and value > 0 else default
 
 
 @dataclass
@@ -156,11 +196,17 @@ class DailySpend:
     cap_usd: float
     day: str = ""
     spent_usd: float = 0.0
+    cap_hits: int = 0  # T19: how often today a summary was skipped for the budget
 
     def _roll(self) -> None:
         today = datetime.now(UTC).date().isoformat()
         if today != self.day:
-            self.day, self.spent_usd = today, 0.0
+            self.day, self.spent_usd, self.cap_hits = today, 0.0, 0
+
+    def today(self) -> dict[str, float]:
+        """Today's numbers for the System evidence page (T19: budget hits Dana can see)."""
+        self._roll()
+        return {"spent_usd": self.spent_usd, "cap_usd": self.cap_usd, "cap_hits": self.cap_hits}
 
     def over_cap(self) -> bool:
         self._roll()
@@ -183,6 +229,7 @@ class SummaryView:
     model: str | None = None
     cost_usd: float | None = None
     cited: tuple[str, ...] = ()
+    reason: str = ""  # T19: why there is no AI summary, empty when there is one
 
 
 class BedrockModel:
@@ -226,6 +273,9 @@ class BedrockModel:
             raise ModelUnavailable(
                 type(exc).__name__, cost_usd=_cost(prices, tokens_in, tokens_out)
             ) from None
+        except TimedOut:
+            # T19: shown as "didn't answer in time", not "down"
+            raise ModelUnavailable("TimeoutError") from None
         except ClientError as exc:
             raise ModelUnavailable(type(exc).__name__) from None
         assert response is not None
@@ -320,6 +370,12 @@ class NoteSearch:
     question: str
     hits: tuple[tuple[str, str], ...] = ()  # (evidence_number, title)
     decision_reply: str | None = None
+    about_coverage: bool = False  # the page then links to the claim's coverage section
+
+
+COVERAGE_QUESTION = re.compile(
+    r"\b(coverage|covered|cover|limits?|deductibles?|policy limit)\b", re.IGNORECASE
+)
 
 
 def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
@@ -327,7 +383,11 @@ def search_notes(claim_number: str, question: str, retriever) -> NoteSearch:
     if DECISION_QUESTION.search(question):
         return NoteSearch(question, decision_reply=DECISION_REPLY)
     hits = retriever.search(claim_number, question) if len(question) >= 2 else []
-    return NoteSearch(question, tuple((h.evidence_number, h.title) for h in hits))
+    return NoteSearch(
+        question,
+        tuple((h.evidence_number, h.title) for h in hits),
+        about_coverage=bool(COVERAGE_QUESTION.search(question)),
+    )
 
 
 class SummaryCache:
@@ -453,15 +513,30 @@ def summarize_claim(
         )
         return view
 
-    unavailable = SummaryView("unavailable", LABEL_NONE, UNAVAILABLE_TEXT, coverage_note=coverage)
-    held_back = SummaryView("held_back", LABEL_NONE, HELD_BACK_TEXT, coverage_note=coverage)
+    def unavailable_for(reason: str) -> SummaryView:
+        return SummaryView(
+            "unavailable",
+            no_summary_label(reason),
+            OFF_TEXT if reason == REASON_OFF else UNAVAILABLE_TEXT,
+            coverage_note=coverage,
+            reason=reason,
+        )
+
+    held_back = SummaryView(
+        "held_back",
+        no_summary_label(REASON_CHECKS),
+        HELD_BACK_TEXT,
+        coverage_note=coverage,
+        reason=REASON_CHECKS,
+    )
     if model is None:
-        return done(unavailable, "off", 0.0)
+        return done(unavailable_for(REASON_OFF), "off", 0.0)
     cached = cache.get(key) if cache is not None else None
     if cached is not None:
         return done(cached, f"{model.name} (cached)", 0.0)
     if spend.over_cap():
-        return done(unavailable, model.name, 0.0)
+        spend.cap_hits += 1
+        return done(unavailable_for(REASON_BUDGET), model.name, 0.0)
     built = build_messages(claim)
     if privacy_problems(built, claim):
         return done(held_back, model.name, 0.0)
@@ -483,7 +558,9 @@ def summarize_claim(
                 # is "held back" whatever the retry cost, and it is cached so a reload doesn't
                 # pay for the failed first try again.
                 return done(held_back, model.name, total_cost, store=True, tries=tries)
-            return done(unavailable, model.name, total_cost, tries=tries)
+            return done(
+                unavailable_for(unavailable_reason(exc)), model.name, total_cost, tries=tries
+            )
         spend.add(reply.cost_usd)
         total_cost += reply.cost_usd
         if is_refusal(reply):

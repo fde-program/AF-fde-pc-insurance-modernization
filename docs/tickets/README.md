@@ -1,3 +1,28 @@
+# Week 3 tickets: the next-request assistant
+
+Dana's ask (21 December 2026): adjusters lose time comparing coverage, evidence and claim status
+by hand to find the one item still missing. Build an assistant that spots the gap and drafts the
+next-step note. It suggests and the adjuster decides: it never approves or denies a claim, never
+gives itself more access than it started with, and shows what it looked at. Tickets go to Luis
+Ortega; the pull request is due Thursday 24 December at noon; walkthrough the following Monday.
+T18 to T20 come from the client feedback at the 21 December demo. Workflow, failure paths and
+cost: [next-request-workflow.md](../next-request-workflow.md).
+
+| Ticket | What it is | Luis's verdict | Status (24 Dec) |
+| --- | --- | --- | --- |
+| T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Approved (21 Dec, after fixes) | Done |
+| T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Approved (21 Dec) | Done |
+| T15 | [Draft the next-step note](T15-draft-the-next-step-note.md) | Approved (21 Dec, after fixes) | Done |
+| T16 | [Show what it looked at](T16-show-what-it-looked-at.md) | Approved (21 Dec) | Done |
+| T17 | [Suggests only, never more access](T17-suggests-only-no-extra-access.md) | Approved (21 Dec, after fixes) | Done |
+| T18 | [A missing limit tells the adjuster what to do next](T18-missing-limit-alert.md) | Approved (21 Dec, after fixes) | Done |
+| T19 | [Say why there's no AI summary](T19-why-no-ai-summary.md) | Approved (21 Dec) | Done |
+| T20 | [A calm layout for adjusters](T20-calm-layout.md) | Approved (21 Dec) | Done |
+| T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
+| T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
+| T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
+| T24 | [Trace a refused attempt to turn a draft down or decide an agent change](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Approved again 24 Dec (system accounts; approval decisions); to build after Week 3; asked by Kwame |
+
 # Week 2 tickets: finding the right policy wording
 
 Dana's ask (14 December 2026): adjusters search the same policy twice because callers and policies
@@ -45,18 +70,18 @@ PR #4.
 
 **Demo:** Monday 14 December 2026, 10:30, where Dana reviews #15. Everything in the demo uses made-up claims only.
 
-| Ticket | What it is | Dana's verdict | Status | Pull requests |
+| Ticket | What it is | Dana's verdict | Status (22 Dec) | Pull requests |
 | --- | --- | --- | --- | --- |
-| T1 | [Honest read of the system](T1-system-read.md) | Approved | In review | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
-| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | Not started | None yet |
-| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | Not started | None yet |
-| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | In progress | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
-| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | In progress | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
-| T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | In progress | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T1 | [Honest read of the system](T1-system-read.md) | Approved | 6 of 7 boxes done | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
+| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | 11 of 11 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43), [#72](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/72) |
+| T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | 11 of 17 boxes done (storm claims and reading-time kit ready; the check waits on Dana: question 3 and a supervisor's hour) | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9), [#73](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/73) |
+| T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | 9 of 16 boxes done (the 7 open are your Friday checklist) | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43), [#73](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/73) |
+| T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | 13 of 13 boxes done | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T6 | [Privacy and safety guardrails](T6-safety-and-privacy.md) | Approved | 8 of 11 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
+| T7 | [Keep the AI service key out of the code](T7-model-key-out-of-code.md) | Approved | Done (7 of 7) | [#1](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/1) (merged) |
+| T8 | [Tests run without a network](T8-tests-without-network.md) | Approved | 6 of 6 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 
-Verdicts are as of Thursday 10 December 2026; the Status column is as of Wednesday 9 December. Update 18 December: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15); the checklists have not been re-checked box by box, so T1 to T8 stay open and the statuses below are the 9 December ones. A ticket is done only when every box in its
+Verdicts are as of Thursday 10 December 2026. Update 18 December: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Update 22 December: every checklist was re-checked box by box and the buildable boxes finished in [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43); the Status column shows the result, and each ticket says why its open boxes are open. A ticket is done only when every box in its
 checklist is ticked and all automated checks pass.
 
 ## What we need from you
@@ -95,7 +120,7 @@ checklist is ticked and all automated checks pass.
 
 **If the answer to question 1 or 2 is no**, Friday shows the evidence search with its links, claim
 250902 showing "The dwelling limit never came over from the old system, so it can't be shown." with
-no amount, and the "AI summary unavailable" message. There are no AI-written summaries or answers.
+no amount, and the "AI summaries are switched off" message. There are no AI-written summaries or answers.
 You can still ask your own questions: you get links to the notes that match, not a written answer.
 The reading-time check then times a supervisor using the search and its links against reading every
 note, with the same targets.

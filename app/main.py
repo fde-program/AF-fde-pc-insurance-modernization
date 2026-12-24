@@ -3,12 +3,15 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.auth import NotYourRole
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
+from app.display import audit_details, plain, when, words
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
@@ -19,12 +22,9 @@ from app.modernization.claim_summary import (
     build_model,
     enable_summary_log,
 )
+from app.modernization.evidence_search import ConceptEvidenceRetriever
 from app.modernization.llm_client import check_at_boot
-from app.modernization.local_baseline import (
-    TOOL_SPECS,
-    DeterministicSummaryGateway,
-    KeywordEvidenceRetriever,
-)
+from app.modernization.local_baseline import TOOL_SPECS, DeterministicSummaryGateway
 from app.modernization.policy_search import build_policy_search
 from app.repositories import Repositories
 from app.routes import api, api_v1, web
@@ -45,8 +45,30 @@ SECURITY_HEADERS = {
 }
 
 
+class DropQueryFromAccessLog(logging.Filter):
+    """The web server's access log keeps the path, never the query string.
+
+    Search boxes (claim notes, the claim and policy lists, the retrieval API) send what was typed
+    in the URL, and that can hold a name or a phone number. The log line keeps method, path and
+    status, which is all operations need.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], args[2].split("?", 1)[0], *args[3:])
+        return True
+
+
+def quiet_access_log() -> None:
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, DropQueryFromAccessLog) for f in access.filters):
+        access.addFilter(DropQueryFromAccessLog())
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or Settings.from_env()
+    quiet_access_log()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -66,6 +88,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.filters["money"] = lambda value: f"${value:,.0f}"
     templates.env.filters["coverage"] = coverage_view
+    templates.env.filters["when"] = when
+    templates.env.filters["words"] = words
+    templates.env.filters["plain"] = plain
+    templates.env.filters["audit_details"] = audit_details
     app.state.settings = active_settings
     app.state.repositories = repositories
     app.state.templates = templates
@@ -73,7 +99,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.evidence_service = EvidenceService(repositories)
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
-    app.state.retriever = KeywordEvidenceRetriever(repositories)
+    # T4: the claim page's note search. Local only; KeywordEvidenceRetriever stays as the
+    # baseline it is measured against (scripts/evaluate_evidence_search.py).
+    app.state.retriever = ConceptEvidenceRetriever(repositories)
     app.state.policy_search = build_policy_search()
     enable_summary_log()
     ai_settings = AiSettings.from_env()
@@ -87,6 +115,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ai_cache = SummaryCache()
     app.state.tool_specs = TOOL_SPECS
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
+    # Built on the first approval POST, never at start or on page load (needs the model key).
+    app.state.claim_desk = None
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(web.router)
@@ -100,8 +130,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers[header] = value
         return response
 
-    @app.exception_handler(HTTPException)
-    async def http_exception_handler(request: Request, exc: HTTPException):
+    # Starlette's own exception too: a mistyped address gets the desk's error page, not raw JSON.
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
         return templates.TemplateResponse(
@@ -112,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 title=f"{exc.status_code} request stopped",
                 status_code=exc.status_code,
                 detail=str(exc.detail),
+                role_page=isinstance(exc, NotYourRole),
             ),
             status_code=exc.status_code,
         )

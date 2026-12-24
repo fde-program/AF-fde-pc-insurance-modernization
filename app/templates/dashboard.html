@@ -3,7 +3,7 @@
 <header class="page-head page-head--split">
   <div>
     <h1>Open work</h1>
-    <p>Start with the oldest decision or the clearest missing evidence.</p>
+    <p>Every open claim: ready for a decision first, then the oldest.</p>
   </div>
   {% if 'create_claim' in permissions %}
   <a class="button button--primary" href="/claims/new">Record first notice</a>
@@ -15,18 +15,18 @@
     <h2 id="queue-title">Claims needing attention</h2>
     <a href="/claims">Open the full register</a>
   </div>
-  {% if dashboard.recent_claims %}
+  {% if dashboard.recent_claims|rejectattr('status', 'in', ['APPROVED', 'DENIED'])|list %}
   <div class="ledger-table-wrap">
     <table class="ledger-table">
       <thead><tr><th>Claim</th><th>Policyholder</th><th>Loss</th><th>Incident</th><th>Status</th></tr></thead>
       <tbody>
-      {% for claim in dashboard.recent_claims %}
+      {% for claim in dashboard.recent_claims if claim.status not in ('APPROVED', 'DENIED') %}
       <tr>
         <td data-label="Claim"><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span><code>{{ claim.policy_number }}</code></span></td>
         <td data-label="Policyholder">{{ claim.holder_name }}</td>
         <td data-label="Loss">{{ claim.loss_type }}</td>
-        <td data-label="Incident"><time datetime="{{ claim.incident_date }}">{{ claim.incident_date }}</time></td>
-        <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></td>
+        <td data-label="Incident"><time datetime="{{ claim.incident_date }}">{{ claim.incident_date|when }}</time></td>
+        <td data-label="Status"><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></td>
       </tr>
       {% endfor %}
       </tbody>
@@ -44,7 +44,7 @@
   </div>
   <dl class="boundary-list">
     {% for permission in permissions|sort %}
-    <div><dt>{{ permission|replace('_', ' ')|title }}</dt><dd>Allowed</dd></div>
+    <div><dt>{{ permission|words }}</dt><dd>Allowed</dd></div>
     {% endfor %}
   </dl>
 </section>

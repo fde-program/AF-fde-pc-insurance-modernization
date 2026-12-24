@@ -17,17 +17,17 @@
       {% for line in view.deductibles %}
       <div><dt>{{ line.label }}</dt><dd>{% if line.amount_usd is none %}<span class="unmigrated-mark">Not migrated</span>{% else %}{{ line.amount_usd|money }}{% endif %}</dd></div>
       {% endfor %}
-      <div><dt>Policy term</dt><dd>{{ policy.effective_date }} to {{ policy.expiry_date }}</dd></div>
-      <div><dt>Mirror refreshed</dt><dd>{{ policy.mirror_updated_at }}</dd></div>
+      <div><dt>Policy term</dt><dd>{{ policy.effective_date|when }} to {{ policy.expiry_date|when }}</dd></div>
+      <div><dt>Mirror refreshed</dt><dd>{{ policy.mirror_updated_at|when }}</dd></div>
     </dl>
-    <p class="constraint-note">Inherited constraint: this row is a read-only nightly Polaris mirror fed by sequenced extracts. A new claim freezes this coverage JSON so later mirror changes do not rewrite loss-date evidence.</p>
+    <p class="constraint-note">This policy is copied from the old system every night and can't be changed here. A new claim keeps its own copy of this coverage, so later changes to the policy don't change claims already opened.</p>
   </div>
   <div class="record-sheet">
     <h2>Claim history</h2>
     {% if policy.claims %}
     <ol class="event-list">
       {% for claim in policy.claims %}
-      <li><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span>{{ claim.loss_type }}</span><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></li>
+      <li><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span>{{ claim.loss_type }}</span><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></li>
       {% endfor %}
     </ol>
     {% else %}

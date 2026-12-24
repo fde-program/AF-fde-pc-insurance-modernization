@@ -36,6 +36,9 @@ def test_coverage_view_normalizes_both_generations():
         coverage_view({"schema_version": 3, "dwelling": 1})
     with pytest.raises(UnknownCoverageShape):
         coverage_view({"schemaVersion": 1, "covLines": [{"cd": "DWEL", "lim": "lots"}]})
+    # Mixed key types with an unknown marker still give the one readable error, never a crash.
+    with pytest.raises(UnknownCoverageShape):
+        coverage_view({"schema_version": 3, 1: "x", "b": 2})
 
 
 def test_backfill_ledger_matches_the_unchecksummed_evidence(app):
@@ -55,7 +58,7 @@ def test_premigration_claim_renders_generation_one_snapshot(client):
     choose_role(client, "eli.brooks")
     page = client.get("/claims/JVM-CL-250871")
     assert page.status_code == 200
-    assert "AS400 generation 1" in page.text
+    assert "Old-system record" in page.text
     assert "$338,000" in page.text
     assert "Awaiting backfill" in page.text
     assert "AS400-771203" in page.text
@@ -66,7 +69,7 @@ def test_sentinel_claim_shows_unmigrated_limits_and_sentinel_case_ref(client):
     page = client.get("/claims/JVM-CL-250902")
     assert "Not migrated" in page.text
     assert "AS400-000000" in page.text
-    assert "never left Polaris" in page.text
+    assert "never came over from the old system" in page.text
 
 
 def test_expired_policy_blocks_new_notices_but_keeps_history(client):
