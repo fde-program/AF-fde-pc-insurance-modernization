@@ -53,9 +53,9 @@ so agreement on its own is a weak signal.
    [`fixtures/storm_claims/reading_time_sheet.csv`](../fixtures/storm_claims/reading_time_sheet.csv).
 4. Decide which summary the supervisor uses:
    - If Dana has said yes to questions 1 and 2: the AI summary on the claim page, its links,
-     and questions typed into "Search this claim".
+     and questions typed into "Search this claim's notes".
    - Otherwise: the claim page without the AI summary ("AI summary unavailable"), the facts
-     the desk shows on its own, and "Search this claim" with its links. Write down which one
+     the desk shows on its own, and "Search this claim's notes" with its links. Write down which one
      was used.
 
 ## During the hour

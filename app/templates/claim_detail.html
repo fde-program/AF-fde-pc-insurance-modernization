@@ -133,13 +133,13 @@
   <small>Model: {{ ai_summary.model }}. Cost: {% if ai_summary.cost_usd < 0.01 %}under one cent{% else %}about {{ (ai_summary.cost_usd * 100)|round|int }} cents{% endif %}. Facts only; the adjuster records every decision on this page.</small>
   {% endif %}
   <form class="note-search" action="/claims/{{ claim.claim_number }}" method="get">
-    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="A word or phrase, such as estimate or statement"><small>Word matching: you get links to the notes that match, not a written answer.</small></div>
+    <div class="field field--grow"><label for="note-q">Search this claim's notes</label><input id="note-q" name="q" maxlength="200" value="{{ note_search.question if note_search else '' }}" placeholder="Ask in your own words, such as: was the vehicle moving?"><small>Finds notes by meaning, not just the same words. It runs inside the desk and sends nothing to an AI service. You get links to the notes that match, not a written answer.</small></div>
     <button type="submit" class="button button--secondary">Search notes</button>
   </form>
   {% if note_search %}
   {% if note_search.decision_reply %}<p class="constraint-note">{{ note_search.decision_reply }}</p>
   {% elif note_search.hits %}<h3>Notes that match</h3><ul>{% for number, title in note_search.hits %}{% set ev = claim.evidence|selectattr('evidence_number', 'equalto', number)|first %}<li><a href="#{{ number }}"><code>{{ number }}</code></a> {{ title }}{% if ev and not ev.sha256 %} <span class="unmigrated-mark" title="Came over from the old system before checksums were added">Awaiting backfill</span>{% endif %}</li>{% endfor %}</ul>
-  {% else %}<p class="constraint-note">No note matches those words. Every note is listed below.</p>{% endif %}
+  {% else %}<p class="constraint-note">No note matches that question. Every note is listed below.</p>{% endif %}
   {% if note_search.about_coverage and not note_search.decision_reply %}<p class="constraint-note">This question is about coverage: <a href="#coverage">see the claim's coverage section</a> (the coverage copied onto the claim when it was opened).</p>{% endif %}
   {% endif %}
 </section>
