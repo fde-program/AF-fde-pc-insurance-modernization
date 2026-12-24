@@ -72,15 +72,15 @@ JOINING_WORDS = frozenset(
     "please ask can could should will would may one two three four five first next step steps "
     "claim claims note".split()
 )
-# "has been verified", "is complete" and the like say a step is already done. That is only a
-# fact when the same sentence says it isn't (the facts' own "No usable evidence has been added
-# yet.").
+# "has been verified", "is complete" and the like say a step is already done. A sentence like
+# that is only shown if it is one of the fact sentences word for word (the facts' own "No
+# usable evidence has been added yet.").
 DONE_CLAIM = re.compile(
     r"\b(has|have|had|is|are|was|were)\s+(now\s+)?(been\s+)?(fully\s+)?"
     r"(verified|added|reviewed|confirmed|completed?|done|finished|received|resolved|ready)\b",
     re.IGNORECASE,
 )
-NEGATED = re.compile(r"\b(no|not|never|yet|nothing)\b|n't\b", re.IGNORECASE)
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
 def _stem(word: str) -> str:
@@ -113,11 +113,16 @@ def unsupported_words(text: str, check: GapCheck) -> set[str]:
     return _words(text) - allowed
 
 
-def says_done_when_not(text: str) -> bool:
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
-        if DONE_CLAIM.search(sentence) and not NEGATED.search(sentence):
-            return True
-    return False
+def _sentences(text: str) -> list[str]:
+    return [" ".join(x.lower().split()) for x in SENTENCE_END.split(text) if x.strip()]
+
+
+def says_done_when_not(text: str, check: GapCheck) -> bool:
+    facts = set(_sentences(_fact_text(check).replace("KEEP: ", "").replace("- ", "")))
+    # the "Claim <number>:" lead-in is ours, not part of the sentence
+    lead_in = re.compile(rf"\bclaim\s+{re.escape(check.claim_number)}\s*:\s*", re.IGNORECASE)
+    said = _sentences(lead_in.sub("", text))
+    return any(DONE_CLAIM.search(x) and x not in facts for x in said)
 
 
 # Reasons shown to the adjuster when the note is the plain template (see T19).
@@ -207,7 +212,7 @@ def check_note(text: str, check: GapCheck) -> list[str]:
     if "$" in text or numbers - _allowed_numbers(check):
         problems.append("number not in the facts")
     # Facts only (T15): nothing the facts don't say, and never "done" for a step still open.
-    if unsupported_words(text, check) or says_done_when_not(text):
+    if unsupported_words(text, check) or says_done_when_not(text, check):
         problems.append("not in the facts")
     for item in check.items:
         if "never came over" in item.message and item.message not in text:

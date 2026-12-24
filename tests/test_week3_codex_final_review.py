@@ -22,6 +22,9 @@ from tests.test_t15_next_step_note import FakeModel, gap
         "Claim JVM-CL-260015: The record has been verified.",
         "Claim JVM-CL-260015: The evidence is complete.",
         "Claim JVM-CL-260015: Everything is ready for a decision review.",
+        "Claim JVM-CL-260015: No evidence is missing, and all evidence has been verified.",
+        "Claim JVM-CL-260015: 1 record is waiting, not yet. The evidence has been verified.",
+        "Claim JVM-CL-260015: The record is not missing; it has been verified.",
     ],
 )
 def test_ai_wording_that_adds_a_fact_falls_back_to_the_template(made_up):
