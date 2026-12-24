@@ -43,7 +43,8 @@ def test_paraphrase_without_number_is_kept_with_number_added():
 def test_added_number_does_not_push_a_near_limit_note_over():
     from app.modernization.next_step_note import MAX_NOTE_CHARS
 
-    text = "No usable evidence has been added yet. " + "x" * (MAX_NOTE_CHARS - 40)
+    # Padding made of words from the facts, so only the length is being tested.
+    text = "No usable evidence has been added yet. " + "evidence " * ((MAX_NOTE_CHARS - 40) // 9)
     assert len(text) <= MAX_NOTE_CHARS
     note = draft_note(CHECK, Model(text))
     assert note.source == "ai"

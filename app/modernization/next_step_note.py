@@ -62,6 +62,64 @@ PERSON_OR_PLACE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
+# Grounding: every word in the AI wording must come from the facts we sent, or be one of these
+# plain joining words. A word that is neither (an "arson", a "confirms", an "all") is a fact
+# the model added, so the draft is held back. No negations or "all/every" words are listed
+# here: they can only be used where the facts already use them.
+JOINING_WORDS = frozenset(
+    "a an the this that these those it its they them their there is are was be has have "
+    "to of for in on at by with from as and or but so then also still yet now currently "
+    "please ask can could should will would may one two three four five first next step steps "
+    "claim claims note".split()
+)
+# "has been verified", "is complete" and the like say a step is already done. That is only a
+# fact when the same sentence says it isn't (the facts' own "No usable evidence has been added
+# yet.").
+DONE_CLAIM = re.compile(
+    r"\b(has|have|had|is|are|was|were)\s+(now\s+)?(been\s+)?(fully\s+)?"
+    r"(verified|added|reviewed|confirmed|completed?|done|finished|received|resolved|ready)\b",
+    re.IGNORECASE,
+)
+NEGATED = re.compile(r"\b(no|not|never|yet|nothing)\b|n't\b", re.IGNORECASE)
+
+
+def _stem(word: str) -> str:
+    word = word.lower().strip("'")
+    for suffix, keep in (
+        ("ied", "y"),
+        ("ies", "y"),
+        ("ing", ""),
+        ("ed", ""),
+        ("es", ""),
+        ("s", ""),
+    ):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)] + keep
+    return word
+
+
+def _words(text: str) -> set[str]:
+    return {_stem(w) for w in re.findall(r"[A-Za-z][A-Za-z']*", text)}
+
+
+def _fact_text(check: GapCheck) -> str:
+    return build_request(check)["messages"][0]["content"][0]["text"] + "\n" + checklist(check)
+
+
+def unsupported_words(text: str, check: GapCheck) -> set[str]:
+    """Words in the draft that neither the facts nor the joining words account for."""
+    text = text.replace(check.claim_number, " ")
+    allowed = _words(_fact_text(check)) | {_stem(w) for w in JOINING_WORDS}
+    return _words(text) - allowed
+
+
+def says_done_when_not(text: str) -> bool:
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if DONE_CLAIM.search(sentence) and not NEGATED.search(sentence):
+            return True
+    return False
+
+
 # Reasons shown to the adjuster when the note is the plain template (see T19).
 REASON_OFF = "AI wording is switched off"
 REASON_HELD_BACK = "the AI wording didn't pass our checks"
@@ -148,6 +206,9 @@ def check_note(text: str, check: GapCheck) -> list[str]:
     numbers = set(re.findall(r"\d+", text.replace(check.claim_number, " ")))
     if "$" in text or numbers - _allowed_numbers(check):
         problems.append("number not in the facts")
+    # Facts only (T15): nothing the facts don't say, and never "done" for a step still open.
+    if unsupported_words(text, check) or says_done_when_not(text):
+        problems.append("not in the facts")
     for item in check.items:
         if "never came over" in item.message and item.message not in text:
             problems.append("client wording changed")
