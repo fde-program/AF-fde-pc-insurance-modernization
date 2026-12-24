@@ -8,10 +8,13 @@ people are looking at claims that aren't theirs.
 ## Status
 
 Approved by Luis (23 Dec, 6:03 PM). Asked by Dana by email on 23 Dec, after T24. Dana's answers
-(23 Dec, 6:05 PM) are below; Nadia's two questions went to her on 23 Dec. To build after
+(23 Dec, 6:05 PM) are below; Nadia answered her two questions on 23 Dec (7:15 PM). To build after
 Week 3: Dana asked to keep it off this week's pull request and out of the must-haves, so this
 ticket stays on its own branch until the Week 3 pull request is merged. Nadia checks it before it
 ships.
+Changed on 24 Dec from Nadia's answers: what happens if the record can't be written, and the
+1 year kept as one setting (below). This changes what the ticket says, so it goes back to Luis for
+a fresh look (24 Dec).
 
 ## What changes
 
@@ -27,6 +30,11 @@ claim still changes nothing on the claim.
 
 The same person opening the same claim again within 5 minutes is the same look and is recorded
 once, so reloads don't fill the record.
+
+If the record can't be written, the claim page doesn't open. The person sees only the plain
+refusal "can't open this claim right now", and nothing else. The claim is never opened
+unrecorded, and the failure writes no log line holding the person's name or the claim (Nadia,
+23 Dec).
 
 Auditors see it on the System evidence page, in a new section "Who opened which claim": newest
 first, with the person, their role, the claim and the time. They can pick one person to see every
@@ -56,6 +64,10 @@ adjuster in the data yet (see Open).
 - [ ] Opening a claim still changes nothing on the claim, its evidence or its status (existing
       tests pass).
 - [ ] Opening a claim writes no application log line of its own (test checks the logs).
+- [ ] If the record can't be written, the page is refused with only "can't open this claim right
+      now", nothing about the claim is shown, and no log line holds the person's name or the claim
+      number (test breaks the write and checks the reply and the logs).
+- [ ] How long records are kept is one setting, 1 year for now (test reads it from the setting).
 - [ ] A demo for Dana: four people open claims, some twice within 5 minutes; System evidence then
       shows each look once, by person and by claim.
 - [ ] Nadia checks it before it ships, because it records what people look at.
@@ -69,11 +81,15 @@ adjuster in the data yet (see Open).
 - **Who sees the record?** Dana's auditors need to. Today only the technical lead opens System
   evidence and the desk has no auditor sign-in. Working answer: the technical lead opens System
   evidence with the auditor. A read-only auditor sign-in would be its own ticket. Open for Dana.
-- **How long is it kept?** Placeholder: 1 year. Nobody has set it yet; Dana or Nadia sets the real
-  figure, and it is one setting to change.
+- **How long is it kept?** 1 year, as one setting (Nadia, 23 Dec, 7:15 PM). Nobody has set a firm
+  figure and it matters later, not this week. Even who, when and a claim number is personal data
+  about staff, so it isn't kept longer than the auditors need.
 
 ## Open
 
-- If the record can't be written, should the claim page still open? Asked Nadia, 23 Dec.
-- How long records are kept: Nadia's view, with Dana (placeholder above). Asked Nadia, 23 Dec.
+- If the record can't be written: answered by Nadia (23 Dec, 7:15 PM). Refuse the claim page with
+  the plain wording, never open it unrecorded. Now in "What changes".
+- How long records are kept: answered by Nadia (23 Dec, 7:15 PM). 1 year as one setting until
+  someone sets a firm figure.
+- Both answers change the ticket, so it went back to Luis for a fresh look, 24 Dec.
 - Is 5 minutes right for "the same look"? Placeholder until Dana says.
