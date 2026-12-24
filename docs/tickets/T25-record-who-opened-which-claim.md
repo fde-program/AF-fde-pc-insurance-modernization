@@ -7,7 +7,8 @@ people are looking at claims that aren't theirs.
 
 ## Status
 
-Sent to Luis for approval (23 Dec). Asked by Dana by email on 23 Dec, after T24. To build after
+Approved by Luis (23 Dec, 6:03 PM). Asked by Dana by email on 23 Dec, after T24. Dana's answers
+(23 Dec, 6:05 PM) are below; Nadia's two questions went to her on 23 Dec. To build after
 Week 3: Dana asked to keep it off this week's pull request and out of the must-haves, so this
 ticket stays on its own branch until the Week 3 pull request is merged. Nadia checks it before it
 ships.
@@ -59,11 +60,20 @@ adjuster in the data yet (see Open).
       shows each look once, by person and by claim.
 - [ ] Nadia checks it before it ships, because it records what people look at.
 
+## Answers so far and working assumptions (23 Dec)
+
+- **Whose claim is it?** Open. All four roles may open every claim today, there is no assigned
+  adjuster in the data, and Luis has no rule for which claims belong to whom ("Don't invent one").
+  Working assumption: no claim belongs to one person yet, so the record shows who looked and an
+  auditor judges whether that was expected. Dana decides; Luis may know how work is handed out.
+- **Who sees the record?** Dana's auditors need to. Today only the technical lead opens System
+  evidence and the desk has no auditor sign-in. Working answer: the technical lead opens System
+  evidence with the auditor. A read-only auditor sign-in would be its own ticket. Open for Dana.
+- **How long is it kept?** Placeholder: 1 year. Nobody has set it yet; Dana or Nadia sets the real
+  figure, and it is one setting to change.
+
 ## Open
 
-- What makes a claim someone's (for example, the assigned adjuster)? There is none in the data
-  today. Ask Dana and Luis.
-- Who may see this record? Today only the technical lead opens System evidence. Ask Dana.
-- How long are the records kept? Ask Dana and Nadia.
-- If the record can't be written, should the claim page still open? Ask Nadia.
+- If the record can't be written, should the claim page still open? Asked Nadia, 23 Dec.
+- How long records are kept: Nadia's view, with Dana (placeholder above). Asked Nadia, 23 Dec.
 - Is 5 minutes right for "the same look"? Placeholder until Dana says.
