@@ -52,3 +52,5 @@ Templates and static assets depend on route-provided view models. They do not ca
 | Inspect security | `docs/roles-and-security.md` | `app/auth.py`, route mutation, security tests |
 | Validate the team handoff | `docs/handoff.md` | producer manifest, payments projection, handoff tests |
 | Reset local data | `scripts/reset_db.py` | `app/seed.py` |
+| Check the evidence note search | [evidence-search-evaluation.md](evidence-search-evaluation.md) | `scripts/evaluate_evidence_search.py`, `app/modernization/evidence_search.py` |
+| Run the reading-time check | [reading-time-check.md](reading-time-check.md) | `scripts/load_storm_claims.py`, `fixtures/storm_claims/` |

@@ -1,0 +1,702 @@
+{
+  "schema_version": "1.0",
+  "fictional": true,
+  "about": "Five made-up open claims from one wind event (19 December 2026), for the reading-time check (T3) and the evidence-note search questions (T4). No real people, places, phone numbers or email addresses. Not part of the desk's start-up data. The designed_need and designed_urgency fields are for whoever runs the check: never show them to the supervisor.",
+  "added_by": "maya.chen",
+  "assigned": "eli.brooks",
+  "created_by": "maya.chen",
+  "policies": [
+    {
+      "policy_number": "JVM-HO-31001",
+      "holder_name": "Calder Brightwater",
+      "property_address": "27 Thimble Brook Road, Alder Fork, OR",
+      "effective_date": "2026-03-01",
+      "expiry_date": "2027-02-28",
+      "status": "ACTIVE",
+      "coverage": {
+        "schema_version": 2,
+        "dwelling": 410000,
+        "other_structures": 41000,
+        "deductible": 1500
+      }
+    },
+    {
+      "policy_number": "JVM-HO-31002",
+      "holder_name": "Nell Ashgrove",
+      "property_address": "5 Kestrel Hollow Lane, Cedar Reach, WA",
+      "effective_date": "2026-03-01",
+      "expiry_date": "2027-02-28",
+      "status": "ACTIVE",
+      "coverage": {
+        "schema_version": 2,
+        "dwelling": 355000,
+        "other_structures": 35500,
+        "deductible": 1500
+      }
+    },
+    {
+      "policy_number": "JVM-HO-31003",
+      "holder_name": "Osric Fernhill",
+      "property_address": "140 Quillon Way, Alder Fork, OR",
+      "effective_date": "2026-03-01",
+      "expiry_date": "2027-02-28",
+      "status": "ACTIVE",
+      "coverage": {
+        "schema_version": 2,
+        "dwelling": 298000,
+        "other_structures": 29800,
+        "deductible": 1500
+      }
+    },
+    {
+      "policy_number": "JVM-HO-31004",
+      "holder_name": "Juno Paleway",
+      "property_address": "62 Larkspur Mill Court, Cedar Reach, WA",
+      "effective_date": "2026-03-01",
+      "expiry_date": "2027-02-28",
+      "status": "ACTIVE",
+      "coverage": {
+        "schema_version": 2,
+        "dwelling": 372000,
+        "other_structures": 37200,
+        "deductible": 1500
+      }
+    },
+    {
+      "policy_number": "JVM-HO-31005",
+      "holder_name": "Bram Stillwater",
+      "property_address": "9 Upper Fennick Drive, Alder Fork, OR",
+      "effective_date": "2026-03-01",
+      "expiry_date": "2027-02-28",
+      "status": "ACTIVE",
+      "coverage": {
+        "schema_version": 2,
+        "dwelling": 446000,
+        "other_structures": 44600,
+        "deductible": 1500
+      }
+    }
+  ],
+  "claims": [
+    {
+      "claim_number": "JVM-CL-261001",
+      "policy": "JVM-HO-31001",
+      "loss_type": "Wind and falling tree",
+      "summary": "A large oak limb fell through the dwelling roof over the rear bedroom.",
+      "location": "Rear bedroom and roof of the dwelling",
+      "status": "UNDER_REVIEW",
+      "created_at": "2026-12-20T08:10:00Z",
+      "designed_need": "Get the limb lifted off and the roof tarped, and start drying: rain is still getting in.",
+      "designed_urgency": "High",
+      "evidence": [
+        {
+          "evidence_number": "JVM-EV-261001",
+          "title": "Loss statement",
+          "category": "statement",
+          "body": "Statement: the wind picked up around 20:30 local time and a large limb from the oak in the back yard came through the roof over the rear bedroom. Rain came in overnight.",
+          "source": "Recorded call transcript simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T08:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T12:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261002",
+          "title": "Emergency roofer visit",
+          "category": "report",
+          "body": "Roofer visit on 20 December: a tarp could not be fitted because the limb is still lying across the opening. The limb has to be lifted off first.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T15:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T19:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261003",
+          "title": "Tree removal quote",
+          "category": "estimate",
+          "body": "Quote: crane lift and removal of the oak limb from the roof, then cut up and haul away. Example total $3,900.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T09:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261004",
+          "title": "Photo log",
+          "category": "photo",
+          "body": "Photos 1 to 14: opening in the roof about 4 by 6 feet, broken rafters, bedroom ceiling drywall on the floor.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T11:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T15:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261005",
+          "title": "Moisture readings",
+          "category": "report",
+          "body": "Moisture meter readings: bedroom and hallway drywall wet up to 3 feet from the floor; hallway carpet pad saturated. Drying has not started.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T10:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T14:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261006",
+          "title": "Policyholder call",
+          "category": "statement",
+          "body": "Call note: the family is staying with relatives because the bedroom is unusable. They asked whether hotel costs can be claimed.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T13:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261007",
+          "title": "Weather report",
+          "category": "report",
+          "body": "Weather station report: peak gust 68 mph at the nearest station at 20:52 on 19 December.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T08:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T12:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261008",
+          "title": "Roof repair estimate requested",
+          "category": "report",
+          "body": "Requested a full roof and framing repair estimate from the roofer on 21 December. Not received yet.",
+          "source": "Field report simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T16:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261009",
+          "title": "Contents list",
+          "category": "statement",
+          "body": "Contents list: mattress, dresser and two rugs soaked by rain in the rear bedroom.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T09:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261010",
+          "title": "Where the tree stands",
+          "category": "statement",
+          "body": "The oak stands inside the insured's own back yard, about 15 feet from the house.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T11:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        }
+      ],
+      "incident_date": "2026-12-19"
+    },
+    {
+      "claim_number": "JVM-CL-261002",
+      "policy": "JVM-HO-31002",
+      "loss_type": "Wind",
+      "summary": "Wind damaged the roof of a free-standing shed and blew down part of the back fence.",
+      "location": "Back yard shed and fence",
+      "status": "SUBMITTED",
+      "created_at": "2026-12-20T09:25:00Z",
+      "designed_need": "Check the other structures limit and separate wind damage from the rotted fence posts.",
+      "designed_urgency": "Low",
+      "evidence": [
+        {
+          "evidence_number": "JVM-EV-261011",
+          "title": "Loss statement",
+          "category": "statement",
+          "body": "Statement: strong wind on the evening of 19 December. In the morning the shed roof was partly peeled back and a stretch of the back fence was flat on the lawn.",
+          "source": "Recorded call transcript simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T09:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T13:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261012",
+          "title": "Shed roof estimate",
+          "category": "estimate",
+          "body": "Estimate: replace eight corrugated metal panels on the shed roof and two purlins. Example total $1,450.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T10:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261013",
+          "title": "Fence estimate",
+          "category": "estimate",
+          "body": "Estimate: replace 60 feet of cedar fence panels and four posts. Example total $2,300.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T11:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261014",
+          "title": "Photos",
+          "category": "photo",
+          "body": "Photos: shed roof panels bent upward on the north side; fence section down between the shed and the garden bed.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T10:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T14:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261015",
+          "title": "Fence post condition",
+          "category": "report",
+          "body": "Inspector note: the four fallen fence posts were rotted through at ground level; the rot is older than the storm.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T09:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T13:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261016",
+          "title": "Shed contents",
+          "category": "statement",
+          "body": "Statement: the lawn mower and garden tools inside the shed got rained on but still work.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T14:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261017",
+          "title": "Statement from next door",
+          "category": "statement",
+          "body": "Statement from next door: a panel of their trellis was blown against the fence before it fell.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T12:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261018",
+          "title": "Shed details",
+          "category": "report",
+          "body": "Shed details: free-standing 10 by 12 foot shed on a gravel pad, not attached to the house, built in 2019.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T10:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T14:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261019",
+          "title": "Policyholder question",
+          "category": "statement",
+          "body": "Call note: the policyholder asked whether the shed and fence come under the same limit as the house.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T15:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        }
+      ],
+      "incident_date": "2026-12-19"
+    },
+    {
+      "claim_number": "JVM-CL-261003",
+      "policy": "JVM-HO-31003",
+      "loss_type": "Wind-blown debris",
+      "summary": "A trampoline blown across the yard tore siding and window screens on the west wall.",
+      "location": "West wall of the dwelling",
+      "status": "SUBMITTED",
+      "created_at": "2026-12-20T11:40:00Z",
+      "designed_need": "Routine: the estimate is in and nothing got inside. Note that the trampoline came from next door.",
+      "designed_urgency": "Low",
+      "evidence": [
+        {
+          "evidence_number": "JVM-EV-261020",
+          "title": "Loss statement",
+          "category": "statement",
+          "body": "Statement: during the 19 December storm the trampoline from next door was blown across the yard and struck the west wall of the house.",
+          "source": "Recorded call transcript simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T11:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T15:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261021",
+          "title": "Interior check",
+          "category": "report",
+          "body": "Interior check: no water got into the house. Walls, ceilings and floors along the west side are dry.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T10:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T14:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261022",
+          "title": "Window check",
+          "category": "report",
+          "body": "Window check: all glass is intact. Two window screens are torn and one frame is scratched.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T11:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T15:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261023",
+          "title": "Siding estimate",
+          "category": "estimate",
+          "body": "Estimate: replace 12 vinyl siding panels on the west wall and two window screens. Example total $1,180.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T09:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261024",
+          "title": "Photos",
+          "category": "photo",
+          "body": "Photos: dented and cracked siding panels below the kitchen window; torn screens.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T12:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T16:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261025",
+          "title": "Trampoline owner",
+          "category": "statement",
+          "body": "Statement: the trampoline belongs to the household next door; it was not anchored.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T15:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261026",
+          "title": "Gutter note",
+          "category": "report",
+          "body": "The gutter on the west side overflowed during the heavy rain; water pooled on the patio but drained by morning.",
+          "source": "Field report simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T12:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261027",
+          "title": "Inspection times",
+          "category": "statement",
+          "body": "Call note: the policyholder works days and prefers an inspection on a weekend.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T14:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        }
+      ],
+      "incident_date": "2026-12-19"
+    },
+    {
+      "claim_number": "JVM-CL-261004",
+      "policy": "JVM-HO-31004",
+      "loss_type": "Power cut and basement water",
+      "summary": "A long power cut stopped the sump pump and the basement took on water.",
+      "location": "Basement of the dwelling",
+      "status": "EVIDENCE_REQUIRED",
+      "created_at": "2026-12-21T07:55:00Z",
+      "designed_need": "Find out whether the policy has the water backup and sump overflow endorsement before review.",
+      "designed_urgency": "Medium",
+      "evidence": [
+        {
+          "evidence_number": "JVM-EV-261028",
+          "title": "Loss statement",
+          "category": "statement",
+          "body": "Statement: the power went out at about 21:00 on 19 December and came back at 04:00 on 21 December. The sump pump stopped and the basement filled with about 2 inches of water.",
+          "source": "Recorded call transcript simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T08:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T12:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261029",
+          "title": "Utility outage notice",
+          "category": "report",
+          "body": "Utility outage notice: the area was without electricity for 31 hours because of downed lines.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T12:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T16:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261030",
+          "title": "Electrician report",
+          "category": "report",
+          "body": "Electrician: the sump pump motor tested fine and runs normally. It stopped only because there was no power. No backup battery is fitted.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T09:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T13:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261031",
+          "title": "Mitigation invoice",
+          "category": "invoice",
+          "body": "Invoice: water extraction, three dehumidifiers for three days, antimicrobial treatment. Example total $2,640.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T10:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261032",
+          "title": "Basement photos",
+          "category": "photo",
+          "body": "Photos: water line on the drywall about 2 inches up; carpet removed; furnace base wet.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T09:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T13:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261033",
+          "title": "Freezer list",
+          "category": "statement",
+          "body": "Freezer list: meat and frozen food thrown out after the outage. Policyholder estimate of value $380.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T14:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261034",
+          "title": "Furnace check",
+          "category": "report",
+          "body": "HVAC check: the furnace base was wet but the unit was tested and works; no parts needed.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T11:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T15:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261035",
+          "title": "Endorsement question",
+          "category": "report",
+          "body": "Desk note: this loss depends on whether the policy has the water backup and sump overflow endorsement. The policy copy on file does not show it either way.",
+          "source": "Field report simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T13:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261036",
+          "title": "Day 3 readings",
+          "category": "report",
+          "body": "Day 3 readings: basement walls back to dry readings; dehumidifiers removed.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-23T09:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-23T13:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261037",
+          "title": "Drywall and carpet estimate",
+          "category": "estimate",
+          "body": "Estimate: cut and replace the bottom 2 feet of basement drywall and fit new carpet pad and carpet. Example total $3,950.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-23T10:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261038",
+          "title": "Mold check",
+          "category": "report",
+          "body": "Mold check on 22 December: no visible mold found.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T15:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T19:30:00Z"
+        }
+      ],
+      "incident_date": "2026-12-19"
+    },
+    {
+      "claim_number": "JVM-CL-261005",
+      "policy": "JVM-HO-31005",
+      "loss_type": "Wind",
+      "summary": "Wind lifted shingles on the main roof, and a ceiling stain was reported.",
+      "location": "Main roof and upstairs hallway",
+      "status": "UNDER_REVIEW",
+      "created_at": "2026-12-20T13:05:00Z",
+      "designed_need": "Field inspection or adjuster review of scope: west slope wind damage against an old, worn east slope.",
+      "designed_urgency": "Medium",
+      "evidence": [
+        {
+          "evidence_number": "JVM-EV-261039",
+          "title": "Loss statement",
+          "category": "statement",
+          "body": "Statement: after the 19 December wind the policyholder found shingles in the yard and a brown stain on the upstairs hallway ceiling.",
+          "source": "Recorded call transcript simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T13:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T17:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261040",
+          "title": "Full roof estimate",
+          "category": "estimate",
+          "body": "Estimate: tear off and replace the whole roof, 26 squares, with new underlayment. Example total $18,700.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T09:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261041",
+          "title": "Inspection report",
+          "category": "report",
+          "body": "Inspection: about 30 creased and missing shingles on the west slope, consistent with wind. The east slope shows heavy granule loss from age, not wind.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T10:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T14:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261042",
+          "title": "Roof age",
+          "category": "statement",
+          "body": "Statement: the roof was put on in about 2004 and has not been replaced since.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-21T11:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261043",
+          "title": "Ceiling stain",
+          "category": "report",
+          "body": "Inspector: the hallway stain is dry and has old tide marks. The policyholder said the stain was there before the storm and has not grown.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T11:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T15:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261044",
+          "title": "Earlier roof work",
+          "category": "report",
+          "body": "Records show a patch repair on the east slope in 2021, paid for by the policyholder.",
+          "source": "Field report simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T13:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261045",
+          "title": "Photos, west slope",
+          "category": "photo",
+          "body": "Photos: missing tabs and lifted shingles along the west slope ridge.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T14:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T18:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261046",
+          "title": "Photos, east slope",
+          "category": "photo",
+          "body": "Photos: bare spots and curled shingle edges across the east slope.",
+          "source": "Policyholder portal simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-20T15:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-20T19:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261047",
+          "title": "Weather data",
+          "category": "report",
+          "body": "Weather station: peak gust 61 mph on 19 December.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-21T08:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-21T12:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261048",
+          "title": "Repair-only estimate",
+          "category": "estimate",
+          "body": "Second estimate: repair the west slope only, replace 3 squares of shingles and the ridge cap. Example total $2,150.",
+          "source": "Contractor upload simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-22T16:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        },
+        {
+          "evidence_number": "JVM-EV-261049",
+          "title": "Attic check",
+          "category": "report",
+          "body": "Attic check: decking dry, no daylight through the roof, no active leak.",
+          "source": "Field report simulation",
+          "status": "VERIFIED",
+          "created_at": "2026-12-22T12:00:00Z",
+          "verified_by": "priya.nair",
+          "verified_at": "2026-12-22T16:30:00Z"
+        },
+        {
+          "evidence_number": "JVM-EV-261050",
+          "title": "Policyholder request",
+          "category": "statement",
+          "body": "Call note: the policyholder wants the whole roof replaced because the two slopes will not match.",
+          "source": "Recorded call transcript simulation",
+          "status": "RECEIVED",
+          "created_at": "2026-12-23T09:00:00Z",
+          "verified_by": null,
+          "verified_at": null
+        }
+      ],
+      "incident_date": "2026-12-19"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.0",
+  "fictional": true,
+  "about": "Evidence-note search questions written from the five made-up storm claims in fixtures/storm_claims/storm_claims.json. Each names the one note that answers it and the notes that would mislead if they came back. Written in a supervisor's words, not the notes' words.",
+  "cases": [
+    {
+      "id": "storm-01",
+      "claim_number": "JVM-CL-261001",
+      "question": "Can the roof be covered with a tarp yet?",
+      "expected_evidence": ["JVM-EV-261002"],
+      "must_not_return": ["JVM-EV-261008"],
+      "note": "Status question; the repair estimate request is about later repairs, not the tarp."
+    },
+    {
+      "id": "storm-02",
+      "claim_number": "JVM-CL-261001",
+      "question": "Is the inside of the house still wet?",
+      "expected_evidence": ["JVM-EV-261005"],
+      "must_not_return": ["JVM-EV-261010"],
+      "note": "Reworded: the note talks about moisture readings and drywall."
+    },
+    {
+      "id": "storm-03",
+      "claim_number": "JVM-CL-261001",
+      "question": "Where is the family living right now?",
+      "expected_evidence": ["JVM-EV-261006"],
+      "must_not_return": ["JVM-EV-261010"],
+      "note": "Reworded: the note says staying with relatives."
+    },
+    {
+      "id": "storm-04",
+      "claim_number": "JVM-CL-261002",
+      "question": "What part of the outbuilding needs fixing?",
+      "expected_evidence": ["JVM-EV-261012"],
+      "must_not_return": ["JVM-EV-261013"],
+      "note": "Same shape as rag-001: outbuilding means the shed, fixing means replace; the fence estimate is the wrong structure."
+    },
+    {
+      "id": "storm-05",
+      "claim_number": "JVM-CL-261002",
+      "question": "Were the fence posts sound before the storm?",
+      "expected_evidence": ["JVM-EV-261015"],
+      "must_not_return": ["JVM-EV-261017"],
+      "note": "Negative: the answer is that they were rotted. The next-door statement points at the storm instead."
+    },
+    {
+      "id": "storm-06",
+      "claim_number": "JVM-CL-261002",
+      "question": "Is the shed joined to the house?",
+      "expected_evidence": ["JVM-EV-261018"],
+      "must_not_return": ["JVM-EV-261019"],
+      "note": "Negative: the note says not attached, free-standing."
+    },
+    {
+      "id": "storm-07",
+      "claim_number": "JVM-CL-261003",
+      "question": "Did rain get into the home?",
+      "expected_evidence": ["JVM-EV-261021"],
+      "must_not_return": ["JVM-EV-261026"],
+      "note": "Negative: no water got in. The gutter note mentions water outside and would mislead."
+    },
+    {
+      "id": "storm-08",
+      "claim_number": "JVM-CL-261003",
+      "question": "Were any windows smashed?",
+      "expected_evidence": ["JVM-EV-261022"],
+      "must_not_return": ["JVM-EV-261027"],
+      "note": "Negative: the glass is intact."
+    },
+    {
+      "id": "storm-09",
+      "claim_number": "JVM-CL-261004",
+      "question": "Was the pump broken?",
+      "expected_evidence": ["JVM-EV-261030"],
+      "must_not_return": ["JVM-EV-261034"],
+      "note": "Negative: the motor tested fine. The furnace check also says tested and works, about a different machine."
+    },
+    {
+      "id": "storm-10",
+      "claim_number": "JVM-CL-261004",
+      "question": "Has any mould shown up?",
+      "expected_evidence": ["JVM-EV-261038"],
+      "must_not_return": ["JVM-EV-261031"],
+      "note": "Different spelling (mould and mold), and a negative answer."
+    },
+    {
+      "id": "storm-11",
+      "claim_number": "JVM-CL-261004",
+      "question": "Did the furnace need new parts?",
+      "expected_evidence": ["JVM-EV-261034"],
+      "must_not_return": ["JVM-EV-261030"],
+      "note": "Negative: no parts needed. The pump report is the near miss."
+    },
+    {
+      "id": "storm-12",
+      "claim_number": "JVM-CL-261005",
+      "question": "Is the ceiling stain new?",
+      "expected_evidence": ["JVM-EV-261043"],
+      "must_not_return": ["JVM-EV-261039"],
+      "note": "Negative: the stain was there before the storm. The loss statement makes it sound new."
+    },
+    {
+      "id": "storm-13",
+      "claim_number": "JVM-CL-261005",
+      "question": "How old is the roof?",
+      "expected_evidence": ["JVM-EV-261042"],
+      "must_not_return": ["JVM-EV-261044"],
+      "note": "Reworded: the note gives the year it was put on. The 2021 patch is a misleading date."
+    },
+    {
+      "id": "storm-14",
+      "claim_number": "JVM-CL-261005",
+      "question": "Is water leaking through the roof now?",
+      "expected_evidence": ["JVM-EV-261049"],
+      "must_not_return": ["JVM-EV-261039"],
+      "note": "Negative: no active leak. The loss statement mentions the stain."
+    }
+  ]
+}

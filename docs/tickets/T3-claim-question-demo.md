@@ -6,6 +6,10 @@ As a claim supervisor, I want a short summary of a claim's evidence and answers 
 
 ## Status
 
+Update 23 Dec: the five made-up storm claims and the reading-time check kit are written
+([reading-time-check.md](../reading-time-check.md)). The check itself hasn't run: it needs Dana's
+answer to question 3 and a supervisor's hour (question 4). Still 11 of 17.
+
 Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 11 of 17 done; the open boxes say why.
 
 Status on 9 Dec: In progress. The summary prompt, its output check and the claim 250902 wording are built and tested on Amazon Nova Lite. The supervisor page, questions and the reading-time check are not built yet.
@@ -67,15 +71,22 @@ to end.
       every note and decide again. We time both. (Doing the summary first means the full read
       benefits from already knowing the claim, so any time saved is, if anything, understated. It
       also makes the same call likelier the second time, so agreement is a weak signal on its
-      own.) (Not done: no storm claims or timings in the repo; carried forward)
-  - [ ] Same call on at least four of the five claims. (Not done: check not run; carried forward)
-  - [ ] The summary route takes no more than half the full-read time in total. (Not done: check
-        not run; carried forward)
+      own.) (Claims and kit ready: five storm claims with 8 to 12 notes each in
+      fixtures/storm_claims/storm_claims.json, kept out of the start-up data so no local desk
+      is wiped; steps and sheet in [reading-time-check.md](../reading-time-check.md);
+      `scripts.load_storm_claims` and `scripts.score_reading_time`;
+      tests/test_t3_storm_claims.py. Not timed yet. Waiting on Dana: question 3 / a
+      supervisor's hour)
+  - [ ] Same call on at least four of the five claims. (Waiting on Dana: question 3 / a
+        supervisor's hour; the sheet and scorer are ready)
+  - [ ] The summary route takes no more than half the full-read time in total. (Waiting on
+        Dana: question 3 / a supervisor's hour; the sheet and scorer are ready)
   - [ ] Dana has confirmed both targets beforehand (question 3 in the README), and we write down
         both times and every miss. (Waiting on Dana: question 3)
   - [ ] We present the result as a first sign, not proof. A fair trial needs several supervisors
-        on real claims after a wind event, which we'd propose after Friday. (Not done: no result
-        to present; carried forward)
+        on real claims after a wind event, which we'd propose after Friday. (Waiting on Dana:
+        question 3 / a supervisor's hour; no result to present yet. The scorer prints it as a
+        first sign, not proof)
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
       (Not done: no record in the repo of this showing; carried forward)
 
