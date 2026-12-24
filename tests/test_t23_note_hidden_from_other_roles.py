@@ -7,16 +7,10 @@ from __future__ import annotations
 
 import pytest
 
-from app.services import next_step_audit as audit
 from tests.conftest import choose_role
 from tests.test_t22_discarded_draft_audit import CLAIM, discard
 
 NOTE = "Roof photo came in on the second call"
-
-
-@pytest.fixture(autouse=True)
-def no_double_click_guard(monkeypatch):
-    monkeypatch.setattr(audit, "DOUBLE_SUBMIT_SECONDS", -60)
 
 
 def test_adjuster_sees_the_note(client):

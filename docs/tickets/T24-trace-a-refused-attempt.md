@@ -7,31 +7,43 @@ my auditors can trace who tried, without the record holding anything about the c
 
 ## Status
 
+Approved 23 Dec; changed 24 Dec, back with Luis.
+
 To build. Kwame asked for it in chat on 23 Dec: today a refusal leaves no trace, because the web
 server's request log has the address and the result but no person, and the audit log only records
 things that happened. Not part of the Week 3 pull request: it changes what we record after T22 was
 approved. Luis approved it on 23 Dec. After the version he read, two things were added: which
-refusals are traced (the access check only), and a cap of 20 entries per person per hour.
+refusals are traced (the access check only), and a cap of 20 entries per person or system
+account per hour.
 Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's two points
 (23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
 Added after that, from Kwame's question in chat (23 Dec): how an hour is counted (below). Sent to
 Luis on 23 Dec with Dana's answers.
 Changed on 24 Dec from Nadia's answer (23 Dec, 7:15 PM): a system account that tries to turn a
-draft down is now traced too (below). This changes what the ticket says, so it goes back to Luis
-for a fresh look (24 Dec).
+draft down is now traced too, where the server already knows the account (below). This changes
+what the ticket says, so it went back to Luis for a fresh look on 24 Dec.
 
 ## What changes
 
-When `POST /claims/{claim}/next-step/discard` is refused by the access check (T22: the signed-in
-person isn't an adjuster or may not view the claim), one audit entry is written. A system account
-that tries it is traced too, with the same fields, under the same cap and the same strict claim
-number check (Nadia, 23 Dec). It is still stopped at sign-in (401), but the entry is written so
-someone can see that it happened. Requests with no sign-in (nobody to name) or a bad form token
-(403) are not traced and stay out of the audit log, so a stranger can't fill it.
+The entry is written where the turn-down is refused: the access check in the turn-down service
+(`record_draft_discarded`, T22). That check refuses someone who isn't an adjuster or may not view
+the claim, and it refuses a system account. Each refusal there writes one audit entry.
 
-- **who**: the signed-in person or system account, from the sign-in, never from the request;
+- **People on the web desk**: `POST /claims/{claim}/next-step/discard` checks the sign-in first,
+  then the form token, then calls the service. So a person is traced only after both pass. No
+  sign-in (401) and a bad form token (403) write nothing, so a stranger can't fill the log.
+- **System accounts** (Nadia, 23 Dec): the web desk never signs a system account in (`POST /session`
+  refuses it), so a system-account cookie gets the same 401 and writes nothing. A cookie is just
+  text anyone can set, and naming someone from it would break "never from the request". A system
+  account is traced when server code calls the service with that account, for example the partner
+  bridge after its key check. The service still refuses it, and the entry has the same fields,
+  the same cap and the same strict claim number check. An unknown or unchecked account name
+  writes nothing.
+
+- **who**: the signed-in person, or the system account the server already checked, never from the
+  request;
 - **when**: the server's time;
-- **action**: `next_step.discard_refused`, fixed by the route;
+- **action**: `next_step.discard_refused`, fixed by the server;
 - **claim**: the claim number exactly as sent, but only if it has the claim number shape
   (the whole value matches `JVM-CL-[0-9]{6}`, checked with a full match, the same rule the claim
   agent already uses). Anything else is stored
@@ -43,7 +55,8 @@ check still runs first. What the person refused sees doesn't change: "That claim
 to you.", or "Only adjusters can turn down a draft. Nothing was recorded." for someone who may view the claim (T23).
 Auditors see the entry on the System evidence page, next to the turned-down drafts.
 
-To stop one person filling the log, at most 20 refusal entries per person per hour are written;
+To stop one person filling the log, at most 20 refusal entries per person or system account per
+hour are written;
 after that, one entry says "more refusals not recorded this hour" and the rest are only counted.
 An hour is a clock hour on the server (for example 4:00 to 5:00 PM), not the 60 minutes after the
 first refusal. The "more refusals" entry names the hour it covers ("more refusals not recorded,
@@ -57,7 +70,7 @@ its own time, so an auditor can see where one hour ends and the next begins.
 - [ ] The claim field holds the number as sent when it matches `JVM-CL-` and six digits, and
       `not a claim number` otherwise. Three tests: a normal claim number, a pasted sentence with a
       name in it, and a very long string. Only the first is stored as sent.
-- [ ] Past 20 refusals in an hour for one person, one "more refusals not recorded" entry that
+- [ ] Past 20 refusals in an hour for one person or system account, one "more refusals not recorded" entry that
       names the hour, and nothing more that hour; at the next clock hour, entries start again
       (test with a fixed clock: 25 refusals in one hour give 20 entries plus the one line, and a
       refusal at the start of the next hour gives a new entry).
@@ -72,9 +85,10 @@ its own time, so an auditor can see where one hour ends and the next begins.
       claim number is stored as `not a claim number` (Nadia, 23 Dec; test).
 - [ ] A refusal writes no application log line of its own; a test checks the logs, as T22's does
       (Nadia, 23 Dec).
-- [ ] A system account that tries to turn a draft down is still refused, and one entry is written
-      with the same fields, cap and claim number check; the account name comes from the sign-in
-      (Nadia, 23 Dec; test with `fnol.bridge`).
+- [ ] A system account is traced (Nadia, 23 Dec). Test calls the service
+      `record_draft_discarded` with `fnol.bridge`: it is still refused, and one entry is written
+      with the same fields, cap and claim number check. A web request with an `fnol.bridge` cookie
+      gets 401 and writes nothing, and an unknown account name writes nothing.
 - [ ] Nadia gets the change to check before it ships, because it writes on a refusal.
 
 ## Open
@@ -85,5 +99,6 @@ its own time, so an auditor can see where one hour ends and the next begins.
   can be changed.
 - System accounts: answered by Nadia (23 Dec, 7:15 PM). Yes, trace them with the same fields, from
   the sign-in and never from the request, under the same cap and strict claim number check.
-  Stopping them at sign-in is fine as long as someone can see it happened. Now in "What changes".
-  Sent back to Luis for a fresh look, 24 Dec.
+  Stopping them at sign-in is fine as long as someone can see it happened. Now in "What changes":
+  traced at the service refusal, where the server knows the account, not at the web 401. Sent
+  back to Luis for a fresh look, 24 Dec.

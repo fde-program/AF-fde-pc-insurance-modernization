@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.services.next_step_audit import reason_counts
 from tests.conftest import choose_role
 from tests.test_t22_discarded_draft_audit import CLAIM, discard, entries, rows, snapshot
 
@@ -36,6 +37,9 @@ def test_turn_down_is_still_there_after_a_restart(client, app):
         assert json.loads(entry["details_json"])["reason"] == "already_sent"
         assert [n["note"] for n in rows(restarted, "SELECT note FROM discard_notes")] == [NOTE]
         assert snapshot(restarted) == before  # the claim itself is still unchanged
+        assert (
+            dict(reason_counts(restarted.state.repositories))["The customer already sent it"] == 1
+        )
 
         choose_role(again, "eli.brooks")
         assert NOTE in again.get(f"/claims/{CLAIM}").text

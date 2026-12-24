@@ -21,7 +21,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
-| T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec); system accounts added 24 Dec from Nadia's answer, back with Luis | To build after Week 3; asked by Kwame |
+| T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Back with Luis for the 24 Dec change; to build after Week 3; asked by Kwame |
 
 # Week 2 tickets: finding the right policy wording
 
@@ -30,7 +30,7 @@ use different words. Make finding the right part of a claim's policy less painfu
 know it's finding the right thing. Tickets go to Tomás Reyes for approval by Tuesday 15 December;
 the pull request to main is due Friday 18 December at noon.
 
-| Ticket | What it is | Tomás's verdict | Status (18 Dec) |
+| Ticket | What it is | Tomás's verdict | Status (15 Dec) |
 | --- | --- | --- | --- |
 | T9 | [What's really in the policy library?](T9-policy-library-reality-check.md) | Approved (14 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
 | T10 | [Find the policy wording in the caller's words](T10-search-by-meaning.md) | Approved (14 Dec) | Done, in [#29](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/29) |
