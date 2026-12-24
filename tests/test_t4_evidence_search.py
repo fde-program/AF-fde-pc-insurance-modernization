@@ -151,7 +151,11 @@ def test_claim_page_uses_the_new_search(app, client):
     hits = text.split("Notes that match", 1)[1].split("</ul>", 1)[0]
     assert re.findall(r"JVM-EV-\d+", hits)[0] == "JVM-EV-260041"
     nothing = client.get("/claims/JVM-CL-260014", params={"q": "zebra"}).text
-    assert "No note matches those words" in nothing
+    assert "No note matches that question" in nothing
+    # The hint says what the search is, so nobody reads it as plain word matching.
+    assert "Finds notes by meaning" in nothing
+    assert "sends nothing to an AI service" in nothing
+    assert "Word matching: you get links" not in nothing
 
 
 def test_contractions_leave_no_word_fragments():
