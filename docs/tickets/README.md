@@ -73,7 +73,7 @@ PR #4.
 | Ticket | What it is | Dana's verdict | Status (22 Dec) | Pull requests |
 | --- | --- | --- | --- | --- |
 | T1 | [Honest read of the system](T1-system-read.md) | Approved | 6 of 7 boxes done | [#10](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/10) |
-| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | 10 of 11 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43) |
+| T2 | [How complete is the migrated data?](T2-data-reality-check.md) | Approved | 11 of 11 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43) |
 | T3 | [Summarise a claim and answer questions about it](T3-claim-question-demo.md) | Approved | 11 of 17 boxes done | [#7](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/7), [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
 | T4 | [Find the right evidence notes](T4-find-the-right-evidence.md), with **your Friday checklist** | Approved | 3 of 16 boxes done | [#43](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/43) |
 | T5 | [Don't get in the desk's way](T5-keep-the-desk-running.md) | Approved | 13 of 13 boxes done | [#9](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/9) |
