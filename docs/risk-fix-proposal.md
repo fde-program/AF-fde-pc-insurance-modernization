@@ -250,8 +250,8 @@ these is a decision, and nothing below is built. Each one changes as soon as you
    unchecked amount going to a second sign-off rather than being refused.
 4. **Evidence sign-off (5):** open. We plan for the first rule only: nobody verifies a note they
    added.
-5. **Handing out work (6):** open. Open work keeps listing every open claim, and nobody is
-   assigned claims until you name who hands them out.
+5. **Handing out work (6):** open. Open work stays as it is today (open claims, the first 50),
+   and nobody is assigned claims until you name who hands them out.
 6. **Payments contact (7, 12):** open. References and the send job stay as they are today; the
    send job keeps running only by hand.
 7. **Ready for decision, partner resends, late evidence (9, 10, 11):** open. We plan for yes on
