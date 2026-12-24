@@ -28,8 +28,10 @@ the assistant.
       code before it is shown.
 - [x] No policyholder name, address, contact details, claim narrative or AS400 case reference is
       sent to the model or written to a log.
-- [x] Claim 250902 uses the client's exact sentence: "The dwelling limit never came over from
-      the old system, so it can't be shown." (Same for its deductible.)
+- [x] A claim with a limit that never came over (like 250902's) uses the client's exact sentence:
+      "The dwelling limit never came over from the old system, so it can't be shown." (Same for
+      its deductible.) 250902 itself is decided, so it gets no next-step note; the sentence shows
+      on it through T18's alert. (tests: test_client_wording_for_not_migrated_limit_must_stay_exact)
 - [x] If the model is off, slow, over budget or its draft fails a check, the adjuster gets a
       plain template note with the same facts, and the reason (see T19).
 - [x] The adjuster can edit or discard the draft. Nothing is saved or sent without them.

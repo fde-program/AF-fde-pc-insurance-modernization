@@ -35,7 +35,7 @@ to end.
 - [x] The summary and answers come only from that claim's evidence notes and the coverage copied
       onto the claim when it was opened, not the policy's current coverage, which can change.
       Nothing leaks in from other claims. (app/modernization/claim_summary.py reads the claim's
-      coverage_snapshot; the note search is claim-scoped, tests/test_modernization_baseline.py)
+      coverage_snapshot; the note search is claim-scoped, tests/test_t4_evidence_search.py::test_never_returns_a_note_from_another_claim)
 - [x] Every summary and answer, apart from the fixed reply about decisions below, shows links to
       what it was based on, always on screen: (all three sub-boxes below are done)
   - [x] links to the evidence notes it used (tests/test_claim_summary.py, labelled summary
@@ -44,7 +44,7 @@ to end.
         questions link to #coverage; app/modernization/claim_summary.py `search_notes`;
         tests/test_carry_forward_week1.py)
   - [x] a list of the notes it searched when it found nothing (claim page: "No note matches
-        those words. Every note is listed below.")
+        that question. Every note is listed below.")
 - [x] If the evidence doesn't cover the question, it says so instead of making something up.
       (note search says "No note matches"; summaries outside the evidence are held back by
       check_output, tests/test_claim_summary.py)
@@ -88,7 +88,8 @@ to end.
         question 3 / a supervisor's hour; no result to present yet. The scorer prints it as a
         first sign, not proof)
 - [ ] We've shown it to Dana live on at least three claims: two open ones and claim 250902.
-      (Not done: no record in the repo of this showing; carried forward)
+      (Waiting on Dana's next live session: only 250902 was shown live on 14 Dec. Planned for
+      Monday 28 Dec with 260014, 260015 and 250902)
 
 If the answer to question 1 or 2 is no, there are no AI-written summaries or answers, and the
 boxes above apply to what's left: the evidence search with its links, the missing-limit lines

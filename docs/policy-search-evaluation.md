@@ -208,8 +208,8 @@ Its three questions are about claim **evidence notes**, not policy documents:
 - **What they test:** a reworded question (rag-001), a time fact (rag-002), and a negation that
   must not pull another claim's notes (rag-003).
 - **What they don't test:** policy wording, document versions, unknown or missing documents,
-  questions with no answer, or citations. Nothing in the repo runs them, and rag-001 fails on
-  today's keyword search.
+  questions with no answer, or citations. Since T4 (23 Dec), `scripts.evaluate_evidence_search` runs them; rag-001 fails on the
+  keyword search and passes on the new note search.
 
 ## Day 9 scorecards
 

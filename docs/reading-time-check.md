@@ -54,7 +54,7 @@ so agreement on its own is a weak signal.
 4. Decide which summary the supervisor uses:
    - If Dana has said yes to questions 1 and 2: the AI summary on the claim page, its links,
      and questions typed into "Search this claim's notes".
-   - Otherwise: the claim page without the AI summary ("AI summary unavailable"), the facts
+   - Otherwise: the claim page without the AI summary ("AI summaries are switched off"), the facts
      the desk shows on its own, and "Search this claim's notes" with its links. Write down which one
      was used.
 

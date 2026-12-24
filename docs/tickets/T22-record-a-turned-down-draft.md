@@ -11,16 +11,20 @@ Built and approved by Luis (22 Dec). Dana confirmed the plan on 22 Dec: who, whe
 and which missing items, never the draft text, and the claim untouched. Code:
 `app/services/next_step_audit.py`, route `POST /claims/{claim}/next-step/discard`, tests in
 `tests/test_t22_discarded_draft_audit.py`. To show Dana on Monday: as Eli, click "Discard draft"
-on JVM-CL-260015, then switch to Theo and open System evidence: the audit log shows
+on JVM-CL-260015 and pick a reason (since T23, the click opens the reasons and the reason records
+it), then switch to Theo and open System evidence: the audit log shows
 "Draft turned down" (`next_step.draft_discarded`) for that claim, with Eli's name and the time.
 
 ## Done when
 
-- [x] Clicking "Discard draft" records one audit entry: who (from the sign-in), when, the claim
-      number and the codes of the missing items the draft named.
+- [x] Turning the draft down records one audit entry: who (from the sign-in), when, the claim
+      number and the codes of the missing items the draft named. (Since T23 the entry is recorded
+      when a reason is picked, not on the "Discard draft" click itself.)
 - [x] The draft text is never stored, and the claim, its evidence and its status don't change.
-- [x] The entry is written through a service that checks the adjuster may view the claim, in
-      the same transaction as the audit row, the same way as every other change on the desk.
+- [x] The entry is written through a service that checks the adjuster may view the claim before
+      it writes. The audit row and any note are written in one transaction. (The permission
+      check and the claim read happen just before that transaction, not inside it.)
+      (app/services/next_step_audit.py)
 - [x] People without `view_claim` and system accounts are refused, and the refusal reveals
       nothing. Since 22 Dec, anyone who isn't an adjuster is refused too, because only adjusters
       see the panel (`tests/test_t22_adjusters_only.py`).

@@ -38,7 +38,7 @@ without a code walkthrough.
 - [x] It shows where an AI feature would plug in and what it shouldn't touch.
       (docs/system-read.md, "Where AI would plug in")
 - [ ] We've gone through it with Dana and added her questions (and our answers) at the end.
-      (Not done: "Questions from Dana" in docs/system-read.md is still empty; carried forward)
+      (Waiting on Dana: question 6, her 30 minutes. "Questions from Dana" in docs/system-read.md is still empty)
 
 ## Not in this ticket
 
