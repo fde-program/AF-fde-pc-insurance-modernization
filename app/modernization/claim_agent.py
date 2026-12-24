@@ -94,12 +94,10 @@ def reason_has_private_details(reason: str, claim: dict[str, Any]) -> bool:
         value = str(claim.get(field) or "").strip().lower()
         if len(value) >= 3 and value in lowered:
             return True
-    # Name parts in their capitalised form, so a holder called "Hill" doesn't catch "hill".
+    # Any name part, in any case, as a whole word: a stored note must not name the policyholder.
     for part in str(claim.get("holder_name") or "").split():
-        if len(part) >= 3:
-            form = part if part[:1].isupper() else part.capitalize()
-            if re.search(rf"\b{re.escape(form)}\b", text):
-                return True
+        if len(part) >= 3 and re.search(rf"\b{re.escape(part)}\b", text, re.IGNORECASE):
+            return True
     return False
 
 

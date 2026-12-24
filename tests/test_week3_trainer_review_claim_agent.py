@@ -79,6 +79,7 @@ def private_reasons(paths):
         "Customer email is jo at example dot com, all forms in.",
         "Intake done, see AS400-123456 in the old system.",
         f"Spoke to {first_name} and intake is complete.",
+        f"Spoke to {first_name.lower()} and intake is complete.",
         f"Inspected {c['property_address']} and intake is complete.",
     ]
 
