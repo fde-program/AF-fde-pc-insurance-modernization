@@ -22,12 +22,9 @@ from app.modernization.claim_summary import (
     build_model,
     enable_summary_log,
 )
+from app.modernization.evidence_search import ConceptEvidenceRetriever
 from app.modernization.llm_client import check_at_boot
-from app.modernization.local_baseline import (
-    TOOL_SPECS,
-    DeterministicSummaryGateway,
-    KeywordEvidenceRetriever,
-)
+from app.modernization.local_baseline import TOOL_SPECS, DeterministicSummaryGateway
 from app.modernization.policy_search import build_policy_search
 from app.repositories import Repositories
 from app.routes import api, api_v1, web
@@ -102,7 +99,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.evidence_service = EvidenceService(repositories)
     app.state.fnol_bridge = FnolBridgeService(repositories, app.state.claim_service)
     app.state.model_gateway = DeterministicSummaryGateway()
-    app.state.retriever = KeywordEvidenceRetriever(repositories)
+    # T4: the claim page's note search. Local only; KeywordEvidenceRetriever stays as the
+    # baseline it is measured against (scripts/evaluate_evidence_search.py).
+    app.state.retriever = ConceptEvidenceRetriever(repositories)
     app.state.policy_search = build_policy_search()
     enable_summary_log()
     ai_settings = AiSettings.from_env()
