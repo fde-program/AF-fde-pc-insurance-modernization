@@ -65,8 +65,13 @@ def _allowed(repos: Repositories, actor_id: str) -> bool:
 
 def _looked_at(claim: dict) -> tuple[LookedAt, ...]:
     number = claim["claim_number"]
-    # The status date is when it last changed (newest history entry), else when the claim opened.
-    changes = [str(e["created_at"]) for e in claim.get("events", []) if e.get("created_at")]
+    # The status date is when it last changed (newest event that set a status), else when the
+    # claim opened. Evidence events leave the status fields empty, so they don't count.
+    changes = [
+        str(e["created_at"])
+        for e in claim.get("events", [])
+        if e.get("created_at") and e.get("to_status")
+    ]
     status_date = max(changes) if changes else str(claim.get("created_at", ""))
     # Coverage is frozen when the claim is opened, so its date is the claim's open date.
     frozen = str(claim.get("created_at", ""))
