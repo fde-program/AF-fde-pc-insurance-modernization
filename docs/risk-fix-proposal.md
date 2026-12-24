@@ -235,3 +235,25 @@ rules, payment instructions that may arrive twice, and history that's never rewr
 6. A contact in your payments team for the references and the send schedule (7, 12).
 7. Yes or no on the step back from ready for decision (9), who follows up partner resends (10),
    and label or refuse for late evidence (11).
+
+## Working assumptions until you answer (open)
+
+Dana asked on 24 Dec to keep each open item written as a working assumption, marked open. None of
+these is a decision, and nothing below is built. Each one changes as soon as you answer.
+
+1. **Who runs the live desk:** open. Until we know, we assume risks 1 to 3 apply to the live desk
+   right now, so the three no-code settings stay the first thing we hand over.
+2. **Company sign-in:** open. No sign-in work starts; we assume the desk stays reachable only
+   inside your network.
+3. **Approvals (4, 8):** open. Today's checks stay as they are. If we have to plan before you
+   answer, we plan for the deductible taken off before the check, and for an over-limit or
+   unchecked amount going to a second sign-off rather than being refused.
+4. **Evidence sign-off (5):** open. We plan for the first rule only: nobody verifies a note they
+   added.
+5. **Handing out work (6):** open. Open work stays as it is today (open claims, the first 50),
+   and nobody is assigned claims until you name who hands them out.
+6. **Payments contact (7, 12):** open. References and the send job stay as they are today; the
+   send job keeps running only by hand.
+7. **Ready for decision, partner resends, late evidence (9, 10, 11):** open. We plan for yes on
+   the step back, the assigned adjuster following up resends, and late evidence allowed but
+   labelled "added after the decision". Today the desk does none of these.
