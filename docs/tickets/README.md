@@ -22,6 +22,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
 | T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Back with Luis for the 24 Dec change; to build after Week 3; asked by Kwame |
+| T25 | [Record who opened which claim](T25-record-who-opened-which-claim.md) | Approved (23 Dec) | Back with Luis for the 24 Dec change; to build after Week 3; asked by Dana |
 
 # Week 2 tickets: finding the right policy wording
 
