@@ -473,3 +473,7 @@ details summary { cursor: pointer; font-weight: 700; }
 .discard-reasons__body input { width: 100%; margin-top: var(--space-2xs); font: inherit; }
 .next-step--history h2 { font-size: 1rem; margin: 0 0 var(--space-xs); }
 .next-step__turned-down { margin: 0; padding-left: var(--space-lg); }
+
+/* System evidence audit table: long details wrap, action codes stay whole (review, 23 Dec). */
+.ledger-table td[data-label="Details"] { overflow-wrap: anywhere; }
+.ledger-table td[data-label="Action"] code { white-space: nowrap; }

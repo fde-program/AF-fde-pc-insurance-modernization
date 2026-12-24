@@ -27,7 +27,7 @@
     {% if policy.claims %}
     <ol class="event-list">
       {% for claim in policy.claims %}
-      <li><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span>{{ claim.loss_type }}</span><span class="status status--{{ claim.status|lower }}">{{ claim.status|replace('_', ' ')|title }}</span></li>
+      <li><a href="/claims/{{ claim.claim_number }}"><code>{{ claim.claim_number }}</code></a><span>{{ claim.loss_type }}</span><span class="status status--{{ claim.status|lower }}">{{ claim.status|words }}</span></li>
       {% endfor %}
     </ol>
     {% else %}

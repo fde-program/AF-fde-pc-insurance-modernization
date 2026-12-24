@@ -6,7 +6,7 @@ As the Claims Operations Director, I want the AI key never saved in the code, so
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 6 of 7 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 6 of 7 done. Done 23 Dec: 7 of 7 (`.env.example` checked).
 
 Status on 9 Dec: In progress. The key file is kept out of the code and a check blocks any save that contains a key (done). A guard that stops the coding assistant from ever reading the key is being tested.
 
@@ -25,8 +25,9 @@ get back out.
 
 - [x] The key lives only in a private settings file on the machine that runs the desk, and that
       file is never saved into the code. (.gitignore ignores .env; README says the app never reads it by itself)
-- [ ] An example settings file lists the setting's name with no value, so others know what to
-      set. (Not checked: .env.example is in the repo and the README points to it, but this pass may not open it; carried forward)
+- [x] An example settings file lists the setting's name with no value, so others know what to
+      set. (`.env.example`: every setting the code reads, names only, all values blank; checked
+      23 Dec, and the six AI and search settings that were missing were added)
 - [x] The key isn't written in any code, test, log line, error message or page. (gitleaks finds nothing on this branch's history; error text is redacted in app/modernization/llm_client.py)
 - [x] An automatic check runs before every save to the code history and blocks anything that
       looks like a key. Turning it on is one step, written in the README, that each developer

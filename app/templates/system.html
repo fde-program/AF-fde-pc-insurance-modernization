@@ -59,8 +59,8 @@
 </section>
 <section class="system-split">
   <div>
-    <h2>Deterministic modernization seams</h2>
-    <p>The starter runs a local rules gateway and keyword retriever. No model, vector store, agent runtime, orchestration engine, or graph database is active.</p>
+    <h2>What runs on this desk</h2>
+    <p>Rules, not AI, find what is missing on a claim and draft the next-step note. The AI evidence summary calls the AI service only when it is switched on; right now it is {{ "on" if ai_on else "off" }}. The claim agent only proposes changes: an adjuster approves each one on the Approvals page. The read-only tools the desk's checks use:</p>
     <div class="tool-register">
       {% for tool in tool_specs %}
       <article><h3>{{ tool.name }}</h3><p>{{ tool.description }}</p><dl><div><dt>Permission</dt><dd>{{ tool.permission }}</dd></div><div><dt>Input</dt><dd><code>{{ tool.input_schema.properties.keys()|join(', ') }}</code></dd></div></dl></article>

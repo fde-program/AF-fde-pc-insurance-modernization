@@ -3,14 +3,15 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import NotYourRole
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
-from app.display import audit_details, when
+from app.display import audit_details, when, words
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
@@ -47,8 +48,30 @@ SECURITY_HEADERS = {
 }
 
 
+class DropQueryFromAccessLog(logging.Filter):
+    """The web server's access log keeps the path, never the query string.
+
+    Search boxes (claim notes, the claim and policy lists, the retrieval API) send what was typed
+    in the URL, and that can hold a name or a phone number. The log line keeps method, path and
+    status, which is all operations need.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], args[2].split("?", 1)[0], *args[3:])
+        return True
+
+
+def quiet_access_log() -> None:
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, DropQueryFromAccessLog) for f in access.filters):
+        access.addFilter(DropQueryFromAccessLog())
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     active_settings = settings or Settings.from_env()
+    quiet_access_log()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -69,6 +92,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.filters["money"] = lambda value: f"${value:,.0f}"
     templates.env.filters["coverage"] = coverage_view
     templates.env.filters["when"] = when
+    templates.env.filters["words"] = words
     templates.env.filters["audit_details"] = audit_details
     app.state.settings = active_settings
     app.state.repositories = repositories
@@ -106,8 +130,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers[header] = value
         return response
 
-    @app.exception_handler(HTTPException)
-    async def http_exception_handler(request: Request, exc: HTTPException):
+    # Starlette's own exception too: a mistyped address gets the desk's error page, not raw JSON.
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
         return templates.TemplateResponse(

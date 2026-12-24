@@ -4,6 +4,24 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+# Codes the desk stores, in the words people use (client review, 23 Dec: "Ready Decision" read
+# like a code). Anything else: underscores become spaces, first letter capital.
+WORDS = {
+    "READY_DECISION": "Ready for decision",
+    "HUMAN_DECISION": "Decision recorded",
+    "EVIDENCE_REQUIRED": "Evidence required",
+    "UNDER_REVIEW": "Under review",
+}
+
+
+def words(value: object) -> str:
+    """'READY_DECISION' -> 'Ready for decision'; 'state_change' -> 'State change'."""
+    text = str(value or "")
+    if text in WORDS:
+        return WORDS[text]
+    text = text.replace("_", " ").strip()
+    return text[:1].upper() + text[1:].lower()
+
 
 def when(value: object) -> str:
     """'2026-12-21T15:30:00Z' -> 'Dec 21, 2026, 3:30 PM UTC'; a bare date stays a date.
