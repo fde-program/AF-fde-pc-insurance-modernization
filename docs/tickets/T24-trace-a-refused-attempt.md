@@ -14,8 +14,8 @@ approved. Luis approved it on 23 Dec. After the version he read, two things were
 refusals are traced (the access check only), and a cap of 20 entries per person per hour.
 Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's two points
 (23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
-Added after that, from Kwame's question in chat (23 Dec): how an hour is counted (below). To be
-sent to Luis with the next change.
+Added after that, from Kwame's question in chat (23 Dec): how an hour is counted (below). Sent to
+Luis on 23 Dec with Dana's answers.
 
 ## What changes
 
@@ -72,8 +72,9 @@ its own time, so an auditor can see where one hour ends and the next begins.
 
 ## Open
 
-- Should refusals on the claim page itself (opening a claim you can't see) be traced the same way?
-  Left out here to keep this ticket small; ask Dana.
-- Should a system account trying to turn a draft down be traced too? It is refused before the
-  access check today (no web sign-in for system accounts), so it leaves no entry. Ask Nadia.
-- Is 20 an hour the right cap? Placeholder until Dana says.
+- Claim-page refusals: Dana (23 Dec) chose to make "who opened which claim" its own ticket, T25
+  (approved by Luis, built after Week 3). Nothing changes here.
+- Is 20 an hour the right cap? Dana (23 Dec) has no firm figure yet: it stays a placeholder that
+  can be changed.
+- Should a system account trying to turn a draft down be traced too? It is stopped at sign-in
+  today (no web sign-in for system accounts), so it leaves no entry. Asked Nadia, 23 Dec.
