@@ -8,7 +8,7 @@ Ortega; the pull request is due Thursday 24 December at noon; walkthrough the fo
 T18 to T20 come from the client feedback at the 21 December demo. Workflow, failure paths and
 cost: [next-request-workflow.md](../next-request-workflow.md).
 
-| Ticket | What it is | Luis's verdict | Status (23 Dec) |
+| Ticket | What it is | Luis's verdict | Status (24 Dec) |
 | --- | --- | --- | --- |
 | T13 | [What's really missing on today's claims?](T13-what-is-missing-today.md) | Approved (21 Dec, after fixes) | Done |
 | T14 | [Find the one missing item, with rules, not the model](T14-find-the-missing-item.md) | Approved (21 Dec) | Done |
@@ -21,7 +21,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
-| T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | To build after Week 3; asked by Kwame |
+| T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Back with Luis for the 24 Dec change; to build after Week 3; asked by Kwame |
 
 # Week 2 tickets: finding the right policy wording
 
