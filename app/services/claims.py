@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
@@ -11,6 +12,8 @@ from app.legacy.coverage import UnknownCoverageShape, coverage_view
 from app.repositories import Repositories
 from app.services.common import next_number, record_audit, utc_now
 from app.services.outbox import enqueue_payment_instruction
+
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def parse_amount_cents(raw: str) -> int:
@@ -83,6 +86,9 @@ class ClaimService:
         if not all(value.strip() for value in (incident_date, loss_type, summary, location)):
             raise DomainError("Every first-notice field is required.")
         try:
+            # Only YYYY-MM-DD: fromisoformat alone also takes forms like 20261201.
+            if not _ISO_DATE.fullmatch(incident_date.strip()):
+                raise ValueError(incident_date)
             incident_date = date.fromisoformat(incident_date.strip()).isoformat()
         except ValueError as exc:
             raise DomainError("The incident date must be a real date, like 2026-12-01.") from exc

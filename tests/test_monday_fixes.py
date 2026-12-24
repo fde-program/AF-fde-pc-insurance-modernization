@@ -73,7 +73,9 @@ def test_status_codes_read_as_words():
     assert words(None) == ""
 
 
-@pytest.mark.parametrize("bad_date", ["2026-02-30", "2026-13-01", "next tuesday"])
+@pytest.mark.parametrize(
+    "bad_date", ["2026-02-30", "2026-13-01", "next tuesday", "20261201", "2026-W49-2", "٢٠٢٦-١٢-٠١"]
+)
 def test_first_notice_refuses_a_date_that_is_not_real(client, app, bad_date):
     with sqlite3.connect(app.state.repositories.database_path) as db:
         before = db.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
