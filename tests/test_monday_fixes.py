@@ -94,7 +94,8 @@ def test_first_notice_refuses_a_date_that_is_not_real(client, app, bad_date):
         },
         follow_redirects=False,
     )
-    assert response.status_code == 303 and "/claims/new" in response.headers["location"]
+    # shown again with the reason next to the form (no redirect: nothing typed goes in a URL)
+    assert response.status_code == 422 and "Nothing was saved" in response.text
     with sqlite3.connect(app.state.repositories.database_path) as db:
         assert db.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == before
 

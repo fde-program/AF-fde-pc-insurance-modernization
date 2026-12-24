@@ -150,16 +150,28 @@ def claims(request: Request, q: str = "", status_filter: str = ""):
 @router.get("/claims/new", response_class=HTMLResponse)
 def new_claim(request: Request, policy_number: str = ""):
     require_permission(request, Permission.CREATE_CLAIM)
-    policy = request.app.state.repositories.get_policy(policy_number) if policy_number else None
+    return _new_claim_page(request, {"policy_number": policy_number})
+
+
+def _new_claim_page(request: Request, form: dict[str, str], *, error: str = ""):
+    """The first-notice form. After a refusal it is shown again (422) with what was typed and
+    the reason next to the form: nothing typed ever goes into a URL."""
+    policies = [
+        policy
+        for policy in request.app.state.repositories.list_policies()
+        if policy["status"] == "ACTIVE"  # an expired or cancelled policy can't take a new notice
+    ]
     return templates(request).TemplateResponse(
         request,
         "claim_new.html",
         page_context(
             request,
             title="Record first notice",
-            selected_policy=policy,
-            policies=request.app.state.repositories.list_policies(),
+            policies=policies,
+            form=form,
+            form_error=error,
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if error else status.HTTP_200_OK,
     )
 
 
@@ -185,7 +197,14 @@ def create_claim(
             location=location,
         )
     except DomainError as exc:
-        return redirect("/claims/new", error=str(exc))
+        typed = {
+            "policy_number": policy_number,
+            "incident_date": incident_date,
+            "loss_type": loss_type,
+            "summary": summary,
+            "location": location,
+        }
+        return _new_claim_page(request, typed, error=str(exc))
     return redirect(f"/claims/{claim_number}", notice="First notice recorded.")
 
 
@@ -229,7 +248,15 @@ def claim_policy_search(
     return _claim_page(request, claim_number, q="", pq=pq)
 
 
-def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
+def _claim_page(
+    request: Request,
+    claim_number: str,
+    *,
+    q: str,
+    pq: str,
+    decision_form: dict[str, str] | None = None,
+    decision_error: str = "",
+):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
@@ -304,7 +331,16 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             policy_search=policy_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
+            decision_form=decision_form or {},
+            decision_error=decision_error,
+            # no decision form to show it next to (say, decided meanwhile): show it at the top
+            **(
+                {"error": decision_error}
+                if decision_error and claim["status"] != ClaimStatus.READY_DECISION.value
+                else {}
+            ),
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if decision_error else status.HTTP_200_OK,
     )
 
 
@@ -400,7 +436,12 @@ def decide_claim(
             approved_amount=approved_amount,
         )
     except (DomainError, ValueError) as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
+        # Show the claim again with what was typed and the reason next to the form (422); the
+        # rationale is never put in a URL.
+        typed = {"decision": decision, "approved_amount": approved_amount, "reason": reason}
+        return _claim_page(
+            request, claim_number, q="", pq="", decision_form=typed, decision_error=str(exc)
+        )
     return redirect(f"/claims/{claim_number}", notice="Human decision recorded.")
 
 

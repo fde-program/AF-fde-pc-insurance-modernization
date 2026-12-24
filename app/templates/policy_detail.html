@@ -20,7 +20,7 @@
       <div><dt>Policy term</dt><dd>{{ policy.effective_date|when }} to {{ policy.expiry_date|when }}</dd></div>
       <div><dt>Mirror refreshed</dt><dd>{{ policy.mirror_updated_at|when }}</dd></div>
     </dl>
-    <p class="constraint-note">Inherited constraint: this row is a read-only nightly Polaris mirror fed by sequenced extracts. A new claim freezes this coverage JSON so later mirror changes do not rewrite loss-date evidence.</p>
+    <p class="constraint-note">This policy is copied from the old system every night and can't be changed here. A new claim keeps its own copy of this coverage, so later changes to the policy don't change claims already opened.</p>
   </div>
   <div class="record-sheet">
     <h2>Claim history</h2>
