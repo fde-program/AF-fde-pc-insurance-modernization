@@ -39,6 +39,7 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware, after_agent, wrap_tool_call
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import AIMessage, ToolMessage
+from opentelemetry import trace
 from pydantic import BaseModel, Field, ValidationError
 
 from app.db import connect
@@ -52,6 +53,9 @@ from app.services.claims import ClaimService
 from app.services.next_step_audit import CONTACT_IN_NOTE, _as_checked
 
 LOG = logging.getLogger("loss_desk.agent")
+# One span per tool call. Attributes are ids and the tool name only, never a policyholder detail,
+# a reason or a claim's contents. With no OpenTelemetry SDK set up, these spans cost nothing.
+TRACER = trace.get_tracer("loss_desk.claim_agent")
 
 CLAIM_NUMBER_PATTERN = r"^JVM-CL-\d{6}$"
 NOT_ALLOWED = (
@@ -246,7 +250,7 @@ def build_tools(reader: ClaimReader) -> list:
             raise NotAllowed()
         # The reviewer must be able to see this claim too, not only hold the right role.
         reader._claim_for(reviewer.id, claim_number)
-        if not _approval_recorded(repositories, ctx, reviewer.id, claim_number):
+        if not _approval_recorded(repositories, ctx, reviewer.id, claim_number, target_status):
             return NOT_APPROVED
         return ClaimService(repositories).transition(
             actor=reviewer,
@@ -259,16 +263,31 @@ def build_tools(reader: ClaimReader) -> list:
     return [get_claim_status, list_claim_evidence, change_claim_status]
 
 
-def _approval_recorded(repositories, ctx: Asker, reviewer_id: str, claim_number: str) -> bool:
+def _approval_recorded(
+    repositories, ctx: Asker, reviewer_id: str, claim_number: str, target_status: str
+) -> bool:
+    """An adjuster approved exactly this change: same request, claim, asker, reviewer and the
+    same target status. A different target run under the same request id is not approved."""
     if not ctx.request_id:
         return False
     with connect(repositories.database_path) as connection:
         row = connection.execute(
             "SELECT 1 FROM agent_drafts WHERE request_id = ? AND claim_number = ? "
-            "AND requester_id = ? AND reviewer_id = ? AND status = 'approved'",
-            (ctx.request_id, claim_number, ctx.asker, reviewer_id),
+            "AND requester_id = ? AND reviewer_id = ? AND status = 'approved' "
+            "AND json_extract(proposed_json, '$.target_status') = ?",
+            (ctx.request_id, claim_number, ctx.asker, reviewer_id, target_status),
         ).fetchone()
     return row is not None
+
+
+# Refusal wording -> the kind recorded on the span. Fixed words only, never what was sent.
+REFUSAL_KINDS = {
+    NOT_ALLOWED: "not_allowed",
+    UNAVAILABLE: "unavailable",
+    BAD_PROPOSAL: "bad_proposal",
+    PRIVATE_REASON: "private_reason",
+    NOT_APPROVED: "not_approved",
+}
 
 
 def make_guard(reader: ClaimReader):
@@ -278,6 +297,40 @@ def make_guard(reader: ClaimReader):
         other error is a bug. Listed before the approval pause, so a person is never asked
         to approve a change on a claim the asker can't see. No side effects before handler."""
         call = request.tool_call
+        ctx = request.runtime.context
+        claim_number = str(call["args"].get("claim_number") or "")
+        with TRACER.start_as_current_span(
+            "claim_agent.tool_call",
+            attributes={
+                "tool.name": call["name"],
+                "actor.id": ctx.actor_id,
+                "asker.id": ctx.asker,
+                "request.id": ctx.request_id or "",
+                # Only a well-formed claim number; anything else the model sent is not kept.
+                "claim.number": claim_number
+                if re.fullmatch(CLAIM_NUMBER_PATTERN, claim_number)
+                else "not a claim number",
+            },
+            # The approval pause leaves this call by raising; that is not an error.
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                message = _guarded(request, handler, call)
+            except BaseException:
+                span.set_attribute("tool.outcome", "paused_or_failed")
+                raise
+            content = getattr(message, "content", None)
+            refusal = REFUSAL_KINDS.get(content) if isinstance(content, str) else None
+            if refusal or getattr(message, "status", "success") == "error":
+                refusal = refusal or "business_rule"
+                span.set_attribute("tool.outcome", "refused")
+                span.add_event("agent_refused", {"refusal": refusal})
+            else:
+                span.set_attribute("tool.outcome", "ok")
+            return message
+
+    def _guarded(request, handler, call):
         try:
             if call["name"] == WRITE_TOOL:
                 try:  # a malformed proposal never reaches a reviewer

@@ -561,6 +561,7 @@ dependencies = [
     { name = "langchain-aws" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-sqlite" },
+    { name = "opentelemetry-api" },
     { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -582,6 +583,7 @@ requires-dist = [
     { name = "langchain-aws", specifier = ">=1,<2" },
     { name = "langgraph", specifier = ">=1.3,<2" },
     { name = "langgraph-checkpoint-sqlite", specifier = ">=3,<4" },
+    { name = "opentelemetry-api", specifier = ">=1.45" },
     { name = "python-multipart", specifier = ">=0.0.18,<1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1" },
 ]
