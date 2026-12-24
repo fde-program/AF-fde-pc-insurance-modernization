@@ -13,6 +13,7 @@ Status on 9 Dec: Not started
 Pull requests:
 
 - [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
+- [PR #72](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/72): the live-desk checks (and the risk-fix proposal)
 
 ## Background
 
