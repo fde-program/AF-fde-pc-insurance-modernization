@@ -22,7 +22,7 @@ def test_link_shows_the_in_force_date_on_260014(client):
     choose_role(client, "eli.brooks")
     line = _link_line(_search(client, "JVM-CL-260014", "zzqx vrrk plom"))
     assert "JVM-DOC-HO-20481-2026" in line
-    assert "(in force from 2026-01-01)" in line
+    assert "(in force from Jan 1, 2026)" in line
     # the original version, never the amendment that came after the loss date
     assert "2026-10-28" not in line and "-A1" not in line
 
@@ -31,7 +31,9 @@ def test_link_date_matches_the_version_searched(client):
     choose_role(client, "eli.brooks")
     for claim in ("JVM-CL-260014", "JVM-CL-250902"):
         page = _search(client, claim, "zzqx vrrk plom")
-        searched = re.search(r"<code>([A-Z0-9-]+)</code> \(effective (\d{4}-\d{2}-\d{2})\)", page)
+        searched = re.search(
+            r"<code>([A-Z0-9-]+)</code> \(effective ([A-Z][a-z]{2} \d{1,2}, \d{4})\)", page
+        )
         assert searched, claim
         line = _link_line(page)
         assert f"<code>{searched.group(1)}</code>" in line, claim

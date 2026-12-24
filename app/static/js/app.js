@@ -80,7 +80,13 @@ document.querySelectorAll("details[data-discard-draft]").forEach((list) => {
       }
       if (ok) {
         recorded = true;
-        if (box) box.value = "";
+        if (box) {
+          // The draft is gone: don't leave an empty box (or its label) that looks editable.
+          box.value = "";
+          box.hidden = true;
+          const label = document.querySelector(`label[for="${id}"]`);
+          if (label) label.hidden = true;
+        }
         list.open = false;
         list.hidden = true;
         say("Draft discarded. Nothing was sent. The desk noted that you turned it down, and why.");

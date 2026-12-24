@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import NotYourRole
 from app.config import STATIC_DIR, TEMPLATES_DIR, Settings
-from app.display import audit_details, when, words
+from app.display import audit_details, plain, when, words
 from app.domain import ALLOWED_TRANSITIONS
 from app.legacy.coverage import coverage_view
 from app.legacy.fnol_v1 import FnolBridgeService
@@ -93,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.filters["coverage"] = coverage_view
     templates.env.filters["when"] = when
     templates.env.filters["words"] = words
+    templates.env.filters["plain"] = plain
     templates.env.filters["audit_details"] = audit_details
     app.state.settings = active_settings
     app.state.repositories = repositories

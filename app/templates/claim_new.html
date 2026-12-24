@@ -2,20 +2,21 @@
 {% block content %}
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/claims">Claims</a><span aria-hidden="true">/</span><span>Record first notice</span></nav>
 <header class="page-head"><h1>Record first notice</h1><p>Create the claim record first. Evidence and review follow on the saved claim.</p></header>
-<form class="work-form" action="/claims" method="post" data-progressive-form>
+<form id="first-notice-form" class="work-form" action="/claims#first-notice-form" method="post" data-progressive-form>
   <input type="hidden" name="csrf" value="{{ csrf_token }}">
+  {% if form_error %}<p class="form-error" role="alert">{{ form_error }} Nothing was saved; what you typed is still here.</p>{% endif %}
   <div class="form-section">
     <h2>Policy and incident</h2>
     <div class="field-grid">
-      <div class="field"><label for="policy-number">Active policy <span>Required</span></label><select id="policy-number" name="policy_number" required aria-required="true"><option value="">Choose a policy</option>{% for policy in policies %}<option value="{{ policy.policy_number }}" {% if selected_policy and selected_policy.policy_number == policy.policy_number %}selected{% endif %}>{{ policy.policy_number }}, {{ policy.holder_name }}</option>{% endfor %}</select><small>Select from the overnight mirror.</small></div>
-      <div class="field"><label for="incident-date">Incident date <span>Required</span></label><input id="incident-date" name="incident_date" type="date" required aria-required="true"><small>Must fall inside the selected policy term.</small></div>
-      <div class="field"><label for="loss-type">Loss type <span>Required</span></label><input id="loss-type" name="loss_type" required aria-required="true" autocomplete="off" placeholder="Wind and falling branch"><small>Use the words the caller would recognize.</small></div>
-      <div class="field"><label for="location">Loss location <span>Required</span></label><input id="location" name="location" required aria-required="true" autocomplete="street-address" placeholder="Detached garage at insured property"><small>Keep the location specific to the reported loss.</small></div>
+      <div class="field"><label for="policy-number">Active policy <span>Required</span></label><select id="policy-number" name="policy_number" required aria-required="true"><option value="">Choose a policy</option>{% for policy in policies %}<option value="{{ policy.policy_number }}" {% if form.policy_number == policy.policy_number %}selected{% endif %}>{{ policy.policy_number }}, {{ policy.holder_name }}</option>{% endfor %}</select><small>Only policies in force are listed.</small></div>
+      <div class="field"><label for="incident-date">Incident date <span>Required</span></label><input id="incident-date" name="incident_date" type="date" required aria-required="true" value="{{ form.incident_date or '' }}"><small>Must fall inside the selected policy term.</small></div>
+      <div class="field"><label for="loss-type">Loss type <span>Required</span></label><input id="loss-type" name="loss_type" required aria-required="true" autocomplete="off" value="{{ form.loss_type or '' }}" placeholder="Wind and falling branch"><small>Use the words the caller would recognize.</small></div>
+      <div class="field"><label for="location">Loss location <span>Required</span></label><input id="location" name="location" required aria-required="true" autocomplete="street-address" value="{{ form.location or '' }}" placeholder="Detached garage at insured property"><small>Keep the location specific to the reported loss.</small></div>
     </div>
   </div>
   <div class="form-section">
     <h2>Caller account</h2>
-    <div class="field"><label for="summary">Loss summary <span>Required</span></label><textarea id="summary" name="summary" required aria-required="true" minlength="20" rows="6" placeholder="Describe what happened and what was observed."></textarea><small>At least 20 characters. This becomes part of the audit record.</small></div>
+    <div class="field"><label for="summary">Loss summary <span>Required</span></label><textarea id="summary" name="summary" required aria-required="true" minlength="20" rows="6" placeholder="Describe what happened and what was observed.">{{ form.summary or '' }}</textarea><small>At least 20 characters. This becomes part of the audit record.</small></div>
   </div>
   <div class="form-actions"><a class="button button--quiet" href="/claims">Cancel</a><button class="button button--primary" type="submit">Create claim record</button></div>
 </form>

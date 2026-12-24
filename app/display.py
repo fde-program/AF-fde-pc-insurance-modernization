@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 # Codes the desk stores, in the words people use (client review, 23 Dec: "Ready Decision" read
@@ -70,3 +71,29 @@ def audit_details(details: object) -> str:
             value = "; ".join(f"{k.replace('_', ' ')} {v}" for k, v in value.items())
         parts.append(f"{label}: {value}")
     return ". ".join(parts)
+
+
+_RULE_ROW = re.compile(
+    r"^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*(\n|$)", re.M
+)
+_HEADING = re.compile(r"^([ \t]*)#{1,6}[ \t]+", re.M)
+_QUOTE = re.compile(r"^([ \t]*)>[ \t]?", re.M)
+
+
+def plain(value: object) -> str:
+    """Policy wording as plain text: no Markdown heading, bold, quote or table marks.
+
+    Works on any piece of a document (a cited passage is cut out of the middle), so it goes
+    line by line and never needs a mark's other half. Words are never dropped, only marks.
+    """
+    text = _RULE_ROW.sub("", str(value or ""))
+    text = _QUOTE.sub(r"\1", _HEADING.sub(r"\1", text)).replace("**", "")
+    lines = []
+    for line in text.split("\n"):
+        row = line.strip()
+        if row.startswith("|") or row.endswith("|"):
+            cells = [cell.strip() for cell in row.strip("|").split("|")]
+            cells = [cell for cell in cells if cell]
+            line = ": ".join(cells) if len(cells) == 2 else " · ".join(cells)
+        lines.append(line)
+    return "\n".join(lines)

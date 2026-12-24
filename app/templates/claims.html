@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <header class="page-head page-head--split">
-  <div><h1>Claim register</h1><p>Filter the inherited queue by state, policy, holder, or loss.</p></div>
+  <div><h1>Claim register</h1><p>Find a claim by status, policy, policyholder or loss.</p></div>
   {% if 'create_claim' in permissions %}<a class="button button--primary" href="/claims/new">Record first notice</a>{% endif %}
 </header>
 <form class="filter-bar filter-bar--claims" action="/claims" method="get" role="search">
