@@ -16,16 +16,20 @@ Luis confirmed on 23 Dec (4:11 PM) that his approval covers both, and Nadia's tw
 (23 Dec), which are boxes below. The 20 per hour is a placeholder until Dana answers.
 Added after that, from Kwame's question in chat (23 Dec): how an hour is counted (below). Sent to
 Luis on 23 Dec with Dana's answers.
+Changed on 24 Dec from Nadia's answer (23 Dec, 7:15 PM): a system account that tries to turn a
+draft down is now traced too (below). This changes what the ticket says, so it goes back to Luis
+for a fresh look (24 Dec).
 
 ## What changes
 
 When `POST /claims/{claim}/next-step/discard` is refused by the access check (T22: the signed-in
-person isn't an adjuster or may not view the claim), one audit entry is written. Requests stopped
-earlier are not traced here: no sign-in (nobody to name), a bad form token, or a system account.
-Those are already stopped (at sign-in for no sign-in or a system account, 401; a bad form token,
-403) and stay out of the audit log, so a stranger can't fill it.
+person isn't an adjuster or may not view the claim), one audit entry is written. A system account
+that tries it is traced too, with the same fields, under the same cap and the same strict claim
+number check (Nadia, 23 Dec). It is still stopped at sign-in (401), but the entry is written so
+someone can see that it happened. Requests with no sign-in (nobody to name) or a bad form token
+(403) are not traced and stay out of the audit log, so a stranger can't fill it.
 
-- **who**: the signed-in person, from the sign-in, never from the request;
+- **who**: the signed-in person or system account, from the sign-in, never from the request;
 - **when**: the server's time;
 - **action**: `next_step.discard_refused`, fixed by the route;
 - **claim**: the claim number exactly as sent, but only if it has the claim number shape
@@ -68,6 +72,9 @@ its own time, so an auditor can see where one hour ends and the next begins.
       claim number is stored as `not a claim number` (Nadia, 23 Dec; test).
 - [ ] A refusal writes no application log line of its own; a test checks the logs, as T22's does
       (Nadia, 23 Dec).
+- [ ] A system account that tries to turn a draft down is still refused, and one entry is written
+      with the same fields, cap and claim number check; the account name comes from the sign-in
+      (Nadia, 23 Dec; test with `fnol.bridge`).
 - [ ] Nadia gets the change to check before it ships, because it writes on a refusal.
 
 ## Open
@@ -76,5 +83,7 @@ its own time, so an auditor can see where one hour ends and the next begins.
   (approved by Luis, built after Week 3). Nothing changes here.
 - Is 20 an hour the right cap? Dana (23 Dec) has no firm figure yet: it stays a placeholder that
   can be changed.
-- Should a system account trying to turn a draft down be traced too? It is stopped at sign-in
-  today (no web sign-in for system accounts), so it leaves no entry. Asked Nadia, 23 Dec.
+- System accounts: answered by Nadia (23 Dec, 7:15 PM). Yes, trace them with the same fields, from
+  the sign-in and never from the request, under the same cap and strict claim number check.
+  Stopping them at sign-in is fine as long as someone can see it happened. Now in "What changes".
+  Sent back to Luis for a fresh look, 24 Dec.

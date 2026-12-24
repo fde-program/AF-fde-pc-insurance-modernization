@@ -25,6 +25,7 @@ def test_link_shows_the_in_force_date_on_260014(client):
     assert "(in force from Jan 1, 2026)" in line
     # the original version, never the amendment that came after the loss date
     assert "2026-10-28" not in line and "-A1" not in line
+    assert "Oct 28" not in line  # dates now render like "Oct 28, 2026"
 
 
 def test_link_date_matches_the_version_searched(client):
