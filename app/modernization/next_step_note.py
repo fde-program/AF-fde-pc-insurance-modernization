@@ -80,6 +80,8 @@ DONE_CLAIM = re.compile(
     r"(verified|added|reviewed|confirmed|completed?|done|finished|received|resolved|ready)\b",
     re.IGNORECASE,
 )
+# A "no", "not" or "never" can flip a fact into its opposite, so it gets the same rule.
+NEGATION = re.compile(r"\b(no|not|never|none|nothing|without|cannot)\b|n't\b", re.IGNORECASE)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
@@ -120,9 +122,9 @@ def _sentences(text: str) -> list[str]:
 def says_done_when_not(text: str, check: GapCheck) -> bool:
     facts = set(_sentences(_fact_text(check).replace("KEEP: ", "").replace("- ", "")))
     # the "Claim <number>:" lead-in is ours, not part of the sentence
-    lead_in = re.compile(rf"\bclaim\s+{re.escape(check.claim_number)}\s*:\s*", re.IGNORECASE)
+    lead_in = re.compile(rf"(\bclaim\s+)?{re.escape(check.claim_number)}\s*:\s*", re.IGNORECASE)
     said = _sentences(lead_in.sub("", text))
-    return any(DONE_CLAIM.search(x) and x not in facts for x in said)
+    return any((DONE_CLAIM.search(x) or NEGATION.search(x)) and x not in facts for x in said)
 
 
 # Reasons shown to the adjuster when the note is the plain template (see T19).

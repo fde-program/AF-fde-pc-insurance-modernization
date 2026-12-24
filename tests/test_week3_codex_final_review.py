@@ -8,10 +8,10 @@ import json
 
 import pytest
 
-from app.modernization.missing_item import find_missing
+from app.modernization.missing_item import NOT_MIGRATED_DWELLING, find_missing
 from app.modernization.next_request import _looked_at
 from app.modernization.next_step_note import REASON_HELD_BACK, draft_note
-from tests.test_t15_next_step_note import FakeModel, gap
+from tests.test_t15_next_step_note import GEN1, FakeModel, gap
 
 
 @pytest.mark.parametrize(
@@ -32,6 +32,25 @@ def test_ai_wording_that_adds_a_fact_falls_back_to_the_template(made_up):
     assert draft.source == "template" and draft.reason == REASON_HELD_BACK
     assert made_up not in draft.text
     assert "1 evidence record is waiting to be verified." in draft.text
+
+
+@pytest.mark.parametrize(
+    "flipped",
+    [
+        "Claim JVM-CL-260015: 1 record is not waiting.",
+        "Claim JVM-CL-260015: The old system never had the record.",
+        "Claim JVM-CL-260015: The dwelling limit is shown. No record is waiting to be verified.",
+    ],
+)
+def test_a_negation_can_only_repeat_a_fact_sentence(flipped):
+    check = gap(coverage=GEN1)
+    draft = draft_note(check, FakeModel(NOT_MIGRATED_DWELLING + " " + flipped))
+    assert draft.source == "template" and draft.reason == REASON_HELD_BACK
+
+
+def test_the_client_sentence_with_never_and_cant_still_passes():
+    draft = draft_note(gap(coverage=GEN1), FakeModel(NOT_MIGRATED_DWELLING + " Ask underwriting."))
+    assert draft.source == "ai"
 
 
 def test_plain_rewording_of_the_facts_is_still_used():
