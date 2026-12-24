@@ -63,6 +63,10 @@ class TransientError(ClientError):
     """Worth retrying: rate limit, server error, timeout or dropped connection."""
 
 
+class TimedOut(TransientError):
+    """The service didn't answer in time (or no time was left before the deadline)."""
+
+
 class PermanentError(ClientError):
     """Not worth retrying: bad request, auth, not found."""
 
@@ -182,7 +186,9 @@ class BedrockConverseAdapter:
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=timeout if timeout is not None else config.timeout_seconds,
             )
-        except (httpx.TimeoutException, httpx.TransportError) as exc:
+        except httpx.TimeoutException as exc:
+            raise TimedOut(type(exc).__name__) from None
+        except httpx.TransportError as exc:
             raise TransientError(type(exc).__name__) from None
         except httpx.HTTPError as exc:  # decoding errors, too many redirects, anything else
             raise PermanentError(type(exc).__name__) from None
@@ -327,7 +333,7 @@ class LLMClient:
             if deadline is not None:
                 timeout = min(timeout, deadline - self._clock())
                 if timeout < MIN_TRY_SECONDS:
-                    raise last or TransientError("no time left before the deadline")
+                    raise last or TimedOut("no time left before the deadline")
             try:
                 reply = self.adapter.send(request, self.config, timeout)
                 return LLMResponse(**{**_fields(reply), "attempts": attempt})

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 from datetime import date
 from urllib.parse import quote
@@ -12,13 +13,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from app.auth import (
     COOKIE_NAME,
     current_actor,
+    is_person,
     require_actor,
     require_permission,
     verify_csrf,
 )
 from app.db import connect
 from app.domain import ClaimStatus, DomainError, EvidenceStatus, Permission, Role
-from app.legacy.coverage import coverage_view
+from app.legacy.coverage import CoverageView, UnknownCoverageShape, coverage_view
 from app.modernization.claim_summary import search_notes, summarize_claim
 from app.modernization.evidence_prompt import required_coverage_note
 from app.modernization.missing_item import not_migrated_messages
@@ -26,7 +28,18 @@ from app.modernization.next_request import REFUSED, Suggestion, Unavailable, sug
 from app.modernization.next_step_note import NEXT_STEPS
 from app.modernization.policy_search import LIMIT_SECTIONS
 from app.routes.context import page_context
-from app.services.next_step_audit import Refused, record_draft_discarded
+from app.services.next_step_audit import (
+    CONTACT_REFUSED,
+    NOT_ADJUSTER,
+    NOTE_MAX,
+    REASONS,
+    ContactInNote,
+    NotAdjuster,
+    Refused,
+    discard_notes,
+    reason_counts,
+    record_draft_discarded,
+)
 
 router = APIRouter()
 
@@ -54,8 +67,9 @@ def welcome(request: Request):
 
 @router.post("/session")
 def set_session(request: Request, actor_id: str = Form(...)):
-    actor = request.app.state.repositories.get_actor(actor_id)
-    if actor is None:
+    repositories = request.app.state.repositories
+    actor = repositories.get_actor(actor_id) if is_person(repositories, actor_id) else None
+    if actor is None:  # unknown, or a system account: same answer
         raise HTTPException(status_code=400, detail="Unknown local role.")
     response = redirect("/", notice=f"Working as {actor.name}.")
     response.set_cookie(
@@ -136,16 +150,28 @@ def claims(request: Request, q: str = "", status_filter: str = ""):
 @router.get("/claims/new", response_class=HTMLResponse)
 def new_claim(request: Request, policy_number: str = ""):
     require_permission(request, Permission.CREATE_CLAIM)
-    policy = request.app.state.repositories.get_policy(policy_number) if policy_number else None
+    return _new_claim_page(request, {"policy_number": policy_number})
+
+
+def _new_claim_page(request: Request, form: dict[str, str], *, error: str = ""):
+    """The first-notice form. After a refusal it is shown again (422) with what was typed and
+    the reason next to the form: nothing typed ever goes into a URL."""
+    policies = [
+        policy
+        for policy in request.app.state.repositories.list_policies()
+        if policy["status"] == "ACTIVE"  # an expired or cancelled policy can't take a new notice
+    ]
     return templates(request).TemplateResponse(
         request,
         "claim_new.html",
         page_context(
             request,
             title="Record first notice",
-            selected_policy=policy,
-            policies=request.app.state.repositories.list_policies(),
+            policies=policies,
+            form=form,
+            form_error=error,
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if error else status.HTTP_200_OK,
     )
 
 
@@ -171,7 +197,14 @@ def create_claim(
             location=location,
         )
     except DomainError as exc:
-        return redirect("/claims/new", error=str(exc))
+        typed = {
+            "policy_number": policy_number,
+            "incident_date": incident_date,
+            "loss_type": loss_type,
+            "summary": summary,
+            "location": location,
+        }
+        return _new_claim_page(request, typed, error=str(exc))
     return redirect(f"/claims/{claim_number}", notice="First notice recorded.")
 
 
@@ -215,14 +248,25 @@ def claim_policy_search(
     return _claim_page(request, claim_number, q="", pq=pq)
 
 
-def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
+def _claim_page(
+    request: Request,
+    claim_number: str,
+    *,
+    q: str,
+    pq: str,
+    decision_form: dict[str, str] | None = None,
+    decision_error: str = "",
+):
     actor = require_permission(request, Permission.VIEW_CLAIM)
     claim = request.app.state.repositories.get_claim(claim_number)
     if claim is None:
         raise HTTPException(status_code=404, detail=REFUSED)
     # Supervisors use the adjuster role until Dana names one (README question 7). Checked here
     # on the server; other roles never get a summary, AI or not.
-    snapshot_view = coverage_view(claim["coverage_snapshot"])
+    try:
+        snapshot_view = coverage_view(claim["coverage_snapshot"])
+    except UnknownCoverageShape:  # show the page; the coverage block says it can't be read
+        snapshot_view = CoverageView(generation=0, lines=(), deductibles=())
     ai_summary = note_search = policy_search = next_step = None
     if actor.role is Role.ADJUSTER:
         state = request.app.state
@@ -273,13 +317,30 @@ def _claim_page(request: Request, claim_number: str, *, q: str, pq: str):
             ai_summary=ai_summary,
             next_step=next_step,
             next_actions=NEXT_STEPS,
+            discard_reasons=REASONS,
+            note_max=NOTE_MAX,
+            # T23: the turn-down notes show here, on the claim's own page, and nowhere else.
+            discard_notes=(
+                discard_notes(request.app.state.repositories, claim["claim_number"])
+                if actor.role is Role.ADJUSTER
+                else []
+            ),
             not_migrated=not_migrated_messages(claim["coverage_snapshot"]),
             uw_request=uw_request,
             note_search=note_search,
             policy_search=policy_search,
             transitions=transitions,
             evidence_statuses=[EvidenceStatus.VERIFIED.value, EvidenceStatus.REJECTED.value],
+            decision_form=decision_form or {},
+            decision_error=decision_error,
+            # no decision form to show it next to (say, decided meanwhile): show it at the top
+            **(
+                {"error": decision_error}
+                if decision_error and claim["status"] != ClaimStatus.READY_DECISION.value
+                else {}
+            ),
         ),
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT if decision_error else status.HTTP_200_OK,
     )
 
 
@@ -375,7 +436,12 @@ def decide_claim(
             approved_amount=approved_amount,
         )
     except (DomainError, ValueError) as exc:
-        return redirect(f"/claims/{claim_number}", error=str(exc))
+        # Show the claim again with what was typed and the reason next to the form (422); the
+        # rationale is never put in a URL.
+        typed = {"decision": decision, "approved_amount": approved_amount, "reason": reason}
+        return _claim_page(
+            request, claim_number, q="", pq="", decision_form=typed, decision_error=str(exc)
+        )
     return redirect(f"/claims/{claim_number}", notice="Human decision recorded.")
 
 
@@ -389,6 +455,9 @@ def system_evidence(request: Request):
             request,
             title="System evidence",
             audit=request.app.state.repositories.list_audit(),
+            discard_reason_counts=reason_counts(request.app.state.repositories),
+            ai_today=request.app.state.ai_spend.today(),
+            ai_on=request.app.state.ai_model is not None,
             tool_specs=request.app.state.tool_specs,
             operations=request.app.state.repositories.operations(),
         ),
@@ -521,16 +590,33 @@ def decide_draft(
 
 
 @router.post("/claims/{claim_number}/next-step/discard")
-def discard_next_step(request: Request, claim_number: str, csrf: str = Form(...)):
+def discard_next_step(
+    request: Request,
+    claim_number: str,
+    csrf: str = Form(...),
+    reason: str = Form(""),
+    note: str = Form(""),
+):
     """T22: note in the audit log that the adjuster turned the suggested note down.
 
     Who comes from the sign-in; the missing items are worked out on the server. The draft text
-    is never sent here or stored, and the claim is not changed.
+    is never sent here or stored, and the claim is not changed. T23: the reason and the optional
+    note come in the form body (never the URL); a bad reason or a long note gets the same refusal.
     """
     actor = require_actor(request)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     try:
-        record_draft_discarded(request.app.state.repositories, actor.id, claim_number)
-    except Refused as refused:
-        return JSONResponse({"recorded": False, "message": str(refused)}, status_code=404)
+        record_draft_discarded(request.app.state.repositories, actor.id, claim_number, reason, note)
+    except ContactInNote:
+        return JSONResponse({"recorded": False, "message": CONTACT_REFUSED}, status_code=422)
+    except NotAdjuster:
+        return JSONResponse({"recorded": False, "message": NOT_ADJUSTER}, status_code=403)
+    except Refused:
+        return JSONResponse({"recorded": False, "message": REFUSED}, status_code=404)
+    except sqlite3.Error:
+        # The desk couldn't write it: say so plainly, nothing about the request or the note.
+        return JSONResponse(
+            {"recorded": False, "message": "The desk couldn't note that right now. Try again."},
+            status_code=503,
+        )
     return JSONResponse({"recorded": True})

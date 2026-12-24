@@ -28,7 +28,7 @@ ACTORS = [
         "fnol.bridge",
         "FNOL Partner Bridge",
         "service_rep",
-        "Legacy intake bridge (system)",
+        "Partner connection (system)",
         "system",
     ),
 ]
@@ -274,6 +274,7 @@ PAYMENT_INSTRUCTIONS = [
 ]
 
 TABLES_IN_DELETE_ORDER = (
+    "discard_notes",
     "payment_instructions",
     "fnol_submissions",
     "mirror_import_rejects",
@@ -383,7 +384,7 @@ def seed_database(path: Path, *, force: bool = False) -> None:
                 "Migrated from AS400 DMS on 2026-01-15; intermediate status history "
                 "was not migrated."
                 if claim["migrated"]
-                else f"Seed created {claim['claim_number']}."
+                else "First notice recorded."
             )
             connection.execute(
                 """

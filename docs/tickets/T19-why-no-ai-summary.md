@@ -16,4 +16,5 @@ Done (21 Dec): reasons in `app/modernization/claim_summary.py`, tests in
       slow, service down, daily budget reached, or held back by our checks.
 - [x] Each reason has a test.
 - [x] The reason never includes claim details, prompt text or error internals.
-- [x] "Daily budget reached" is counted per day, so Dana can see how often it happens.
+- [x] "Daily budget reached" is counted per day, so Dana can see how often it happens: "AI summaries today" on the
+      System evidence page.

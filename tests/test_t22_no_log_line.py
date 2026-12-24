@@ -13,7 +13,7 @@ def test_discard_writes_no_application_log_line(client, caplog):
     token = csrf_from(client.get("/claims/JVM-CL-260015"))
     caplog.set_level(logging.DEBUG)
     caplog.clear()
-    assert client.post(URL, data={"csrf": token}).json() == {"recorded": True}
+    assert client.post(URL, data={"csrf": token, "reason": "other"}).json() == {"recorded": True}
     assert [r for r in caplog.records if r.name.startswith("loss_desk")] == []
     text = " ".join(r.getMessage() for r in caplog.records)
     assert "Eli Brooks" not in text and "eli.brooks" not in text

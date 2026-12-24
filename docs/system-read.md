@@ -20,6 +20,9 @@ _(seen)_ were also reproduced by running the desk.
   five, plus the work hand-out gap, since that's the morning job you described, each with rough
   effort so you can prioritise.
 
+Update 23 December: our proposed fixes, with effort and an order, are in the
+[risk-fix proposal](risk-fix-proposal.md).
+
 ## How a claim moves through the desk
 
 1. **Opened** by a service rep or through the 2019 partner feed. The policy's coverage at that

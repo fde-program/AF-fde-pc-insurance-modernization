@@ -6,13 +6,14 @@ As the Claims Operations Director, I want to know which kinds of gaps the Januar
 
 ## Status
 
-Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 10 of 11 done; the open boxes say why.
+Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 10 of 11 done; the open boxes say why. Update 23 Dec: the live-system steps are written and tested, so 11 of 11 are done. Running them on the live desk waits on Dana (question 10).
 
 Status on 9 Dec: Not started
 
 Pull requests:
 
 - [PR #8](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/8): these tickets (replaces PR #4)
+- [PR #72](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/72): the live-desk checks (and the risk-fix proposal)
 
 ## Background
 
@@ -52,8 +53,10 @@ checks on the live system after Friday (question 10 in the README). We'll hand o
 - [x] Old records keep their original values. We flag problems; we don't quietly change them.
       (nothing in app/ rewrites them; tests/test_legacy_data.py shows the old-format coverage and
       "Awaiting backfill" as stored)
-- [ ] Dana gets step-by-step checks her team can run on the live system to get real counts.
-      (Not done: no steps written yet; waiting on Dana: question 10; carried forward)
+- [x] Dana gets step-by-step checks her team can run on the live system to get real counts.
+      ([docs/live-data-checks.md](../live-data-checks.md): read-only steps and 19 checks, each
+      with the count the sample copy gives; every check run against a freshly seeded copy on 23
+      Dec and gave those counts. Running them on the live desk waits on Dana: question 10)
 
 ## Not in this ticket
 

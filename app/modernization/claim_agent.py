@@ -169,7 +169,7 @@ class ClaimReader:
 def _coverage_for_model(snapshot: dict[str, Any]) -> dict[str, Any]:
     try:
         view = coverage_view(snapshot)
-    except UnknownCoverageShape:
+    except (UnknownCoverageShape, ValueError, TypeError):
         return {"readable": False, "note": "The frozen coverage could not be read."}
 
     def line(item) -> dict[str, Any]:

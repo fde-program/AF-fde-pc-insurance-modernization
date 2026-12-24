@@ -25,10 +25,11 @@ def snapshot(app):
     )
 
 
-def discard(client, who="eli.brooks", claim=CLAIM):
+def discard(client, who="eli.brooks", claim=CLAIM, reason="not_needed_yet", note=""):
     choose_role(client, who)
     token = csrf_from(client.get(f"/claims/{CLAIM}"))
-    return client.post(f"/claims/{claim}/next-step/discard", data={"csrf": token})
+    data = {"csrf": token, "reason": reason, "note": note}  # T23: a reason is now required
+    return client.post(f"/claims/{claim}/next-step/discard", data=data)
 
 
 def entries(app):
@@ -43,7 +44,10 @@ def test_one_entry_with_who_when_claim_and_missing_items(client, app):
     assert entry["entity_type"] == "claim" and entry["entity_id"] == CLAIM
     assert entry["created_at"]
     details = json.loads(entry["details_json"])
-    assert details == {"missing_items": ["evidence_not_verified", "needs_verified_evidence"]}
+    assert details == {
+        "missing_items": ["evidence_not_verified", "needs_verified_evidence"],
+        "reason": "not_needed_yet",  # T23
+    }
 
 
 def test_no_draft_text_is_stored_and_the_claim_is_unchanged(client, app):
@@ -58,7 +62,15 @@ def test_no_draft_text_is_stored_and_the_claim_is_unchanged(client, app):
 def test_browser_cannot_choose_the_items_or_the_person(client, app):
     choose_role(client, "eli.brooks")
     token = csrf_from(client.get(f"/claims/{CLAIM}"))
-    client.post(URL, data={"csrf": token, "missing_items": "made_up", "actor_id": "priya.nair"})
+    client.post(
+        URL,
+        data={
+            "csrf": token,
+            "reason": "other",
+            "missing_items": "made_up",
+            "actor_id": "priya.nair",
+        },
+    )
     (entry,) = entries(app)
     assert entry["actor_id"] == "eli.brooks"
     assert "made_up" not in entry["details_json"]
@@ -75,7 +87,7 @@ def test_system_account_is_refused(client, app):
     from app.services.next_step_audit import Refused, record_draft_discarded
 
     try:
-        record_draft_discarded(app.state.repositories, "fnol.bridge", CLAIM)
+        record_draft_discarded(app.state.repositories, "fnol.bridge", CLAIM, "not_needed_yet")
     except Refused:
         pass
     else:
@@ -93,4 +105,4 @@ def test_the_record_shows_on_the_system_evidence_page(client, app):
     discard(client)
     choose_role(client, "theo.martin")
     page = client.get("/system").text
-    assert "next_step.draft_discarded" in page and CLAIM in page
+    assert "Draft turned down" in page and CLAIM in page
