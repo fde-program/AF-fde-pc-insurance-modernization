@@ -1,9 +1,10 @@
-# T24: Trace a refused attempt to turn a draft down
+# T24: Trace a refused attempt to turn a draft down or decide an agent change
 
 ## User story
 
-As Dana, I want a record each time someone is refused when they try to turn a draft down, so that
-my auditors can trace who tried, without the record holding anything about the claim.
+As Dana, I want a record each time someone is refused when they try to turn a draft down, or to
+approve or reject a change the claim agent proposed, so that my auditors can trace who tried,
+without the record holding anything about the claim.
 
 ## Status
 
@@ -21,7 +22,11 @@ Added after that, from Kwame's question in chat (23 Dec): how an hour is counted
 Luis on 23 Dec with Dana's answers.
 Changed on 24 Dec from Nadia's answer (23 Dec, 7:15 PM): a system account that tries to turn a
 draft down is now traced too, where the server already knows the account (below). This changes
-what the ticket says, so it went back to Luis for a fresh look on 24 Dec.
+what the ticket says, so it went back to Luis for a fresh look on 24 Dec. Luis was fine with it
+(24 Dec, 11:53 AM).
+Changed again on 24 Dec from Kwame's chat (11:18 AM): a refused approval decision on the Agent
+approvals page is the same kind of attempt, so it is traced the same way (below). Back with Luis
+for a fresh look, 24 Dec.
 
 ## What changes
 
@@ -40,14 +45,23 @@ the claim, and it refuses a system account. Each refusal there writes one audit 
   the same cap and the same strict claim number check. An unknown or unchecked account name
   writes nothing.
 
+- **Agent approval decisions** (Kwame, 24 Dec): `POST /approvals/{draft}` refuses anyone who
+  isn't an adjuster (Maya's direct attempt today). That refusal writes one entry too, under the
+  same rules as a person on the web desk: the sign-in and the form token are checked first, so no
+  sign-in or a bad token writes nothing. Today the role check comes before the token check on that
+  route, so building this means checking the token first. The draft isn't read to write it.
+
 - **who**: the signed-in person, or the system account the server already checked, never from the
   request;
 - **when**: the server's time;
-- **action**: `next_step.discard_refused`, fixed by the server;
+- **action**: `next_step.discard_refused`, or `agent_change.decision_refused` for an approval
+  decision, fixed by the server;
 - **claim**: the claim number exactly as sent, but only if it has the claim number shape
   (the whole value matches `JVM-CL-[0-9]{6}`, checked with a full match, the same rule the claim
   agent already uses). Anything else is stored
-  as the words `not a claim number`, never the text itself.
+  as the words `not a claim number`, never the text itself. For an approval decision the request
+  carries a draft number, not a claim number: it is stored only if it is a whole number, otherwise
+  as `not a draft number`, and the draft is not looked up.
 
 Nothing else in the entry comes from what the person typed. The entry doesn't say whether the claim
 exists or why the request was refused, and nothing about the claim is read to write it: the access
@@ -89,6 +103,11 @@ its own time, so an auditor can see where one hour ends and the next begins.
       `record_draft_discarded` with `fnol.bridge`: it is still refused, and one entry is written
       with the same fields, cap and claim number check. A web request with an `fnol.bridge` cookie
       gets 401 and writes nothing, and an unknown account name writes nothing.
+- [ ] A refused approval decision is traced (Kwame, 24 Dec). Test: a signed-in non-adjuster sends
+      approve straight to `POST /approvals/{draft}` with a valid form token. They still get the
+      "not your role" refusal, the draft and the claim are unchanged, and one entry is written
+      with action `agent_change.decision_refused`, who from the sign-in and the draft number. No
+      sign-in or a bad form token writes nothing. Counts toward the same 20 an hour.
 - [ ] Nadia gets the change to check before it ships, because it writes on a refusal.
 
 ## Open
@@ -102,3 +121,5 @@ its own time, so an auditor can see where one hour ends and the next begins.
   Stopping them at sign-in is fine as long as someone can see it happened. Now in "What changes":
   traced at the service refusal, where the server knows the account, not at the web 401. Sent
   back to Luis for a fresh look, 24 Dec.
+- Approval decisions: asked by Kwame (24 Dec, 11:18 AM). Added to "What changes" and as a box.
+  Sent back to Luis for a fresh look, 24 Dec.
