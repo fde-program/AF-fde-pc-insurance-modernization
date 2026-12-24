@@ -21,7 +21,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T21 | [Prove it finds the right gap](T21-prove-it-finds-the-gap.md) | Approved (21 Dec, after fixes) | Waiting on Dana's go-ahead for the live run |
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
-| T24 | [Trace a refused attempt to turn a draft down](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Back with Luis for the 24 Dec change; to build after Week 3; asked by Kwame |
+| T24 | [Trace a refused attempt to turn a draft down or decide an agent change](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Back with Luis for the 24 Dec changes (system accounts; approval decisions); to build after Week 3; asked by Kwame |
 
 # Week 2 tickets: finding the right policy wording
 
