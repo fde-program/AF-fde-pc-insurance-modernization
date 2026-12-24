@@ -74,8 +74,8 @@ Friday is a live demo. You tick these off yourself:
       from the old system, so it can't be shown." They show no amount, and nothing suggests
       whether the loss is or isn't covered. (Not done: Dana ticks this herself; no record in the repo; carried forward)
 - [ ] Nothing the summaries or answers say sounds like a decision (approve, deny, pay). (Not done: Dana ticks this herself; no record in the repo; carried forward)
-- [ ] With the AI switched off, you see the full evidence notes and an "AI summary unavailable"
-      message, and the desk keeps working. (Not done: Dana ticks this herself; no record in the repo; carried forward)
+- [ ] With the AI switched off, you see the full evidence notes and the message "AI summaries
+      are switched off. The full evidence record is below.", and the desk keeps working. (Not done: Dana ticks this herself; no record in the repo; carried forward)
 - [ ] We show the reading-time check from T3: times with and without the summary, and any misses,
       if Dana confirms the targets and a supervisor's hour; otherwise it moves to next week. (Waiting
       on Dana: question 3 / a supervisor's hour; the kit is ready in

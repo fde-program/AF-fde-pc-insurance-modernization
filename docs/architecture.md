@@ -18,9 +18,9 @@ Polaris extract files             payment_instructions outbox
 
 Modernization seams
   -> deterministic ModelGateway fallback
-  -> keyword EvidenceRetriever
+  -> local concept EvidenceRetriever (T4; the keyword one is kept as its baseline)
   -> read-only tool schemas
-  -> empty workflow checkpoint protocol
+  -> SQLite checkpointer for paused claim-agent runs (Week 3)
   -> relational relationship export (predates bridge/outbox/mirror tables)
 ```
 
@@ -34,7 +34,7 @@ Modernization seams
 
 ## Honest limits
 
-SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The keyword retriever is not Chroma or semantic retrieval. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application has no production identity provider, network integration, hosted telemetry backend, cloud resources, or external document store.
+SQLite is not PostgreSQL. It serializes writes differently, lacks comparable operational behavior, and is not a production scaling claim. The evidence-note search is local word groups and scoring, not Chroma or an embedding model. The relationship export is not Neo4j or GraphRAG. The deterministic gateway is not a model. The outbox dispatcher writes a local ledger file; it is not Kafka, a broker, or a payments connection. The Polaris mirror is fed by committed fixture files; there is no live policy-administration feed. The application's only network calls go to the AI model service (summaries, the claim agent, policy search by meaning), and each is off unless switched on. It has no production identity provider, hosted telemetry backend, cloud resources, or external document store.
 
 ## Inherited constraints
 

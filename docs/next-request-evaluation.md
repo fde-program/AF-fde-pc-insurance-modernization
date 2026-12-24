@@ -19,5 +19,6 @@ email address.
 - The notes here come from an offline stand-in that repeats the facts. They prove the checks and
   the fallback work, not how well a real model words a note. A live run on Bedrock is still to do.
 - "Not sure" counts a case where the check said it couldn't read the coverage, status or
-  evidence (T21). It is 0 on both sets: every case here is readable. The open questions from T13
-  (required evidence types, when a claim counts as stuck) could add cases.
+  evidence (T21). It is 0 on both sets: every case here is readable. The open question from T13
+  (when a claim counts as stuck) could add cases. Required evidence types were settled on 23 Dec:
+  Luis kept two verified records as the only rule.
