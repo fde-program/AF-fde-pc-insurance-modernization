@@ -78,4 +78,5 @@ for good, in how the desk shows them, not by fixing the data:
 | Frozen old coverage | Claim keeps its snapshot; policy fixes reach new claims only |
 
 None of the open claims has any of these gaps in the sample. Real counts on the live system wait
-on Dana (question 10).
+on Dana (question 10); the read-only steps to get them are in
+[live-data-checks.md](live-data-checks.md).
