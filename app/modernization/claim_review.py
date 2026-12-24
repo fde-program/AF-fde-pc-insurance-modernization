@@ -147,6 +147,12 @@ class ClaimDesk:
             # recording the decision and running it: finish the recorded decision (the
             # request id keeps the write to one). A different decision is never applied.
             if paused and draft["status"] == status and draft["reviewer_id"] == reviewer.id:
+                if status == "approved" and self._claim_moved_since(draft):
+                    raise ReviewError(
+                        "This claim's status changed after the approval was saved, so the "
+                        "approval wasn't applied. Ask the agent again if the change is still "
+                        "needed."
+                    )
                 return self._resume(draft, config)
             raise ReviewError(f"Draft {draft_id} was already decided.")
         if not paused:
@@ -161,13 +167,24 @@ class ClaimDesk:
             ).rowcount
             if updated != 1:
                 raise ReviewError(f"Draft {draft_id} was already decided.")
+            # The claim's latest history row when the decision was saved: "Finish" uses it to
+            # tell whether the claim moved on afterwards (row ids, not second-level times).
+            last_event = connection.execute(
+                "SELECT MAX(e.id) FROM claim_events e JOIN claims c ON c.id = e.claim_id"
+                " WHERE c.claim_number = ?",
+                (draft["claim_number"],),
+            ).fetchone()[0]
             record_audit(
                 connection,
                 actor_id=reviewer.id,
                 action=f"agent_draft.{status}",
                 entity_type="claim",
                 entity_id=draft["claim_number"],
-                details={"draft_id": draft_id, "reason": reason or None},
+                details={
+                    "draft_id": draft_id,
+                    "reason": reason or None,
+                    "last_event_id": last_event or 0,
+                },
                 created_at=now,
             )
         return self._resume(self._draft(draft_id), config)
@@ -194,6 +211,41 @@ class ClaimDesk:
                 waiting, draft["thread_id"], draft["request_id"], draft["requester_id"]
             )
         return result
+
+    def _claim_moved_since(self, draft: dict[str, Any]) -> bool:
+        """True if someone else changed the claim's status after this approval was saved.
+
+        Finishing an interrupted approval must not apply it to a claim that has moved on: the
+        adjuster approved the claim as it was. A status change made by this approval itself
+        (its request id is already in write_requests) doesn't count; finishing it changes nothing.
+        """
+        args = json.loads(draft["proposed_json"])
+        key = f"{draft['request_id']}:{draft['claim_number']}:{args.get('target_status')}"
+        with connect(self.database_path) as connection:
+            if connection.execute(
+                "SELECT 1 FROM write_requests WHERE idempotency_key = ?", (key,)
+            ).fetchone():
+                return False
+            mark = connection.execute(
+                "SELECT json_extract(details_json, '$.last_event_id') FROM audit_log"
+                " WHERE action = 'agent_draft.approved' AND entity_id = ?"
+                " AND json_extract(details_json, '$.draft_id') = ? ORDER BY id DESC LIMIT 1",
+                (draft["claim_number"], draft["id"]),
+            ).fetchone()
+            status_change = (
+                "SELECT 1 FROM claim_events e JOIN claims c ON c.id = e.claim_id"
+                " WHERE c.claim_number = ? AND e.event_type IN ('STATUS_CHANGED', 'HUMAN_DECISION')"
+            )
+            if mark is not None and mark[0] is not None:
+                moved = connection.execute(
+                    status_change + " AND e.id > ? LIMIT 1", (draft["claim_number"], mark[0])
+                ).fetchone()
+            else:  # approvals saved before the mark existed: strictly later times only
+                moved = connection.execute(
+                    status_change + " AND e.created_at > ? LIMIT 1",
+                    (draft["claim_number"], draft["decided_at"]),
+                ).fetchone()
+        return moved is not None
 
     def _draft(self, draft_id: int) -> dict[str, Any]:
         with connect(self.database_path) as connection:

@@ -45,7 +45,12 @@ per proposed change), and the adjuster's decision resumes it in the same convers
   record, so removing the pause can't let a write through.
 - Paused runs are kept in a SQLite checkpointer (`.local/agent-checkpoints.db`), so a change
   asked for in the afternoon can be approved the next morning after a restart. Resuming a
-  run that is no longer there fails loudly and changes nothing.
+  run that is no longer there fails loudly and changes nothing. Finishing an interrupted approval
+  is refused if the claim's status changed after the approval was saved, so an approval is
+  never applied to a claim that has moved on. Known limit: the check runs just before the
+  write, not inside it, so a change landing in those milliseconds isn't caught; the normal
+  Approve button has the same gap. The server still refuses any move the claim's current status
+  doesn't allow. Closing it fully means checking inside the write itself (after Week 3).
 - The status change is keyed by the server's request id, stored in the same transaction, so
   a retry or a repeated resume moves the claim once.
 
