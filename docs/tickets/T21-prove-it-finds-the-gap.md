@@ -5,6 +5,14 @@
 As Dana, I want numbers showing the assistant finds the right missing item, misses included, so
 that I can judge it before adjusters rely on it.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- No go-ahead yet, so there is no live run: the checklist facts are not sent to Bedrock, and the
+  offline results stand.
+
 ## Status
 
 Approved by Luis (21 Dec, after fixes). Waiting on Dana's go-ahead for the live run. The offline part is done: results in

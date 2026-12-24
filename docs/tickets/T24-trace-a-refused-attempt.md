@@ -6,9 +6,17 @@ As Dana, I want a record each time someone is refused when they try to turn a dr
 approve or reject a change the claim agent proposed, so that my auditors can trace who tried,
 without the record holding anything about the claim.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- The cap is 20 entries an hour per person or system account, a placeholder until Dana gives a
+  figure.
+
 ## Status
 
-Approved 23 Dec; changed 24 Dec, back with Luis.
+Approved 23 Dec; changed 24 Dec; approved again by Luis on 24 Dec (12:13 PM).
 
 To build. Kwame asked for it in chat on 23 Dec: today a refusal leaves no trace, because the web
 server's request log has the address and the result but no person, and the audit log only records
@@ -25,8 +33,9 @@ draft down is now traced too, where the server already knows the account (below)
 what the ticket says, so it went back to Luis for a fresh look on 24 Dec. Luis was fine with it
 (24 Dec, 11:53 AM).
 Changed again on 24 Dec from Kwame's chat (11:18 AM): a refused approval decision on the Agent
-approvals page is the same kind of attempt, so it is traced the same way (below). Back with Luis
-for a fresh look, 24 Dec.
+approvals page is the same kind of attempt, so it is traced the same way (below). Luis approved
+this version on 24 Dec (12:13 PM) and asked to keep the ticket as it is: an approval-decision
+entry holds who, when, the fixed action name and the draft number, and no reason.
 
 ## What changes
 
