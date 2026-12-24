@@ -129,7 +129,8 @@ def test_the_check_leaves_ordinary_claim_facts_alone(paths):
 
 
 def test_a_reviewer_who_cannot_see_the_claim_changes_nothing(paths, monkeypatch):
-    d = ClaimDesk(paths[0], paths[1], model=model(propose("Intake is complete.")))
+    turns = (propose("Intake is complete."), AIMessage(content="Not changed."))
+    d = ClaimDesk(paths[0], paths[1], model=model(*turns))
     ask(d)
     (draft,) = d.drafts()
 
@@ -141,9 +142,7 @@ def test_a_reviewer_who_cannot_see_the_claim_changes_nothing(paths, monkeypatch)
         return real(self, actor_id, claim_number)
 
     monkeypatch.setattr(claim_agent.ClaimReader, "_claim_for", reviewer_blocked)
-    try:
-        d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="approve")
-    except Exception:  # a refusal may surface as an error; either way nothing may change
-        pass
+    # The guard turns the refusal into the usual "not allowed" result; nothing may change.
+    d.review(draft_id=draft["id"], reviewer_id="eli.brooks", decision="approve")
     assert claim(paths)["status"] == "SUBMITTED"
     assert status_changes(paths) == []
