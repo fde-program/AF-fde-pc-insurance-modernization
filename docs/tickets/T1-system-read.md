@@ -43,7 +43,8 @@ without a code walkthrough.
 ## Not in this ticket
 
 Fixing what we find. After Friday we'll propose fixes for the serious risks, with rough effort,
-for Dana to prioritise.
+for Dana to prioritise. Update 23 Dec: the proposal is
+[docs/risk-fix-proposal.md](../risk-fix-proposal.md), covering all twelve risks.
 
 ## Pointers
 
