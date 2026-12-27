@@ -1,16 +1,14 @@
 # Week 4 build plan (for the developer)
 
-Status: draft, 27 Dec 2026, waiting on Bea's sign-off of the tickets (Mon 28 Dec). Build in this
+Status: draft, 27 Dec 2026, revised after the reviewer's pass, waiting on Bea's sign-off of the tickets (Mon 28 Dec). Build in this
 order, Mon 28 to Thu 31 Dec; the pull request to main is due Thu 31 Dec at noon. Steps and
-marks: [step list](step-list.md). Tickets: [T26 to T35](../tickets/README.md).
+marks: [step list](step-list.md). Tickets: [T26 to T36](../tickets/README.md).
 
 ## Before anything else
 
-1. **The suite is red after the Week 4 pack.** Nine tests in `tests/test_claims_set.py` error with
-   `sqlite3.OperationalError: table agent_drafts already exists`. The pack's fixture (line 45)
-   creates `agent_drafts` to stand for "a learner's own table", and Week 3 added that table to
-   `app/db.py`. Change the fixture's table name (for example `my_week3_notes`) and its check at
-   line 187. That file isn't pinned by `tests/test_handoff.py`; the pinned files are the ADRs,
+1. **Done: the suite was red after the Week 4 pack.** Nine tests in `tests/test_claims_set.py`
+   errored with `table agent_drafts already exists`. The pack's stand-in table is now `my_drafts`
+   (8164be4). That file isn't pinned by `tests/test_handoff.py`; the pinned files are the ADRs,
    `handoff/example-engineering-evidence.json` and
    `tests/test_{modernization_baseline,security,fnol_v1,outbox}.py`. Don't touch those.
 2. **Run the masking tool once** so `.local/storm/masked/` and `.local/storm/photo_facts.json`
@@ -28,16 +26,25 @@ marks: [step list](step-list.md). Tickets: [T26 to T35](../tickets/README.md).
 
 | Order | Ticket | Hours | Lands in |
 | --- | --- | --- | --- |
-| 1 | T26 Start from what works | 1 | `tests/test_claims_set.py` (fixture only), `app/modernization/policy_search.py` (`DOCUMENT_FOLDERS` adds `fixtures/claims_set/policy_documents`), `app/storm_pipeline/lookup.py` |
-| 2 | T27 Storm review graph | 2.5 | `app/storm_pipeline/state.py`, `graph.py`, `store.py`, `write.py`, `scripts/storm_run.py`, `docs/week4/storm-graph.md` (printed diagram) |
+| 1 | T26 Start from what works | 0.5 | `app/modernization/policy_search.py` (`DOCUMENT_FOLDERS` adds `fixtures/claims_set/policy_documents`), `app/storm_pipeline/lookup.py` |
+| 2 | T27 Storm review graph | 3 | `app/storm_pipeline/state.py`, `graph.py`, `store.py`, `write.py`, `events.py` (`report:` and `paper:` keys), `scripts/storm_run.py`, `docs/week4/storm-graph.md` (printed diagram) |
 | 3 | T28 Only masked photos | 1 | `app/storm_pipeline/photos.py` (wraps `storage.agent_photo`) |
 | 4 | T29 Complete file | 1.5 | `app/storm_pipeline/parts.py` (location to part), `complete.py`, `request_draft.py` |
-| 5 | T31 Flags | 2.5 | `app/storm_pipeline/checks/` (`photo_facts.py`, `papers.py`, `history.py`, `instructions.py`, `report_match.py`) |
-| 6 | T30 Photo look | 2.5 | `app/storm_pipeline/photo_look.py`, `known_answers.json` under `tests/fixtures/storm/`, `scripts/storm_photo_eval.py` |
+| 5 | T31 Flags | 3 | `app/storm_pipeline/checks/` (`photo_facts.py`, `papers.py`, `history.py`, `instructions.py`, `report_match.py`) |
+| 6 | T30 Photo look | 2 | `app/storm_pipeline/photo_look.py`, `known_answers.json` under `tests/fixtures/storm/`, `scripts/storm_photo_eval.py` |
 | 7 | T32 Reply mid-check, restart | 1.5 | `graph.py` (evidence version), `store.py` (photo cache), tests |
-| 8 | T33 Holds and limits | 1.5 | `app/storm_pipeline/holds.py`, `limits.py` |
+| 8 | T33 Holds and limits | 2 | `app/storm_pipeline/holds.py`, `limits.py`, `app/routes/storm_holds.py` (set, lift, retry, model switch; behind `app/auth.py`) |
 | 9 | T34 Cost per claim | 1 | `scripts/storm_cost.py`, `docs/week4/storm-cost.md` |
+| 10 | T36 Replay a storm morning, one photo live | 2 | `scripts/storm_replay.py` |
+| 11 | Real-model run: T30 evaluation, T34 measured cost | 0.5 | by hand, within the day's budget |
+| 12 | Pull request Design part (choice, client fact, ruled out, cost, guard), readout, deck | 1.5 | pull request description, readout, deck |
+| 13 | Review pass before pushing | 1 | the five checks, plus the tools' own tests |
 | after 31 Dec | T35 Question a flagged claim (5 Jan) | 4 | `app/storm_pipeline/question_agent.py`, reusing `app/modernization/claim_agent.py` patterns |
+
+Total: **20.5 hours to Thu 31 Dec at noon. Tight.** The second look on a stronger model is
+already in the backlog. If we are behind on Wednesday evening, cut in this order and say so in the
+pull request: T31's cross-claim invoice and safety rows; T33's model switch page (use an
+environment setting); T36's real-model switch.
 
 T31 comes before T30 on purpose: it needs no model, so the whole graph works with the model off
 before any call is added.
@@ -50,11 +57,13 @@ app/storm_pipeline/
   state.py          StormReview TypedDict, reducers, envelopes
   graph.py          build(checkpointer) -> compiled graph, with recursion_limit 25
   lookup.py         submission id -> claim number, read-only (fnol_submissions)
-  facts.py          load step: claim, coverage_view, paper fields, photo ids, history
+  events.py         report: and paper: event keys, through job_runner.enqueue()
+  facts.py          load step: claim, coverage_view, paper fields, photo ids, history from the
+                    app's claims table (seeded claims and claims_set load)
   store.py          .local/storm/pipeline.sqlite: photo looks, holds, hold log, evidence version
   photos.py         photo gate; the only place that calls storage.agent_photo
-  parts.py          loss location -> fixed part label
-  photo_look.py     cheap call, second look, no-model path
+  parts.py          loss location -> location group -> part (table in T29)
+  photo_look.py     brightness pre-check lives in photo_facts; cheap call, no-model path
   complete.py       what's missing, most important first
   checks/           plain-code flags (T31)
   request_draft.py  template draft; sees RequestView only
@@ -142,7 +151,7 @@ class PhotoLookRequest(TypedDict):  # what crosses to the model
     photo_id: str  # for our bookkeeping; not put in the prompt text
     masked_sha256: str  # must match agent_inputs.json
     reported_part: str  # fixed label
-    tier: Literal["cheap", "second"]
+    tier: Literal["cheap"]  # a stronger model is backlog
     tokens_left: int  # checked before the call
 
 
@@ -161,7 +170,7 @@ class PhotoLookResult(TypedDict):  # what comes back, validated against fixed la
     long_standing_signs: Literal["yes", "no", "unclear"]
     stories: Literal["one", "two_or_more", "unclear"]
     wall: Literal["siding", "brick", "other", "unclear"]
-    tier: Literal["cheap", "second", "none"]
+    tier: Literal["cheap", "none"]
     tokens_in: int
     tokens_out: int
 
@@ -182,12 +191,15 @@ T35 (5 Jan) adds `QuestionRequest` (claim, finding id, question text, asker from
 
 `load` -> `decided?` (yes: `end_decided`) -> `hold_check` (held: `end_held`) -> `photo_gate` ->
 `reported_part` -> `photo_facts` -> fan-out `photo_look` per photo with `Send`, `max_concurrency`
-4 -> `second_look` only for `unclear` -> `complete` -> `paper_checks` -> `history_checks` ->
+4 (an `unclear` answer is listed for a person) -> `complete` -> `paper_checks` -> `history_checks` ->
 `instruction_check` -> `report_match` -> `limits` (over: `needs_person`) -> `request_draft` ->
-`write_findings` -> end. A `return` job goes from `load` straight to the step in
-`payload["step"]`, then to `write_findings`.
+`write_findings` -> end. "Decided?" and "held?" are conditional edges out of `load` and
+`hold_check`, not nodes. A `return` job goes `load` -> `hold_check` -> the step in
+`payload["step"]` -> `write_findings`. A reply, paper or photo job takes the full route; the photo
+cache means only new photos cost a call.
 
-Retry policy only on `load`, `photo_look` and `second_look` (transient errors, 2 tries). None on
+Retry policy only on `load` and `photo_look` (transient errors, 2 tries). Every model attempt is
+counted as spend, and the budget is checked again before a retry. None on
 `write_findings` or `request_draft`; they are safe to repeat because the runner re-runs a step that
 crashed partway.
 
@@ -198,16 +210,17 @@ files (`tests/test_storm_*.py`). All of them run with the model off or a fake mo
 
 | Ticket | Test file | Tests |
 | --- | --- | --- |
-| T26 | `tests/test_claims_set.py`, `tests/test_storm_lookup.py`, `tests/test_policy_search_new_folder.py` | all 9 claims-set tests pass; a new-folder policy is found; Week 2 scores unchanged; `RB-7801` maps to its claim number; unknown id is "not loaded"; locked database gives the plain message |
-| T27 | `tests/test_storm_graph.py` | RB-7801 full run, step order; same event twice runs once; `return` job runs only the named step; every edge is in the printed diagram; reducer keeps both steps' findings; rerun replaces by id; decided claim stops after load; write crash gives five findings not seven; three failures mark the job failed; no decision words |
+| T26 | `tests/test_storm_lookup.py`, `tests/test_policy_search_new_folder.py` | a new-folder policy is found; Week 2 scores unchanged; `RB-7801` maps to its claim number; unknown id is "not loaded"; locked database gives the plain message |
+| T27 | `tests/test_storm_graph.py` | RB-7801 full run, exact node order from T27; a `paper:` event for JVM-EV-262218 runs `paper_checks` and writes the two-totals finding, twice is one job; RB-7814 `report:` event with no photos skips `photo_look`; same event twice runs once; `return` job runs only the named step; every edge is in the printed diagram; reducer keeps both steps' findings; rerun replaces by id; decided claim stops after load; write crash gives five findings not seven; three failures mark the job failed; no decision words |
 | T28 | `tests/test_storm_photo_gate.py` | P29 bytes match the masked hash and the box is black; the original is refused and no call is made; a photo missing from `masks.json` skips `photo_look`; no original path in any checkpoint; a changed masked copy is refused; no masked folder means code-only checks |
-| T29 | `tests/test_storm_complete.py` | RB-7811 with P24 only lists the daylight siding photo first; after P25 it's gone and the draft is withdrawn; RB-7802 has nothing missing; the draft step's input has only `submission_id` and `missing`; no-model wording; unknown location maps to "other" |
-| T30 | `tests/test_storm_photo_look.py` | P24 caught by the brightness check with no call, then 2 `photo_look` and 0 `second_look` on RB-7811 with the known answers; `unclear` triggers one second look; still unclear gives "needs a person" and no third call; cached photo makes no call; a reply outside the labels is discarded; the prompt holds bytes and the part label only; model off makes no call |
-| T31 | `tests/test_storm_flags.py` | one test per "Flags" row and per "Doesn't flag" row in T31; RB-7814 shows the roofer's note; RB-7817 changes no evidence status; rerun gives the same ids; RB-7815 not flagged; a bad date writes "couldn't read" |
-| T32 | `tests/test_storm_reply_restart.py` | RB-7811 reply during the first job: first job complete, reply job looks at P25 only, draft withdrawn; same reply twice is one job; crash after `photo_look` doesn't repeat the call; spend counted once; P05's plate is black; a text-only reply makes no call |
-| T33 | `tests/test_storm_holds_limits.py` | held claim stops at `hold_check` with no call; another adjuster's lift is refused and logged; setter's lift works and is logged; 5 photos give 4 looks; over-budget claim stops calls and gets "needs a person"; loop stops at the recursion limit; at most 4 looks in flight; unreadable holds store means held |
-| T34 | `tests/test_storm_cost.py` | per-claim total equals the sum of calls incl. reruns; "cheap model only" listing; no-photo claim is $0; no personal detail in the report; missing usage is "unknown" |
-| T35 | `tests/test_storm_question.py` (5 Jan) | flag page shows both INV-3105 copies; rejection stores who, when, why and queues a return; past-claims tool runs for RB-7812; unknown tool or other claim refused; no decision words or personal detail |
+| T29 | `tests/test_storm_complete.py` | RB-7811 with P24 only lists the daylight siding photo first; after P25 it's gone and the draft is withdrawn; RB-7802 has nothing missing; the 29 location values map as in T29's table and RB-7807 is `window`; the draft step's input has only `submission_id` and `missing`; no-model wording; unknown location maps to "other" |
+| T30 | `tests/test_storm_photo_look.py` | RB-7811 with all three photos on file: P24 caught in `photo_facts` with no call, then 2 `photo_look` calls; `unclear` gives "needs a person" and no second call; a timeout then success counts two calls; cached photo makes no call; a reply outside the labels is discarded; the prompt holds bytes and the part label only; model off makes no call |
+| T31 | `tests/test_storm_flags.py` | one test per "Flags" row and per "Doesn't flag" row in T31, each checking the node in `steps_ran` and the set loaded (`storm`, `--practice` or `--all`); RB-7814 shows the roofer's note; RB-7817 changes no evidence status and is not quoted; RB-7812's past-claim note has no status word; RB-7804 shows JVM-CL-260016, matches nothing on `AS400-000000`, never shows $0; rerun gives the same ids; RB-7815 not flagged; a bad date writes "couldn't read" |
+| T32 | `tests/test_storm_reply_restart.py` | RB-7811 reply during the first job: first job complete, reply job starts `load`, `hold_check` and looks at P25 only, draft withdrawn; same reply twice is one job; crash after `photo_look` doesn't repeat the call; spend counted once; P05's plate is black; a text-only reply makes no call |
+| T33 | `tests/test_storm_holds_limits.py` | held claim stops at `hold_check` with no call; a held claim's reply job stops there too; no sign-in or bad form token changes nothing; the model switch makes `photo_look` call nothing and is logged; another adjuster's lift is refused and logged; setter's lift works and is logged; 5 photos give 4 looks; 15,000-token calls: first made, second refused by the pre-call rule, "needs a person"; loop stops at the recursion limit; at most 4 looks in flight; unreadable holds store means held |
+| T34 | `tests/test_storm_cost.py` | per-claim total equals the sum of calls incl. reruns and retries; "cheap model only" vs "sent to a person"; storm total and worst case at the cap; no-photo claim is $0; no personal detail in the report; missing usage is "unknown" |
+| T36 | `tests/test_storm_replay.py` | 12-claim replay with the model off: every job done or waiting, `steps_ran` per event kind as the step list; second replay queues nothing; live P25 drop runs one job, `photo_gate` before `photo_look`, draft withdrawn; output has ids and counts only |
+| T35 | `tests/test_storm_question.py` (5 Jan) | flag page shows both INV-3105 copies with no model call; rejection takes who from the sign-in and the return job runs `paper_checks` only; past-claims tool runs once for RB-7812 and returns no status, reason or amount; claim 250902 shown as not migrated; unknown tool or other claim refused; no decision words or personal detail |
 
 Also run before every push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`,
 `uv run python -m scripts.check_docs`, gitleaks, and the tools' own tests
@@ -230,3 +243,8 @@ Also run before every push: `uv run ruff check .`, `uv run ruff format --check .
   script does. Add `pillow==13.0.0` (the tool's pin) to the project, and run the check on the
   masked copy's bytes from `agent_photo`, never on the original.
 - `000000` as a batch and `AS400-000000` as a case reference mean "unknown". Never match them.
+- History comes from the app's `claims` table, not only `past_claims.jsonl`. RB-7804's policy has
+  seeded claims JVM-CL-260016 (open, kitchen, 28 Oct) and JVM-CL-250902 (generation 1, limit 0 =
+  not migrated, the client's exact sentence). Read coverage only through `coverage_view`.
+- The tools' finding kinds are fixed (`evidence`, `fraud_flag`, `policy_note`); keep the word
+  "fraud" out of the text itself.

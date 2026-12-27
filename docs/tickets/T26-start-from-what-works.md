@@ -7,14 +7,14 @@ the storm claims before anything new is built on them, so that nobody builds on 
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. First build item. Estimate: **1 hour**.
+Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. First build item. Estimate: **0.5 hours** (the test fix is already in, 8164be4).
 
 ## What we found (27 Dec)
 
-- **The test suite is not clean after the Week 4 pack.** Nine tests in `tests/test_claims_set.py`
-  error with `sqlite3.OperationalError: table agent_drafts already exists`. The pack's test makes
-  its own `agent_drafts` table to stand for "a learner's own table", but Week 3 already added that
-  table to the app's schema (`app/db.py`). Every other test passes.
+- **The test suite was not clean after the Week 4 pack. Fixed.** Nine tests in
+  `tests/test_claims_set.py` errored with `sqlite3.OperationalError: table agent_drafts already
+  exists`: the pack's test made its own `agent_drafts` table to stand for "a learner's own table",
+  but Week 3 already owns that table. The stand-in is now `my_drafts` (8164be4).
 - **Week 2 policy search can't see 70 of the 100 storm homes.** Their policy documents are only in
   `fixtures/claims_set/policy_documents/` (138 files). The search reads
   `fixtures/policy_documents/` only. The first 12 storm claims are all covered; claims 13 to 100
@@ -25,8 +25,8 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. First build item. Estimate: **1 h
 
 ## What changes
 
-- The pack's test uses a table name the app doesn't own, so it still proves "your own table is
-  left alone".
+- Done: the pack's test uses a table name the app doesn't own (`my_drafts`), so it still proves
+  "your own table is left alone".
 - The policy search reads both folders. Week 2's evaluation results don't change, because the old
   folder's documents are the same.
 - A lookup from submission id to claim number, read-only, for the storm pipeline.

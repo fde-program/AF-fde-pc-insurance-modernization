@@ -8,26 +8,36 @@ intake) signs the tickets. The pull request to main is due Thursday 31 December 
 adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks and limits:
 [step list](../week4/step-list.md). Developer's plan: [build plan](../week4/build-plan.md).
 
-**Status: draft.** To Bea Lindqvist for sign-off on Monday 28 December, after Frank's first pass.
-Nothing has been sent yet; Frank and Bea start on 28 December.
+**Status: draft, revised 27 Dec after our reviewer's pass.** To Bea Lindqvist for sign-off on
+Monday 28 December, after Frank's first pass. Nothing has been sent yet; Frank and Bea start on 28
+December.
 
 | Ticket | What it is | Hours | Bea's verdict | Status (27 Dec) |
 | --- | --- | --- | --- | --- |
-| T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 1 | Not yet sent | Draft |
-| T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 2.5 | Not yet sent | Draft |
+| T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 0.5 | Not yet sent | Draft |
+| T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Not yet sent | Draft |
 | T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Not yet sent | Draft |
 | T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Not yet sent | Draft |
-| T30 | [Does the photo show the reported damage? One call per photo](T30-does-the-photo-show-the-damage.md) | 2.5 | Not yet sent | Draft |
-| T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 2.5 | Not yet sent | Draft |
+| T30 | [Does the photo show the reported damage? One call per photo](T30-does-the-photo-show-the-damage.md) | 2 | Not yet sent | Draft |
+| T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Not yet sent | Draft |
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Not yet sent | Draft |
-| T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 1.5 | Not yet sent | Draft |
+| T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Not yet sent | Draft |
 | T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Not yet sent | Draft |
+| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Not yet sent | Draft |
 | T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Not yet sent | Draft, after the 31 Dec pull request |
 
-T26 to T34 come to 15 build hours, Monday to Thursday. T25 is taken on another branch.
+T26 to T34 and T36 come to 17.5 build hours. Add 1.5 hours for the pull request's Design part
+(one defense line per choice: choice, client fact, ruled out, cost, guard), the readout and the
+deck, 0.5 hours for the one real-model run (T30's evaluation and T34's measured cost), and 1 hour
+for a review pass before pushing: **20.5 hours, Monday 28 to Thursday 31 December at noon.** That
+is tight. To make room we moved the second look on a stronger model to the backlog (unclear photos
+go to a person). If we are behind on Wednesday evening, we cut in this order and say so in the pull
+request: T31's cross-claim invoice and safety rows, T33's "model off for everyone" page (an
+environment setting instead), and T36's real-model switch. T25 (who opened which claim) lives on
+another branch.
 
-What isn't working today (details in T26): nine tests in `tests/test_claims_set.py` error after
-the pack (`table agent_drafts already exists`); the Week 2 policy search can't see the policy
+What wasn't working (details in T26): nine tests in `tests/test_claims_set.py` broke when the pack
+went in (`table agent_drafts already exists`); fixed in 8164be4. Still open: the Week 2 policy search can't see the policy
 documents of 70 of the 100 storm homes; the Week 3 assistant works on claim numbers, while the
 storm files use submission ids.
 
@@ -36,6 +46,8 @@ storm files use submission ids.
 | Item | Why it waits | Touches |
 | --- | --- | --- |
 | T35, adjuster can question a flagged claim | Due Tue 5 Jan; scoped and in the table above | A record of who did what (rejections with reasons); personal data kept out of prompts |
+| A second look on a stronger model for unclear photos | Waits on Frank naming the model and price; this week unclear goes to a person | Spend limits |
+| Stopping the runner itself for every claim (beyond the model switch in T33) | One runner, stopped by hand today; a stop button needs a sign-in and a log | Who can stop the work; a record of who did what |
 | A detector that proposes mask boxes (for example Amazon Rekognition), checked by a person | Second project. Today a person lists every box | Personal data reaching a model |
 | Near-duplicate photos (cropped, resized, re-saved) | Second project. Today only the exact same file is caught (RB-7805, RB-7809) | |
 | Reading the paper page images in `storm/papers/` | The structured fields already hold dates and totals; the images may hold names, so they stay with the adjuster | Personal data reaching a model |
@@ -46,7 +58,7 @@ storm files use submission ids.
 | A daily spend limit across all claims, on top of the per-claim cap | Per-claim cap and the day's 1,000-call limit hold for this week | Spend limits |
 | LangSmith tracing (Day 4) | Not needed for this week's pull request; a key never goes in code | Personal data in logs (traces hold ids only) |
 | The client's report page records the name it was started with (`--adjuster`), not a sign-in | Fine for the demo; T35 takes who decided from the app's sign-in | A record of who did what |
-| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, built after it | Who can stop the work; a record of who did what |
+| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, to build after it (T25 is on another branch) | Who can stop the work; a record of who did what |
 | Week 5 `records/` folder | Arrives with Week 5 | |
 
 # Week 3 tickets: the next-request assistant

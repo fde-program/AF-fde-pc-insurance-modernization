@@ -12,8 +12,25 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
 
 ## What changes
 
-- The report's loss location becomes one fixed part label in plain code. The 29 location values in
-  the 100 reports are mapped; anything else is "other" and goes to a person.
+- The report's loss location becomes a location group, then a part, in plain code. The 29
+  location values in the 100 reports are mapped below; anything else is "other" and goes to a
+  person. For an outside wall the part comes from words in the report, matched in our code only.
+
+| Location values (from the 100 reports) | Group | Part |
+| --- | --- | --- |
+| Primary dwelling roof, Rear porch roof | roof | roof |
+| Front, Rear, West, East, North, South fence line | fence | fence |
+| Front, Rear, West, East, North, South elevation | outside wall | `window` if the report says window or glass; `siding` if siding or panels; `gutters` if gutter, fascia or downspout; otherwise outside wall |
+| Attached garage | garage | `garage door` if the report says door; otherwise garage |
+| Detached shed, Detached workshop, Detached garage, Detached carport | outbuilding | the outbuilding named |
+| Upper hall skylight, Stairwell skylight | skylight | skylight |
+| Bathroom, Back bedroom, Upstairs hall, Kitchen, Dining room, Basement, Laundry room, Ground floor, Family room, Den | inside room | `ceiling` if the report says ceiling; otherwise inside room |
+
+- Same-part rule, used by the history checks (T31): two claims are on the same part when their
+  location groups match. A seeded claim's location ("Kitchen at insured property") is matched on
+  its first words against the same table; no match means "not compared", never a guess.
+  So RB-7807 ("Front elevation", "front window") is `window`, and RB-7812 ("Rear porch roof") is
+  in the same group as its past "Primary dwelling roof" claim.
 - Rules, most important first: no photo of the reported part; only "too dark" photos; no estimate
   or invoice; a photo the AI couldn't look at (no model, or over budget).
 - A draft request from a fixed template for each missing item. It is a draft on the adjuster's
@@ -23,18 +40,22 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
 ## Done when
 
 - [ ] Given RB-7811 with only photo P24 (too dark), when the claim runs, then the missing list's
-      first item is "a photo of the west wall siding in daylight", and `steps_ran` shows the
-      complete-file check and the draft step ran.
+      first item is "a photo of the west wall siding in daylight", and `steps_ran` shows
+      `reported_part`, `complete` and `request_draft` ran, in that order.
 - [ ] Given RB-7811 after the reply brings P25 (siding torn off), when the reply job runs, then
-      "photo of the siding" is no longer missing and the earlier draft is marked withdrawn.
+      `steps_ran` shows `photo_look` for P25 and then `complete` and `request_draft`, "photo of the
+      siding" is no longer missing, and the earlier draft is marked withdrawn.
 - [ ] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
       runs, then `steps_ran` shows `complete` and `request_draft` ran, nothing is missing, and no draft
       is made.
+- [ ] Given each of the 29 location values, then `reported_part` gives the group in the table
+      (one table-driven test), and RB-7807 gives `window`.
 - [ ] Given the draft step, when a test inspects what it was given, then it holds only the
       submission id and missing items: no finding, no past claim, no hold reason (test fails if
       any other key is present).
 - [ ] Given the no-model path, when RB-7811 runs, then the missing list says "photos not looked at
-      by the AI; the adjuster looks" instead of guessing.
+      by the AI; the adjuster looks" instead of guessing, and `steps_ran` shows `photo_look` with
+      no model call (test counts calls).
 
 ## No case
 
@@ -42,8 +63,9 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
 
 ## Failure case
 
-- A loss location we've never seen ("Pool house") maps to "other": the photo check is skipped for
-  the reported part and the report says "part not recognised; check by hand". No guess.
+- A loss location we've never seen ("Pool house") maps to "other": `steps_ran` shows
+  `reported_part` then `limits` sending it to a person, and the report says "part not recognised;
+  check by hand". No guess.
 
 ## Open
 

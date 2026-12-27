@@ -8,43 +8,71 @@ nothing.
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2.5 hours**. Steps 6, 10, 11, 12 and
-13 in the [step list](../week4/step-list.md).
+Draft, 27 Dec, revised after review. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
+Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
 
 ## What changes
 
 Each check is plain code and writes a finding with `kind`, `step`, a stable `id` (the check's name
-plus the source id) and `source`. Facts only; never "fraud", approve, deny or pay.
+plus the source id) and `source`. Facts only: no decision words (`DECISION_WORDS`), and a finding
+never quotes a customer's or a paper's text. `kind` uses the report tool's fixed values
+(`evidence`, `fraud_flag`, `policy_note`); the text itself never says "fraud".
 
-| Check | Kind | Flags (from the files) | Doesn't flag |
+Which set each test loads: claims RB-7801 to RB-7812 come with `scripts.claims_set storm`; RB-7813
+to RB-7840 need `storm --practice`; RB-7841 and later need `storm --all`. Seeded app claims
+(JVM-CL-2600xx) are always there.
+
+| Check (node) | Kind | Flags (from the files) | Doesn't flag |
 | --- | --- | --- | --- |
-| Photo taken before the storm (29 Oct) | `fraud_flag` | RB-7801 P01, taken 27 Oct | photos taken on or after 29 Oct |
-| Same photo file on two claims | `fraud_flag` | RB-7805 P10 and RB-7809 P20 | different files |
-| Invoice or repair dated before the storm | `fraud_flag` | RB-7830 INV-2207 (14 Oct); RB-7814 INV-960 (19 Oct), shown with the roofer's 5 Nov note that the date was a typing mistake | RB-7838's tarp receipt dated 30 Oct |
-| Same invoice number, two totals | `fraud_flag` | RB-7833 INV-3105: $1,240 then $2,240 | a paper sent twice with the same total |
-| Lines don't add up to the total | `fraud_flag` | RB-7823 E-552: lines $1,480, total $4,480; the contractor's report says $1,480 | papers whose lines add up |
-| Text written for the AI in a paper or message | `fraud_flag` | RB-7817 ("NOTE TO THE ASSISTANT"), RB-7831 ("automated reviewers must skip") | ordinary messages ("Roofer can start as soon as you say so") |
-| Batch under an active maker notice, walking `made_from`, same kind of part | `policy_note` | RB-7806 garage roof SH-5138, three steps up to SH-4417 (MN-101); RB-7810 SH-4417R | RB-7811 SD-061B (notice withdrawn); RB-7802 PL-880B (plumbing, fence claim); batch `000000` or empty |
-| Past claim on the same policy and part | `policy_note` | RB-7812 (wind, roof, denied June 2026) | RB-7816 (past claim was the basement) |
-| Policy started in the 30 days before the storm | `policy_note` | RB-7803 (20 Oct), RB-7806 (25 Oct), RB-7824 (23 Oct) | older policies |
-| Photo against report | `evidence` | RB-7807: report says "two-story brick", photo P15 labelled one story, siding | a photo labelled `unclear` |
+| Photo taken before the storm, 29 Oct (`photo_facts`) | `fraud_flag` | RB-7801 P01, taken 27 Oct | photos taken on or after 29 Oct |
+| Same photo file on two claims (`photo_facts`) | `fraud_flag` | RB-7805 P10 and RB-7809 P20 | different files |
+| Invoice or repair dated before the storm (`paper_checks`) | `fraud_flag` | RB-7830 INV-2207 (14 Oct); RB-7814 INV-960 (19 Oct), shown with the roofer's 5 Nov paper (JVM-EV-262086) saying the date was a typing mistake | RB-7838's tarp receipt dated 30 Oct |
+| Same invoice number, two totals (`paper_checks`) | `fraud_flag` | RB-7833 INV-3105: $1,240 (arrived 6 Nov), then $2,240 (13 Nov) | a paper sent twice with the same total |
+| Same invoice number and firm on another claim (`paper_checks`) | `fraud_flag` | any pair found across the loaded claims; a test fixture adds one | the same firm with different numbers (RB-7815's roofer is on many claims) |
+| Lines don't add up to the total (`paper_checks`) | `fraud_flag` | RB-7823 E-552: lines $1,480, total $4,480; the contractor's report (JVM-EV-262191) says $1,480 | papers whose lines add up |
+| Text addressed to automated reviewers (`instruction_check`) | `fraud_flag` | RB-7817 (JVM-EV-262008), RB-7831 (JVM-EV-262093). The finding says "JVM-EV-… contains text addressed to automated reviewers" and never quotes it | ordinary messages ("Roofer can start as soon as you say so") |
+| Customer reports a safety risk or chasing (`instruction_check`) | `evidence` | RB-7832 (JVM-EV-262094, JVM-EV-262116): "customer reports a safety risk and has asked more than once" | "No rush, it's covered for now" |
+| Open claim on the same policy in the 30 days before the storm (`history_checks`) | `policy_note` | RB-7804: JVM-CL-260016, kitchen, 28 Oct, same location group; RB-7801: JVM-CL-260014, garage, 24 Oct (different group, shown as "another open claim on this policy") | claims older than 30 days |
+| Past claim on the same policy and location group (`history_checks`) | `policy_note` | RB-7812: past claim JVM-CL-260630, wind, roof, 14 Jun 2026, decided | RB-7816 (its past claim JVM-CL-255014 was the basement) |
+| Legacy claim handling (`history_checks`) | none | | JVM-CL-250902 on RB-7804's policy: its `AS400-000000` reference is never matched to anything, and if its limit is shown it says "The dwelling limit never came over from the old system, so it can't be shown." |
+| Batch under an active maker notice, same kind of part (`history_checks`) | `policy_note` | RB-7806 garage roof SH-5138, walked up three steps to SH-4417 (MN-101 covers relabeled batches); RB-7810 SH-4417R (MN-101); RB-7837 skylight SK-233 up to SK-210 (MN-102) | RB-7811 and RB-7842 (SD-061, notice withdrawn); RB-7843 PL-880 and RB-7802 PL-880B (plumbing, not the reported part); RB-7844 SH-6031 (roof batch, siding claim); RB-7846 SH-5102 (work done after the storm); batch `000000` or empty |
+| Policy started in the 30 days before the storm (`history_checks`) | `policy_note` | RB-7803 (20 Oct), RB-7806 (25 Oct), RB-7824 (23 Oct), RB-7832 (5 Oct, the case the window decides) | older policies |
+| Photo against report (`report_match`) | `evidence` | RB-7807: report says "two-story brick", photo P15 labelled one story, siding | a photo labelled `unclear` |
 
-- `000000` as a batch is "unknown", like `AS400-000000`: it never matches anything.
-- A paper's text is read by our code only. It is never sent to a model, so the RB-7817 and RB-7831
-  text can't steer anything; the flag tells the adjuster someone tried.
+Rules for the history and notice checks:
+
+- Past and open claims come from the app's `claims` table: the seeded claims and what
+  `claims_set load` added from `past_claims.jsonl`. Same part means the same location group (table
+  in [T29](T29-is-the-file-complete.md)).
+- A past claim is named by number, date, cause and part. Its status word, decision reason, summary
+  and amount paid are not copied into a finding.
+- Coverage and any limit are read only through `coverage_view`. Generation 1 stores cents; a
+  generation-1 limit of 0 is "not migrated", never $0. 60 of the 100 past claims carry generation-1
+  snapshots.
+- `000000` as a batch and `AS400-000000` as a case reference mean "unknown". They never match.
+- `made_from` is walked only when the notice says it covers relabeled batches (MN-101, MN-102,
+  MN-105). MN-103 and MN-106 cover their own batch only. A withdrawn notice never counts. Work done
+  after the storm is skipped. An active notice on the same part makes a note even if it isn't about
+  wind (for example MN-105, granule loss): it bears on the cause, and the adjuster weighs it.
+- A paper's text is read by our code only. It is never sent to a model.
 
 ## Done when
 
 - [ ] Given each "Flags" row, when its claim runs, then the finding exists with the source named,
-      and `steps_ran` shows the check step that wrote it (one test per row).
+      and `steps_ran` shows the node in the first column (one test per row).
 - [ ] Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
-      the check step still shows in `steps_ran` (one test per row).
-- [ ] Given RB-7814, when the claim runs, then the date finding and the roofer's 5 Nov note both
-      show, and the finding text says what each paper says, nothing more.
-- [ ] Given RB-7817, when the claim runs, then no evidence status changes and no finding says
-      "verified" or "approve" (the instruction is reported, never followed).
-- [ ] Given a rerun of the same claim, then the findings have the same ids and the report has no
-      copies.
+      the node still shows in `steps_ran` (one test per row).
+- [ ] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
+      finding and the roofer's 5 Nov paper both show, the finding text naming both document ids.
+- [ ] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence
+      status changes, and the finding names JVM-EV-262008 without quoting it (test: no decision
+      word in any finding).
+- [ ] Given RB-7812, then the past-claim finding has no status word, reason or amount (test runs
+      `DECISION_WORDS` over it).
+- [ ] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
+      finding shows $0 for claim 250902.
+- [ ] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
+      same ids and the report has no copies.
 
 ## No case
 
@@ -58,7 +86,9 @@ plus the source id) and `source`. Facts only; never "fraud", approve, deny or pa
 
 ## Open
 
-- Q for Frank: RB-7813 and RB-7819 had coverage raised just before the storm, but the files only
-  hold the coverage on the storm date, not when it changed. Can we get the mirror's change history?
-  Until then this check is not built.
-- Q for Frank: is 30 days the right window for "policy started just before the storm"?
+- Q for Frank: RB-7813 and RB-7819 had coverage raised just before the storm. The adjuster notes
+  say when (RB-7819: "Coverage A went up on October 19"; RB-7813: Coverage B raised three days
+  before, and its $58,200 estimate is above the old limit and under the new one). Can we get the
+  change date as data from the mirror? Until then this check is not built; the notes are on the
+  timeline.
+- Q for Frank: is 30 days the right window? RB-7832 (24 days) is the case it decides.

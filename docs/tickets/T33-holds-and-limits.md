@@ -8,19 +8,26 @@ that nothing runs away in the night.
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Holds" and "Limits" in
+Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. "Holds" and "Limits" in
 the [step list](../week4/step-list.md).
 
 ## What changes
 
 - A holds table in our own store, with an append-only log: who set it, when, why; who lifted it,
   when. A lift by anyone but the setter is refused and logged.
-- Who is acting comes from the sign-in, never from what is typed.
-- Limits: 4 photos per claim per run, 2 model calls per photo, 20,000 tokens per claim counted in
+- Where it's done: an adjuster sets and lifts a hold on a small app page,
+  `POST /storm/claims/{submission}/hold` and `/release`, behind `app/auth.py` (adjuster role and
+  form token), calling `app/storm_pipeline/holds.py`. Who is acting comes from the sign-in, never
+  from what is typed. A storm lead's `retry` of a capped claim and the "model off for every claim"
+  switch go through the same page, with who and when logged.
+- Model off for every claim: a storm lead can switch the model off for all claims. The no-model
+  path then runs; the switch and who flipped it are logged.
+- Limits: 4 photos per claim per run, 1 model call per photo (plus one retry on a timeout), 20,000 tokens per claim counted in
   the state (the runner's `--cap-tokens` set the same), `recursion_limit` 25, one runner at a time
   with photo looks fanned out at `max_concurrency` 4.
-- Before every model call the graph checks the claim's tokens. Over budget: no more calls, a "needs
-  a person" finding.
+- Before every model call (and before a retry) the graph checks the claim's tokens: if tokens used
+  plus the largest call so far (2,000 before the first call) would pass 20,000, the call is not
+  made. Over budget: no more calls, a "needs a person" finding.
 
 ## Done when
 
@@ -32,10 +39,17 @@ the [step list](../week4/step-list.md).
 - [ ] Given a claim with 5 photos (test fixture), then `steps_ran` shows `photo_look` 4 times and
       `limits`, and the fifth is listed for a person with no call made.
 - [ ] Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
-      the second photo is not sent, `steps_ran` shows `limits` then `needs_person`, and the claim has
+      the first call is made (2,000 estimated is under the cap), the second photo is not sent
+      (15,000 + 15,000 would pass 20,000), `steps_ran` shows `limits` then `needs_person`, and the claim has
       a "needs a person: over budget" finding.
 - [ ] Given a graph made to loop (test only), then it stops at the recursion limit and the claim
       gets a "needs a person" finding, not a crash.
+- [ ] Given a hold on RB-7811 and its reply queued, then the reply job's `steps_ran` ends at
+      `hold_check` with no model call.
+- [ ] Given a request to set or lift a hold with no sign-in or a bad form token, then nothing
+      changes and nothing is logged; a signed-in non-adjuster is refused.
+- [ ] Given a storm lead switches the model off, then the next job's `steps_ran` shows
+      `photo_look` with no model call, and the log has who and when.
 - [ ] Given 6 photo looks fanned out, then at most 4 run at once (test counts in-flight calls).
 
 ## No case

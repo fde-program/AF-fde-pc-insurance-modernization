@@ -9,7 +9,7 @@ twice or flag twice.
 ## Status
 
 Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Restart" and "Reply"
-sections of the [step list](../week4/step-list.md). This is the live photo drop in Friday's demo.
+sections of the [step list](../week4/step-list.md). The live photo drop in Friday's replay is T36; this ticket makes it safe.
 
 ## What changes
 
@@ -17,15 +17,18 @@ sections of the [step list](../week4/step-list.md). This is the live photo drop 
   one job at a time, so the running check finishes on the evidence it loaded.
 - Each job records the evidence version it started from. Its findings go out marked with that
   version.
-- The reply job reruns the checks from the photo gate on, but only new photos reach the model.
+- The reply job reruns from `load`: the hold check, then every check. Only new photos reach the
+  model.
 - A draft request the reply answers is marked withdrawn.
 
 ## Done when
 
 - [ ] Given RB-7811's first job running and its reply (`RB-7811:after-1`, photo P25) queued during
       it, when both finish, then: the first job's `steps_ran` is complete, the reply job's
-      `steps_ran` shows `photo_look` for P25 only, and the "too dark" draft is withdrawn.
-- [ ] Given the same reply queued twice, then one job exists for it.
+      `steps_ran` starts with `load`, `hold_check` and shows `photo_look` for P25 only, and the
+      "too dark" draft is withdrawn.
+- [ ] Given the same reply queued twice, then one job exists for it, and `steps_ran` for that job
+      appears in one checkpoint thread only.
 - [ ] Given a job crashed on purpose after the photo look and before the write step, when the runner
       runs again, then the photo look is not repeated (model call count stays the same) and the
       write step runs once.
