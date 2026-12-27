@@ -1,0 +1,547 @@
+"""The storm review graph (T27). build(checkpointer) is what the job runner calls.
+
+Every route is an edge or a conditional edge here, never words in a model's reply. The
+printed diagram is docs/week4/storm-graph.md (scripts/storm_graph.py writes it; a test checks
+it matches). "Decided?" and "held?" are conditional edges, not nodes.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from functools import partial
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import RetryPolicy, Send
+
+from app.storm_pipeline import complete as complete_mod
+from app.storm_pipeline import facts, holds, limits, parts, photo_look, photos, request_draft
+from app.storm_pipeline.checks import history, instructions, papers, photo_facts, report_match
+from app.storm_pipeline.config import STORM_DATE, Deps, deps_from_env
+from app.storm_pipeline.lookup import DeskUnavailable, claim_for_submission, desk_history
+from app.storm_pipeline.state import NeedsPerson, PhotoLookTask, RequestView, StormReview
+from app.storm_pipeline.store import Store
+from app.storm_pipeline.tools import job_runner
+from app.storm_pipeline.write import write
+
+# A rejected finding can go back to these steps: plain code that reruns on the same facts.
+RETURNABLE = (
+    "photo_facts",
+    "complete",
+    "paper_checks",
+    "history_checks",
+    "instruction_check",
+    "report_match",
+)
+LOOK_TEXT = {
+    "shows_reported_damage": "shows the reported damage",
+    "shows_part_no_damage": "shows the reported part with no damage visible",
+    "shows_other_damage": "shows damage to something other than the reported part",
+    "nothing_useful": "shows nothing useful for this report",
+    "too_dark_or_blurred": "is too dark or blurred to show anything",
+    "unclear": "is unclear; the adjuster looks",
+}
+
+
+def _steps(name: str) -> dict:
+    return {"steps_ran": [name]}
+
+
+def _is_return(state: dict) -> bool:
+    return state.get("event_kind") == "return"
+
+
+# ---- nodes ------------------------------------------------------------------------------------
+
+
+def load(state: StormReview, deps: Deps) -> dict:
+    deps.hit("load")
+    sub = state["claim"]
+    files = facts.storm_files(deps.fixtures)
+    rep = facts.report_for(files, sub)
+    out: dict = {**_steps("load"), "submission_id": sub, "storm_date": STORM_DATE}
+    if rep is None:
+        return {**out, "decided": False, "note": "not in the storm files; nothing to check"}
+    claim_number = decided = None
+    if deps.app_db is not None:
+        found = claim_for_submission(deps.app_db, sub)
+        claim_number, decided = found.claim_number, found.decided
+    if decided:
+        return {
+            **out,
+            "claim_number": claim_number,
+            "decided": True,
+            "note": "decided, nothing to check",
+        }
+    store = Store(deps.store_path)
+    payload = state.get("payload") or {}
+    as_of = store.as_of(sub, payload.get("as_of"))
+    kind = state.get("event_kind")
+    if kind == "photo" and payload.get("photo_id"):
+        store.add_evidence(sub, "photo", payload["photo_id"])
+    if kind == "reply":
+        store.add_evidence(sub, "reply", payload.get("reply_id", ""))
+        if payload.get("attach"):
+            store.add_evidence(sub, "photo", payload["attach"])
+    photo_ids = facts.report_photos(files, sub)
+    photo_ids += sorted(store.evidence(sub, "photo") - set(photo_ids))
+    listed = facts.agent_inputs(deps.masked_dir)
+    refs = facts.photo_refs(files, photo_ids, facts.photo_facts(deps.photo_facts), listed)
+    paper_list = facts.papers_on_file(files, sub, as_of)
+    for reply_id in sorted(store.evidence(sub, "reply")):
+        if reply_id in files["replies"]:
+            paper_list.append(facts.reply_facts(reply_id, files["replies"][reply_id]))
+    policy = rep.get("polNo", "")
+    started = facts.policy_started(files, policy)
+    if deps.app_db is not None:
+        rows, desk_started = desk_history(deps.app_db, policy, STORM_DATE)
+        past = facts.past_claims_from_desk(rows)
+        started = started or desk_started
+    else:
+        past = facts.past_claims_from_files(files, policy, STORM_DATE)
+    version = facts.evidence_version(paper_list, refs)
+    store.record_version(state.get("job_id"), sub, version)
+    part = parts.reported_part(rep.get("lossLoc", ""), rep.get("lossDesc", ""))
+    cached = []
+    for ref in refs:
+        hit = ref["masked_sha256"] and store.cached_look(ref["masked_sha256"], part)
+        if hit:
+            cached.append({**hit, "photo_id": ref["photo_id"], "cached": True})
+    return {
+        **out,
+        "claim_number": claim_number,
+        "decided": False,
+        "report_words": parts.report_words(rep.get("lossDesc", "")),
+        "policy_started": started,
+        "papers": paper_list,
+        "photos": refs,
+        "past_claims": past,
+        "work": facts.work_for(files, policy),
+        "evidence_version": version,
+        "photo_looks": cached,
+    }
+
+
+def hold_check(state: StormReview, deps: Deps) -> dict:
+    deps.hit("hold_check")
+    out = _steps("hold_check")
+    try:
+        hold = Store(deps.store_path).active_hold(state["claim"])
+    except (sqlite3.Error, OSError):
+        return {**out, "held": True, "note": "the holds store can't be read; treated as held"}
+    if hold:
+        return {**out, "held": True, "note": f"held by {hold['set_by']}"}
+    if _is_return(state):
+        step = (state.get("payload") or {}).get("step")
+        if step not in RETURNABLE:
+            out["needs_person"] = [
+                NeedsPerson(
+                    id=f"return:{step}",
+                    text=f"A finding from {step} was sent back; that step can't rework it, so"
+                    " it stays with the adjuster.",
+                )
+            ]
+    return {**out, "held": False}
+
+
+def photo_gate(state: StormReview, deps: Deps) -> dict:
+    deps.hit("photo_gate")
+    version = state.get("evidence_version", "")
+    held_back, found = [], []
+    ran = photos.masking_ran(deps.masked_dir)
+    for ref in state.get("photos", []):
+        if ran and photos.gate(ref["photo_id"], ref["masked_sha256"], deps.masked_dir):
+            continue
+        held_back.append(ref["photo_id"])
+        if ran:
+            found.append(
+                photo_facts.finding(
+                    f"photo-not-masked:{ref['photo_id']}",
+                    "evidence",
+                    "photo_gate",
+                    f"{ref['photo_id']} is not checked for private details. It stays with the"
+                    " adjuster and no AI looks at it.",
+                    ref["photo_id"],
+                    version,
+                )
+            )
+    if not ran and state.get("photos"):
+        found.append(
+            photo_facts.finding(
+                "photos-not-masked",
+                "evidence",
+                "photo_gate",
+                "The photos weren't masked yet. No photo goes to the AI; the claim is checked"
+                " with code only.",
+                "photos",
+                version,
+            )
+        )
+    return {**_steps("photo_gate"), "unmasked": held_back, "findings": found}
+
+
+def reported_part(state: StormReview, deps: Deps) -> dict:
+    deps.hit("reported_part")
+    rep = facts.report_for(facts.storm_files(deps.fixtures), state["claim"]) or {}
+    location = rep.get("lossLoc", "")
+    part = parts.reported_part(location, rep.get("lossDesc", ""))
+    return {
+        **_steps("reported_part"),
+        "reported_part": part,
+        "location_group": parts.location_group(location) if part != "other" else "other",
+        "part_phrase": parts.part_phrase(location, part),
+    }
+
+
+def _to_look(state: dict) -> list[str]:
+    """Gated photos with no label yet, in order."""
+    labelled = {look["photo_id"] for look in state.get("photo_looks", [])}
+    held = set(state.get("unmasked") or [])
+    return [
+        p["photo_id"]
+        for p in state.get("photos", [])
+        if p["photo_id"] not in labelled and p["photo_id"] not in held and p["masked_sha256"]
+    ]
+
+
+def photo_facts_node(state: StormReview, deps: Deps) -> dict:
+    deps.hit("photo_facts")
+    version = state.get("evidence_version", "")
+    found = photo_facts.check(state)
+    store = Store(deps.store_path)
+    shas = {p["photo_id"]: p["masked_sha256"] for p in state.get("photos", [])}
+    dark = []
+    for look in state.get("photo_looks", []):
+        if look["view"] == "too_dark_or_blurred" and look["tier"] == "none":
+            found.append(photo_facts.dark_finding(look["photo_id"], version))
+    for pid in _to_look(state):
+        try:
+            checked = photos.load_for_model(pid, deps.masked_dir, shas[pid])
+        except (photos.NotAllowedForAgent, FileNotFoundError):
+            continue
+        if photo_look.too_dark(checked.data):
+            result = photo_look.dark_result(shas[pid], pid)
+            store.save_look(state.get("reported_part", "other"), result)
+            dark.append(result)
+            found.append(photo_facts.dark_finding(pid, version))
+    left = [pid for pid in _to_look({**state, "photo_looks": state.get("photo_looks", []) + dark})]
+    over = left[deps.limits.photos_per_run :]
+    return {**_steps("photo_facts"), "findings": found, "photo_looks": dark, "over_cap": over}
+
+
+def route_photos(state: StormReview, deps: Deps):
+    if _is_return(state):
+        return "write_findings"
+    over = set(state.get("over_cap") or [])
+    shas = {p["photo_id"]: p["masked_sha256"] for p in state.get("photos", [])}
+    sends = [
+        Send(
+            "photo_look",
+            PhotoLookTask(
+                request={
+                    "photo_id": pid,
+                    "masked_sha256": shas[pid],
+                    "reported_part": state.get("reported_part", "other"),
+                    "tier": "cheap",
+                    "tokens_left": deps.limits.tokens_per_claim,
+                },
+                claim=state["claim"],
+                job_id=state.get("job_id"),
+            ),
+        )
+        for pid in _to_look(state)
+        if pid not in over
+    ]
+    return sends or "complete"
+
+
+def _look_finding(result: dict, part: str, version: str) -> dict:
+    pid = result["photo_id"]
+    if result["view"] == "not_looked_at":
+        text = f"{pid}: {photo_look.NOT_LOOKED} ({result['why_not']})."
+    else:
+        text = f"{pid} {LOOK_TEXT[result['view']]} (reported part: {part}; AI look)."
+        if result["long_standing_signs"] == "yes":
+            text += " It shows signs that look older than the storm (shown as a fact)."
+    return photo_facts.finding(f"photo-look:{pid}", "evidence", "photo_look", text, pid, version)
+
+
+def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
+    deps.hit("photo_look")
+    req, claim = task["request"], task["claim"]
+    pid, sha, part = req["photo_id"], req["masked_sha256"], req["reported_part"]
+    store = Store(deps.store_path)
+    out = {"steps_ran": [f"photo_look:{pid}"], "tokens_used": 0, "model_calls": 0}
+    needs: list[NeedsPerson] = []
+
+    def done(result: dict) -> dict:
+        if result["view"] == "unclear":
+            needs.append(
+                NeedsPerson(id=f"unclear:{pid}", text=f"Needs a person: {pid} is unclear.")
+            )
+        return {
+            **out,
+            "photo_looks": [result],
+            "findings": [_look_finding(result, part, "")],
+            "needs_person": needs,
+        }
+
+    model = deps.model
+    if model is None or holds.model_switched_off(store):
+        return done(photo_look.result(sha, pid, None, "none", why_not="model off"))
+    for _ in range(deps.limits.model_tries):
+        reserved = store.reserve(
+            claim, deps.limits.tokens_per_claim, deps.limits.tokens_per_look_estimate
+        )
+        if reserved is None:
+            return done(photo_look.result(sha, pid, None, "none", why_not="over budget"))
+        try:
+            checked = photos.load_for_model(pid, deps.masked_dir, sha)
+            reply = model.look(photo_look.prompt_for(part), checked.data, checked.media_type)
+        except photos.NotAllowedForAgent:
+            store.release(claim, reserved)
+            return done(photo_look.result(sha, pid, None, "none", why_not="not masked"))
+        except photo_look.TransientModelError:
+            store.release(claim, reserved)
+            out["model_calls"] += 1
+            store.record_call(
+                claim=claim,
+                job_id=task.get("job_id"),
+                step="photo_look",
+                photo_id=pid,
+                model=model.name,
+                tokens_in=None,
+                tokens_out=None,
+                outcome="timeout",
+            )
+            continue
+        store.release(claim, reserved)
+        out["model_calls"] += 1
+        out["tokens_used"] += (reply.tokens_in or 0) + (reply.tokens_out or 0)
+        labels = photo_look.parse_reply(reply.text)
+        store.record_call(
+            claim=claim,
+            job_id=task.get("job_id"),
+            step="photo_look",
+            photo_id=pid,
+            model=model.name,
+            tokens_in=reply.tokens_in,
+            tokens_out=reply.tokens_out,
+            outcome="ok" if labels else "discarded",
+        )
+        if not getattr(model, "metered_by_runner", False) and deps.record_runner_usage:
+            job_runner.record_usage(
+                claim,
+                reply.tokens_in or 0,
+                reply.tokens_out or 0,
+                model.name,
+                task.get("job_id"),
+                db=deps.report_db,
+            )
+        if labels is None:
+            return done(
+                photo_look.result(
+                    sha,
+                    pid,
+                    None,
+                    "cheap",
+                    reply.tokens_in,
+                    reply.tokens_out,
+                    why_not="reply discarded",
+                )
+            )
+        if labels["view"] in photo_look.untrusted_views():
+            labels = {**labels, "view": "unclear"}
+        result = photo_look.result(sha, pid, labels, "cheap", reply.tokens_in, reply.tokens_out)
+        store.save_look(part, result)
+        return done(result)
+    return done(photo_look.result(sha, pid, None, "cheap", None, None, why_not="timed out twice"))
+
+
+def complete_node(state: StormReview, deps: Deps) -> dict:
+    deps.hit("complete")
+    items, found = complete_mod.check(state)
+    return {**_steps("complete"), "missing": items, "findings": found}
+
+
+def paper_checks(state: StormReview, deps: Deps) -> dict:
+    deps.hit("paper_checks")
+    return {**_steps("paper_checks"), "findings": papers.check(state)}
+
+
+def history_checks(state: StormReview, deps: Deps) -> dict:
+    deps.hit("history_checks")
+    files = facts.storm_files(deps.fixtures)
+    found = history.check(state, files, deps.limits.new_policy_days)
+    return {**_steps("history_checks"), "findings": found}
+
+
+def instruction_check(state: StormReview, deps: Deps) -> dict:
+    deps.hit("instruction_check")
+    return {**_steps("instruction_check"), "findings": instructions.check(state)}
+
+
+def report_match_node(state: StormReview, deps: Deps) -> dict:
+    deps.hit("report_match")
+    return {**_steps("report_match"), "findings": report_match.check(state)}
+
+
+def limits_node(state: StormReview, deps: Deps) -> dict:
+    deps.hit("limits")
+    return {**_steps("limits"), "needs_person": limits.reasons(state, deps.limits)}
+
+
+def route_limits(state: StormReview) -> str:
+    return "needs_person" if state.get("needs_person") else "request_draft"
+
+
+def needs_person(state: StormReview, deps: Deps) -> dict:
+    deps.hit("needs_person")
+    version = state.get("evidence_version", "")
+    found = [
+        photo_facts.finding(
+            f"needs-person:{n['id']}",
+            "evidence",
+            "needs_person",
+            n["text"],
+            n["id"].split(":", 1)[-1],
+            version,
+        )
+        for n in state.get("needs_person", [])
+    ]
+    return {**_steps("needs_person"), "findings": found}
+
+
+def request_draft_node(view: RequestView, deps: Deps) -> dict:
+    deps.hit("request_draft")
+    drafts = request_draft.drafts_for(Store(deps.store_path), view)
+    return {**_steps("request_draft"), "drafts": drafts}
+
+
+def write_findings(state: StormReview, deps: Deps) -> dict:
+    deps.hit("write_findings")
+    claim = state["claim"]
+    version = state.get("evidence_version", "")
+    found = [
+        {**f, "evidence_version": f.get("evidence_version") or version}
+        for f in state.get("findings", [])
+    ]
+    count = write(claim, found, state.get("drafts", []), deps.report_db, deps.hit)
+    from app.storm_pipeline.tools import report
+
+    gated = [
+        p["photo_id"]
+        for p in state.get("photos", [])
+        if p["photo_id"] not in set(state.get("unmasked") or [])
+    ]
+    report.add_photos(claim, gated, db=deps.report_db)
+    event = state.get("event_kind", "event")
+    lines = [
+        {
+            "at": f"job {state.get('job_id', 0):06d}",
+            "text": f"Background check ({event}) on evidence version {version}:"
+            f" {count} findings written.",
+            "source": "storm review",
+        }
+    ]
+    payload = state.get("payload") or {}
+    if event == "reply":
+        reply = facts.storm_files(deps.fixtures)["replies"].get(payload.get("reply_id", ""))
+        if reply:
+            lines.append(
+                {
+                    "at": f"job {state.get('job_id', 0):06d}",
+                    "text": f"Customer reply: {reply.get('text', '')}",
+                    "source": payload.get("reply_id"),
+                }
+            )
+    report.add_timeline(claim, lines, db=deps.report_db)
+    return _steps("write_findings")
+
+
+# ---- routes -----------------------------------------------------------------------------------
+
+
+def route_load(state: StormReview) -> str:
+    return END if state.get("decided") or state.get("note") else "hold_check"
+
+
+def route_hold(state: StormReview) -> str:
+    if state.get("held"):
+        return END
+    if _is_return(state):
+        step = (state.get("payload") or {}).get("step")
+        return step if step in RETURNABLE else "needs_person"
+    return "photo_gate"
+
+
+def _next_or_write(nxt: str):
+    def route(state: StormReview) -> str:
+        return "write_findings" if _is_return(state) else nxt
+
+    route.__name__ = f"to_{nxt}"
+    return route
+
+
+CHAIN = (
+    ("complete", "paper_checks"),
+    ("paper_checks", "history_checks"),
+    ("history_checks", "instruction_check"),
+    ("instruction_check", "report_match"),
+    ("report_match", "limits"),
+)
+
+
+def builder(deps: Deps | None = None) -> StateGraph:
+    deps = deps or deps_from_env()
+    read_retry = RetryPolicy(max_attempts=2, retry_on=(DeskUnavailable, sqlite3.OperationalError))
+    g = StateGraph(StormReview)
+    g.add_node("load", partial(load, deps=deps), retry_policy=read_retry)
+    g.add_node("hold_check", partial(hold_check, deps=deps))
+    g.add_node("photo_gate", partial(photo_gate, deps=deps))
+    g.add_node("reported_part", partial(reported_part, deps=deps))
+    g.add_node("photo_facts", partial(photo_facts_node, deps=deps))
+    g.add_node("photo_look", partial(photo_look_node, deps=deps), input_schema=PhotoLookTask)
+    g.add_node("complete", partial(complete_node, deps=deps))
+    g.add_node("paper_checks", partial(paper_checks, deps=deps))
+    g.add_node("history_checks", partial(history_checks, deps=deps))
+    g.add_node("instruction_check", partial(instruction_check, deps=deps))
+    g.add_node("report_match", partial(report_match_node, deps=deps))
+    g.add_node("limits", partial(limits_node, deps=deps))
+    g.add_node("needs_person", partial(needs_person, deps=deps))
+    g.add_node("request_draft", partial(request_draft_node, deps=deps), input_schema=RequestView)
+    g.add_node("write_findings", partial(write_findings, deps=deps))
+
+    g.add_edge(START, "load")
+    g.add_conditional_edges("load", route_load, ["hold_check", END])
+    g.add_conditional_edges(
+        "hold_check", route_hold, ["photo_gate", *RETURNABLE, "needs_person", END]
+    )
+    g.add_edge("photo_gate", "reported_part")
+    g.add_edge("reported_part", "photo_facts")
+    g.add_conditional_edges(
+        "photo_facts",
+        partial(route_photos, deps=deps),
+        ["photo_look", "complete", "write_findings"],
+    )
+    g.add_edge("photo_look", "complete")
+    for here, nxt in CHAIN:
+        g.add_conditional_edges(here, _next_or_write(nxt), [nxt, "write_findings"])
+    g.add_conditional_edges("limits", route_limits, ["needs_person", "request_draft"])
+    g.add_edge("needs_person", "request_draft")
+    g.add_edge("request_draft", "write_findings")
+    g.add_edge("write_findings", END)
+    return g
+
+
+def compile_graph(graph: StateGraph, checkpointer, deps: Deps):
+    """Compile with the limits set on the graph itself, so they hold however it is invoked."""
+    return graph.compile(checkpointer=checkpointer).with_config(
+        recursion_limit=deps.limits.recursion_limit,
+        max_concurrency=deps.limits.max_concurrency,
+    )
+
+
+def build(checkpointer=None, deps: Deps | None = None):
+    """What the runner calls: `JobRunner(lambda saver: build(saver, deps))`."""
+    deps = deps or deps_from_env()
+    return compile_graph(builder(deps), checkpointer, deps)

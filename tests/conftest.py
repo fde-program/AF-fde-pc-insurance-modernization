@@ -52,3 +52,7 @@ def csrf_from(response) -> str:
     match = re.search(r'name="csrf" value="([a-f0-9]{64})"', response.text)
     assert match, "Expected an actor-bound CSRF token in the rendered page."
     return match.group(1)
+
+
+# Week 4 storm tests: session fixtures with temp masked photos and a loaded desk database.
+from tests.storm_support import desk_db, masked12  # noqa: E402, F401

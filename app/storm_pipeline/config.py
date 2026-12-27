@@ -1,0 +1,58 @@
+"""Where the storm review reads and writes, its limits, and which model (if any) it may call."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from app.config import FIXTURES_DIR, PROJECT_ROOT, Settings
+from app.storm_pipeline.tools import storage
+
+STORM_DATE = "2026-10-29"
+STORE_PATH = PROJECT_ROOT / ".local" / "storm" / "pipeline.sqlite"
+PHOTO_FACTS = PROJECT_ROOT / ".local" / "storm" / "photo_facts.json"
+# The desk's existing AI setting (named in .env.example): "bedrock" turns the photo look on.
+AI_SETTING = "LOSS_DESK_AI"
+
+
+@dataclass(frozen=True)
+class Limits:
+    photos_per_run: int = 4  # the rest are listed for a person, none sent to a model
+    calls_per_photo: int = 1  # one cheap call; unclear goes to a person (second look is backlog)
+    tokens_per_claim: int = 20_000  # the runner's --cap-tokens is set the same
+    tokens_per_look_estimate: int = 2_000  # before any call is measured on this claim
+    recursion_limit: int = 25
+    max_concurrency: int = 4
+    model_tries: int = 2  # slow, throttled or 5xx only
+    new_policy_days: int = 30
+
+
+@dataclass
+class Deps:
+    fixtures: Path = FIXTURES_DIR / "claims_set"
+    masked_dir: Path = storage.MASKED_DIR
+    photo_facts: Path = PHOTO_FACTS
+    app_db: Path | None = None  # the desk's database, read-only; None = don't look claims up
+    store_path: Path = STORE_PATH
+    report_db: Path = storage.STORM_DB  # report.py's and the runner's file
+    model: Any = None  # PhotoModel for the cheap look; None = the no-model path
+    limits: Limits = field(default_factory=Limits)
+    record_runner_usage: bool = True  # tell job_runner about calls it can't meter itself
+    fault: Callable[[str], None] | None = None  # tests only: raise inside a named step
+
+    def hit(self, where: str) -> None:
+        if self.fault is not None:
+            self.fault(where)
+
+
+def deps_from_env() -> Deps:
+    """What the runner gets: the real files, the desk's database, and the model only if asked."""
+    model = None
+    if os.environ.get(AI_SETTING, "off").strip().lower() == "bedrock":
+        from app.storm_pipeline.photo_look import NOVA_LITE, BedrockPhotoModel
+
+        model = BedrockPhotoModel(NOVA_LITE)
+    return Deps(app_db=Settings.from_env().database_path, model=model)
