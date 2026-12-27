@@ -7,7 +7,7 @@ people are looking at claims that aren't theirs.
 
 ## Status
 
-Approved 23 Dec; changed 24 Dec, back with Luis.
+Approved 23 Dec; changed 24 Dec; approved again by Luis on 24 Dec.
 
 Approved by Luis (23 Dec, 6:03 PM). Asked by Dana by email on 23 Dec, after T24. Dana's answers
 (23 Dec, 6:05 PM) are below; Nadia answered her two questions on 23 Dec (7:15 PM). To build after
@@ -16,7 +16,8 @@ ticket stays on its own branch until the Week 3 pull request is merged. Nadia ch
 ships.
 Changed on 24 Dec from Nadia's answers: what happens if the record can't be written, and the
 1 year kept as one setting, with where records live and how old ones are removed (below). This
-changes what the ticket says, so it went back to Luis for a fresh look on 24 Dec.
+changes what the ticket says, so it went back to Luis for a fresh look on 24 Dec. Luis approved
+this version on 24 Dec.
 
 ## What changes
 
@@ -103,5 +104,6 @@ adjuster in the data yet (see Open).
   the plain wording, never open it unrecorded. Now in "What changes".
 - How long records are kept: answered by Nadia (23 Dec, 7:15 PM). 1 year as one setting until
   someone sets a firm figure.
-- Both answers changed the ticket, so it went back to Luis for a fresh look on 24 Dec.
+- Both answers changed the ticket, so it went back to Luis for a fresh look on 24 Dec. He approved
+  it again the same day.
 - Is 5 minutes right for "the same look"? Placeholder until Dana says.
