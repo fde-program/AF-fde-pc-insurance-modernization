@@ -1,0 +1,48 @@
+# T28: Only masked photos reach the model; originals stay with the adjuster
+
+## User story
+
+As the security engineer, I want proof that a photo nobody checked, or the unmasked original,
+can never reach a model, so that a customer's mail, card or car plate stays with the adjuster.
+
+## Status
+
+Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in the
+[step list](../week4/step-list.md).
+
+## What changes
+
+- The photo gate step uses `storage.agent_photo` only. The model is given `photo.data` (the bytes
+  that were checked), never a path or a file opened again.
+- The graph state holds photo ids and masked SHA-256 hashes only. Original paths and bytes are
+  never in it, and never in a log line.
+- A photo with no masked copy goes on a "not checked for private details" list for a person. The
+  claim's other checks still run.
+
+## Done when
+
+- [ ] Given RB-7812's photo P29 (a bank card, boxed in `masks.json`), when the photo look step
+      loads it, then `steps_ran` shows `photo_gate` before `photo_look`, the bytes match the masked
+      copy's hash in `agent_inputs.json`, and the box area is black.
+- [ ] Given the original file `fixtures/claims_set/photos/STORM-12-P29.jpg`, when our own loading
+      path is called with it, then it is refused (`NotAllowedForAgent`) and no model call is made
+      (test counts calls on a fake model).
+- [ ] Given a photo id removed from `masks.json`, when the claim runs, then `steps_ran` shows the
+      photo gate ran and the photo look did not run for that photo, and the report lists it as
+      "not checked for private details".
+- [ ] Given a full run, when the final state is saved, then no value in it is a path under
+      `fixtures/claims_set/photos/` (test walks the checkpoint).
+
+## No case
+
+- A masked copy changed after masking (one byte flipped) is refused, like an original.
+
+## Failure case
+
+- `.local/storm/masked/` is missing (masking never ran): no photo goes to a model, the claim is
+  checked with code only, and the report says the photos weren't masked yet.
+
+## Open
+
+- Masking only blacks out boxes a person listed. It finds nothing by itself. A detector plus a
+  person is backlog (see the [tickets README](README.md)).

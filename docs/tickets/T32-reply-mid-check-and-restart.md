@@ -1,0 +1,51 @@
+# T32: A reply mid-check keeps the work done, and a restart repeats nothing
+
+## User story
+
+As Frank, I want a customer's reply or a new photo to update the claim's check without throwing
+away work already done, and a crash in the night to pick up where it stopped, so that we don't pay
+twice or flag twice.
+
+## Status
+
+Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Restart" and "Reply"
+sections of the [step list](../week4/step-list.md). This is the live photo drop in Friday's demo.
+
+## What changes
+
+- A reply or photo is queued once (`job_runner.py enqueue --replies`, `--photo`). The runner takes
+  one job at a time, so the running check finishes on the evidence it loaded.
+- Each job records the evidence version it started from. Its findings go out marked with that
+  version.
+- The reply job reruns the checks from the photo gate on, but only new photos reach the model.
+- A draft request the reply answers is marked withdrawn.
+
+## Done when
+
+- [ ] Given RB-7811's first job running and its reply (`RB-7811:after-1`, photo P25) queued during
+      it, when both finish, then: the first job's `steps_ran` is complete, the reply job's
+      `steps_ran` shows `photo_look` for P25 only, and the "too dark" draft is withdrawn.
+- [ ] Given the same reply queued twice, then one job exists for it.
+- [ ] Given a job crashed on purpose after the photo look and before the write step, when the runner
+      runs again, then the photo look is not repeated (model call count stays the same) and the
+      write step runs once.
+- [ ] Given the crash test, then the report has each finding once and the claim's spend is counted
+      once.
+- [ ] Given RB-7802's reply photo P05 (a neighbour's car plate, boxed in `masks.json`), when it is
+      dropped in live, then `steps_ran` shows `photo_gate` before `photo_look`, the masked copy is
+      what's looked at, and the plate area is black in it.
+
+## No case
+
+- A reply with no attachment and no new paper ("When does the money come?", RB-7801) reruns the
+  code checks only. No model call; the text goes on the timeline for the adjuster.
+
+## Failure case
+
+- The process dies inside the write step: the runner's next run sees the worker gone, resumes the
+  job, and the write step runs again from its start. Stable ids mean nothing doubles.
+
+## Open
+
+- Q for Frank: if two replies arrive for one claim within minutes, is one combined check fine?
+  Working assumption: each is its own job, run in order.
