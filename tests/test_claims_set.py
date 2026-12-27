@@ -42,8 +42,8 @@ def worked_on(settings):
         body="Evidence I added by hand in Week 3.",
     )
     with transaction(settings.database_path) as connection:
-        connection.execute("CREATE TABLE agent_drafts (id INTEGER PRIMARY KEY, body TEXT)")
-        connection.execute("INSERT INTO agent_drafts(body) VALUES ('a draft waiting for approval')")
+        connection.execute("CREATE TABLE my_drafts (id INTEGER PRIMARY KEY, body TEXT)")
+        connection.execute("INSERT INTO my_drafts(body) VALUES ('a draft waiting for approval')")
     return settings
 
 
@@ -184,7 +184,7 @@ def test_the_copy_taken_first_opens_and_holds_the_old_rows(worked_on):
     assert len(copies) == 1
     with sqlite3.connect(copies[0]) as connection:
         assert connection.execute("SELECT COUNT(*) FROM claims").fetchone()[0] == 6
-        assert connection.execute("SELECT COUNT(*) FROM agent_drafts").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM my_drafts").fetchone()[0] == 1
 
 
 def test_nothing_was_added_to_the_folders_week_2_reads():
