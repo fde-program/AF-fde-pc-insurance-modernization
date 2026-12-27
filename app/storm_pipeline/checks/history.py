@@ -67,13 +67,17 @@ def check(state: dict, files: dict, new_policy_days: int) -> list:
         about = f"{past['cause'].lower() or 'cause not given'}, {past['group']}"
         if past["open"] and days is not None and 0 < days <= OPEN_WINDOW_DAYS:
             same = parts.same_group(past["group"], group)
+            lead = (
+                "Open claim on the same policy and part"
+                if same
+                else "Another open claim on this policy"
+            )
             out.append(
                 finding(
                     f"open-claim:{past['claim_number']}",
                     "policy_note",
                     STEP,
-                    f"{'Open claim on the same part' if same else 'Another open claim on this'}"
-                    f" policy: {past['claim_number']} ({about}), dated {past['incident_date']},"
+                    f"{lead}: {past['claim_number']} ({about}), dated {past['incident_date']},"
                     f" {days} day{'s' if days != 1 else ''} before the storm.",
                     past["claim_number"],
                     version,
