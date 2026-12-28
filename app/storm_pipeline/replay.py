@@ -8,9 +8,10 @@ submission ids, event kinds, node names, counts and tokens only.
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 
-from app.storm_pipeline import events, facts, photo_quality
+from app.storm_pipeline import events, facts, morning_list, photo_quality
 from app.storm_pipeline.config import Deps
 from app.storm_pipeline.lookup import claim_for_submission
 from app.storm_pipeline.runner import final_state, make_runner, run_queue
@@ -124,6 +125,7 @@ def run_replay(deps: Deps) -> dict:
 
 def render_pages(deps: Deps, claims, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    top = morning_list.top_lines(deps)
     written = []
     for claim in claims:
         target = out_dir / f"{claim}.html"
@@ -140,5 +142,14 @@ def render_pages(deps: Deps, claims, out_dir: Path) -> list[Path]:
                 str(deps.masked_dir),
             ]
         )
+        if top.get(claim):
+            _put_on_top(target, top[claim])
         written.append(target)
     return written
+
+
+def _put_on_top(page: Path, lines: list[str]) -> None:
+    """Safety first, then the hold, right under the claim's heading (Frank, 28 Dec)."""
+    body = "".join(f'<p class="note"><strong>{html.escape(x)}</strong></p>\n' for x in lines)
+    text = page.read_text(encoding="utf-8")
+    page.write_text(text.replace("</h1>\n", f"</h1>\n{body}", 1), encoding="utf-8")

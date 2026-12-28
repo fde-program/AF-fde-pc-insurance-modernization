@@ -13,8 +13,9 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import JSONResponse
 
 from app.auth import require_actor, verify_csrf
+from app.domain import Role
 from app.services import storm_holds as service
-from app.storm_pipeline import holds
+from app.storm_pipeline import facts, holds
 from app.storm_pipeline.config import STORE_PATH, Deps
 from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import storage
@@ -40,6 +41,30 @@ def _signed_in(request: Request, csrf: str):
     actor = require_actor(request)
     verify_csrf(request.app.state.settings.session_secret, actor.id, csrf)
     return actor
+
+
+@router.get("/claims/{submission}/hold")
+def hold_view(request: Request, submission: str):
+    """The hold, said plainly: held or not, who has to lift it, since when, and the reason."""
+    actor = require_actor(request)
+    if actor.role not in (Role.ADJUSTER, Role.TECHNICAL_LEAD):
+        return JSONResponse({"ok": False, "message": "Adjusters and the storm lead only."}, 403)
+    places = _places(request)
+    if facts.report_for(facts.storm_files(places.fixtures), submission) is None:
+        return JSONResponse({"ok": False, "message": f"{submission} is not a storm claim."}, 404)
+    hold = places.store.active_hold(submission)
+    line = holds.hold_line(hold) if hold else "not held"
+    return JSONResponse(
+        {
+            "ok": True,
+            "claim": submission,
+            "held": hold is not None,
+            "set_by": hold["set_by"] if hold else None,
+            "set_at": hold["set_at"] if hold else None,
+            "reason": hold["reason"] if hold else None,
+            "line": line,
+        }
+    )
 
 
 @router.post("/claims/{submission}/hold")

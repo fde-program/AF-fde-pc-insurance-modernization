@@ -96,3 +96,12 @@ def switch_sending(store: Store, actor: Actor, off: bool) -> HoldResult:
         if off
         else "Requests to customers are on, within the limits.",
     )
+
+
+def hold_line(hold: dict) -> str:
+    """T33, said plainly: held, who has to lift it (the adjuster who set it), when, and why."""
+    who = hold["set_by"]
+    return (
+        f"held by {who} since {hold['set_at']}, reason: {hold['reason']}."
+        f" Only {who}, the adjuster who set it, can lift it."
+    )

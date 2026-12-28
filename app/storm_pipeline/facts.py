@@ -28,6 +28,36 @@ INSTRUCTION_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+# T31, safety first: fixed words for a risk to people, and the customer saying they have asked
+# before. Read here by code only; just the two results go in the state.
+SAFETY_PATTERNS = re.compile(
+    r"\bswinging\b|\bhanging over\b|\b(live|exposed|bare) wires?\b|\bsparks?\b"
+    r"|\bsmell(s|ing)? (of )?gas\b|\bgas leak|\bunsafe\b|\bnot safe\b|\bdanger(ous)?\b"
+    r"|\b(fall|come down|land) on (me|us|someone|somebody|my kids|the kids|my children)\b",
+    re.IGNORECASE,
+)
+ORDINALS = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "2nd": 2, "3rd": 3, "4th": 4}
+ASKED_AGAIN = re.compile(
+    r"\b(second|third|fourth|fifth|2nd|3rd|4th) time (i'?m |i am |i'?ve |i have |we'?re )?ask"
+    r"|\b(asked|asking) (you )?(before|already|twice|again)\b|\bstill waiting\b",
+    re.IGNORECASE,
+)
+CUSTOMER_KINDS = ("customer_message", "customer_reply")
+
+
+def safety_risk(text: str) -> bool:
+    return bool(SAFETY_PATTERNS.search(text or ""))
+
+
+def asks(text: str) -> int:
+    """How many times this text says the customer has asked: "third time I'm asking" is 3,
+    "asked before" is 2, a plain question is 1, anything else 0."""
+    text = text or ""
+    found = ASKED_AGAIN.search(text)
+    if found:
+        return ORDINALS.get((found.group(1) or "").lower(), 2)
+    return 1 if "?" in text else 0
+
 
 def _jsonl(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
@@ -89,6 +119,7 @@ def paper_facts(doc: dict) -> PaperFacts:
     fields = doc.get("fields") or {}
     lines = [line.get("amount_cents") for line in fields.get("lines", []) or []]
     total = fields.get("total_cents")
+    customer = doc.get("kind") in CUSTOMER_KINDS
     return PaperFacts(
         document_id=doc["document_id"],
         kind=doc.get("kind", ""),
@@ -100,6 +131,8 @@ def paper_facts(doc: dict) -> PaperFacts:
         lines_cents=[x for x in lines if isinstance(x, int)],
         corrected_date=fields.get("corrected_date"),
         instruction_like=bool(INSTRUCTION_PATTERNS.search(doc.get("body", ""))),
+        safety_risk=customer and safety_risk(doc.get("body", "")),
+        asks=asks(doc.get("body", "")) if customer else 0,
     )
 
 
@@ -116,6 +149,8 @@ def reply_facts(reply_id: str, reply: dict) -> PaperFacts:
         lines_cents=[],
         corrected_date=None,
         instruction_like=bool(INSTRUCTION_PATTERNS.search(reply.get("text", ""))),
+        safety_risk=safety_risk(reply.get("text", "")),
+        asks=asks(reply.get("text", "")),
     )
 
 

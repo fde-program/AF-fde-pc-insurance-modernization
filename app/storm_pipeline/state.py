@@ -33,6 +33,8 @@ class PaperFacts(TypedDict):
     lines_cents: list[int]
     corrected_date: str | None
     instruction_like: bool  # set by our code at load; the body itself is never in the state
+    safety_risk: bool  # T31, customer text only: a risk to people (fixed words), set at load
+    asks: int  # T31, customer text only: how many times it says it has asked (0 if it doesn't)
 
 
 class PhotoRef(TypedDict):
@@ -73,6 +75,8 @@ class StormReview(JobInput, total=False):
     location_group: str  # reported_part only
     part_phrase: str  # reported_part only: "west wall siding"
     report_words: list[str]  # load only: matched words, "two-story", "brick"
+    report_safety: bool  # load only (T31): the report's text names a risk to people
+    report_asks: int  # load only (T31): times the report's text says it has asked
     policy_started: str | None  # load only
     papers: list[PaperFacts]  # load only
     photos: list[PhotoRef]  # load only

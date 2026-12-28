@@ -26,7 +26,14 @@ from app.storm_pipeline import (
     request_draft,
     send_request,
 )
-from app.storm_pipeline.checks import history, instructions, papers, photo_facts, report_match
+from app.storm_pipeline.checks import (
+    history,
+    instructions,
+    papers,
+    photo_facts,
+    report_match,
+    safety_first,
+)
 from app.storm_pipeline.config import STORM_DATE, Deps, deps_from_env
 from app.storm_pipeline.lookup import (
     claim_for_submission,
@@ -133,6 +140,8 @@ def load(state: StormReview, deps: Deps) -> dict:
         "claim_number": claim_number,
         "decided": False,
         "report_words": parts.report_words(rep.get("lossDesc", "")),
+        "report_safety": facts.safety_risk(rep.get("lossDesc", "")),
+        "report_asks": facts.asks(rep.get("lossDesc", "")),
         "policy_started": started,
         "papers": paper_list,
         "photos": refs,
@@ -571,7 +580,8 @@ def history_checks(state: StormReview, deps: Deps) -> dict:
 
 def instruction_check(state: StormReview, deps: Deps) -> dict:
     deps.hit("instruction_check")
-    return {**_steps("instruction_check"), "findings": instructions.check(state)}
+    found = instructions.check(state) + safety_first.check(state)
+    return {**_steps("instruction_check"), "findings": found}
 
 
 def report_match_node(state: StormReview, deps: Deps) -> dict:

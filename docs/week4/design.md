@@ -197,6 +197,23 @@ by code, 27 went to a person, 0 judged by the model.**
 | RB-7811 | STORM-11-P24 | judged by code: photo too dark to see the damage |
 | RB-7812 | STORM-12-P27 P28 P29 P30 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
 
+## The morning list: safety first, then holds (Frank, 28 Dec 11:41)
+
+- **Safety first (T31, smallest version).** A code check on the stored report and customer
+  text: fixed words for a risk to people ("swinging", "live wires", "smell of gas", "unsafe",
+  ...) plus how many times the customer says they have asked ("third time I'm asking" is 3, a
+  plain question 1). A risk and more than one ask puts "customer reports a safety risk and has
+  asked more than once" at the top of the storm lead's morning list (`storm_replay`, add
+  `--also RB-7832`) and at the top of the adjuster's page, as an `evidence` finding
+  `safety-first`: never a fraud flag, never a decision. Only that line and the claim reference
+  leave the check; no customer text reaches a model, a log line or the state. Across all 100
+  storm claims it catches RB-7832 only (not in the first 12). RB-7810's "ceiling has now come
+  down" on a second call does not match these words, so it is still for a person to read.
+- **Holds said plainly (T33).** A held claim shows on the morning list (after safety-first
+  claims), at the top of its adjuster page and at `GET /storm/claims/<id>/hold` (adjusters and
+  the storm lead): "held by eli.brooks since <time>, reason: <the adjuster's reason>. Only
+  eli.brooks, the adjuster who set it, can lift it." Only the setter can still lift a hold.
+
 ## Flags
 
 - **All flags are plain code with a stable id and a source.** / Principal engineer: if a normal
@@ -229,9 +246,9 @@ had made every call ($0.06 / $0.24 per million).
 
 ## Cut this round
 
-- **T31 "customer reports a safety risk or chasing" (RB-7832) and "same invoice number and firm
-  on another claim"**: not built; first in the plan's cut order. RB-7832 shows only its
-  `policy-new` finding; the cross-claim invoice pair is not compared. Both are backlog.
+- **T31 "same invoice number and firm on another claim"**: not built; the cross-claim invoice
+  pair is not compared. Backlog. (The safety-first line for RB-7832 is now built; see the morning
+  list above.)
 - **T33 "storm lead retries a budget-stopped claim"**: not built.
 - **Daily cap in the storm path**: only the per-claim cap; the desk's daily cap is not checked
   before a photo call.
