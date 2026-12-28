@@ -24,9 +24,9 @@ December.
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
 | T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Approved by Bea, 28 Dec | Draft |
 | T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Sent back 28 Dec (match T30); revised, to Bea again | Draft |
-| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Not yet sent | Draft (new, Dana 28 Dec) |
+| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Sent back 28 Dec, no reason given yet; to Bea again | Draft (new, Dana 28 Dec) |
 | T38 | [Read the policy as it stood on the day of the loss](T38-policy-as-it-stood-on-the-loss-date.md) | 1 | Approved by Bea, 28 Dec | Draft (new, Dana 28 Dec) |
-| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Not yet sent | Draft |
+| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Sent back 28 Dec; revised (Thursday pull request, model off, morning list), to Bea again | Draft |
 | T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Approved by Bea, 28 Dec | Draft, after the 31 Dec pull request |
 
 T26 to T34 and T36 to T38 come to 21 build hours. Add 1.5 hours for the pull request's Design
