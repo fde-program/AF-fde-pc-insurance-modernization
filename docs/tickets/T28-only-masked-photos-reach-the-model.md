@@ -7,6 +7,8 @@ can never reach a model, so that a customer's mail, card or car plate stays with
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in the
 [step list](../week4/step-list.md).
 

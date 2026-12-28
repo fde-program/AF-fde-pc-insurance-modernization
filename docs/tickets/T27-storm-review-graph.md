@@ -7,6 +7,8 @@ that my adjusters open a file that's already been looked over, and I can see whi
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to 3, 15, 16 and
 18 in the [step list](../week4/step-list.md).
 

@@ -7,6 +7,8 @@ the storm claims before anything new is built on them, so that nobody builds on 
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. First build item. Estimate: **0.5 hours** (the test fix is already in, 8164be4).
 
 ## What we found (27 Dec)

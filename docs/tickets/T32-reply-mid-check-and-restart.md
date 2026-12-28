@@ -8,6 +8,8 @@ twice or flag twice.
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Restart" and "Reply"
 sections of the [step list](../week4/step-list.md). The live photo drop in Friday's replay is T36; this ticket makes it safe.
 

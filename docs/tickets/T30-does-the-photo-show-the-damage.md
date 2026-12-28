@@ -7,6 +7,8 @@ something else, shows nothing useful, too dark), so that I only chase the photos
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec; revised 28 Dec with Frank's answers and the gateway finding. To Bea for sign-off
 Mon 28 Dec. Estimate: **2 hours**. Steps 6 (darkness), 7 and 8 in the
 [step list](../week4/step-list.md).
