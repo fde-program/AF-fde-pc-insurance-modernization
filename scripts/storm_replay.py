@@ -1,0 +1,55 @@
+"""Replay a storm morning through the storm review, then drop one photo in live (T36).
+
+    uv run python -m scripts.storm_replay              # model off: costs nothing, same every time
+    uv run python -m scripts.storm_replay --no-wait    # don't pause before the live drop
+    uv run python -m scripts.storm_replay --model      # real photo look (LOSS_DESK_AI=bedrock)
+
+Load the claims first: uv run python -m scripts.claims_set load && ... storm. Uses
+.local/storm/ (masked copies from tools/storm/mask_photos.py). Run it again: nothing new is
+queued and no finding is written twice.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+from app.config import PROJECT_ROOT
+from app.storm_pipeline import replay
+from app.storm_pipeline.config import AI_SETTING, deps_from_env
+from app.storm_pipeline.runner import run_queue
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--no-wait", action="store_true")
+    parser.add_argument("--model", action="store_true", help="use the real model (costs money)")
+    parser.add_argument("--drop", default=replay.LIVE_REPLY, help="the reply to drop in live")
+    args = parser.parse_args(argv)
+    if not args.model:
+        os.environ[AI_SETTING] = "off"
+    deps = deps_from_env()
+    before = len(replay.summary_lines(deps))
+    print(f"Queued {len(replay.queue_morning(deps))} new jobs for the first 12 storm claims.")
+    run_queue(deps)
+    for line in replay.summary_lines(deps)[before:]:
+        print(line)
+    if not args.no_wait:
+        input(f"\nPress Enter to drop in the live reply {args.drop} ...")
+    try:
+        job = replay.drop(deps, args.drop)
+    except replay.NotLoaded as error:
+        print(error)
+        return 1
+    run_queue(deps)
+    if job:
+        print("\nLive drop:")
+        print("\n".join(replay.summary_lines(deps, [job])))
+    pages = replay.render_pages(deps, replay.FIRST_12, PROJECT_ROOT / ".local" / "storm" / "pages")
+    print(f"\nAdjuster pages (read-only): {pages[0].parent}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
