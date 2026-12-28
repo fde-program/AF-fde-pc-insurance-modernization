@@ -265,6 +265,36 @@ def _look_finding(result: dict, part: str, version: str) -> dict:
     return photo_facts.finding(f"photo-look:{pid}", "evidence", "photo_look", text, pid, version)
 
 
+NOT_CHECKED = "labels not yet checked on known answers"
+PERSON_REASONS = {  # why_not -> (needs-person id prefix, words for the adjuster)
+    "model error": ("model-error", "the model call failed"),
+    "reply discarded": ("reply-discarded", "the model's answer couldn't be used"),
+    NOT_CHECKED: ("labels-not-checked", "its labels aren't checked on known answers yet"),
+}
+
+
+def _report_to_runner(
+    store: Store, deps: Deps, claim: str, pid: str, job_id, metered: bool = False
+) -> None:
+    """Tell the runner's per-claim meter about every answered call on this photo it hasn't
+    heard of yet, including one cut off by a crash right after it was recorded. A reply with
+    no token count is told as its charge, so the runner's cap never undercounts."""
+    for row in store.unreported(claim, pid):
+        if row["outcome"] not in ("ok", "discarded"):
+            continue
+        if deps.record_runner_usage and not metered:
+            known = row["tokens_in"] is not None and row["tokens_out"] is not None
+            job_runner.record_usage(
+                claim,
+                row["tokens_in"] if known else row["charged"] or 0,
+                row["tokens_out"] if known else 0,
+                row["model"],
+                job_id,
+                db=deps.report_db,
+            )
+        store.mark_reported(row["id"])
+
+
 def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
     deps.hit("photo_look")
     req, claim = task["request"], task["claim"]
@@ -278,12 +308,12 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
             needs.append(
                 NeedsPerson(id=f"unclear:{pid}", text=f"Needs a person: {pid} is unclear.")
             )
-        elif result["view"] == "not_looked_at" and result["why_not"] == "model error":
+        elif result["view"] == "not_looked_at" and result["why_not"] in PERSON_REASONS:
+            key, why = PERSON_REASONS[result["why_not"]]
             needs.append(
                 NeedsPerson(
-                    id=f"model-error:{pid}",
-                    text=f"Needs a person: {pid} wasn't looked at by the AI (the model call"
-                    " failed).",
+                    id=f"{key}:{pid}",
+                    text=f"Needs a person: {pid} wasn't looked at by the AI ({why}).",
                 )
             )
         return {
@@ -297,10 +327,15 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
     # the photo is never sent twice and its tokens are never charged twice.
     cached = store.cached_look(sha, part)
     if cached:
+        _report_to_runner(store, deps, claim, pid, task.get("job_id"))  # if a crash cut it off
         return done({**cached, "photo_id": pid, "cached": True})
     model = deps.model
     if model is None or holds.model_switched_off(store):
         return done(photo_look.result(sha, pid, None, "none", why_not="model off"))
+    if not photo_look.labels_checked(deps.trust_file):
+        # No paid call whose answer would be thrown away: until the known-answer run writes
+        # the trust file, the photo goes to a person with no call.
+        return done(photo_look.result(sha, pid, None, "none", why_not=NOT_CHECKED))
     call = {"claim": claim, "job_id": task.get("job_id"), "step": "photo_look", "photo_id": pid}
     for _ in range(deps.limits.model_tries):
         reserved = store.reserve(
@@ -340,9 +375,9 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
                     reply.tokens_out,
                     why_not="reply discarded",
                 )
-                store.record_look(
+                store.record_look(  # cached too: a crash after it doesn't repeat the call
                     part,
-                    None,
+                    result,
                     **call,
                     model=model.name,
                     tokens_in=reply.tokens_in,
@@ -369,15 +404,9 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
         finally:
             store.release(claim, reserved)
         deps.hit("photo_look:recorded")
-        if not getattr(model, "metered_by_runner", False) and deps.record_runner_usage:
-            job_runner.record_usage(
-                claim,
-                reply.tokens_in or 0,
-                reply.tokens_out or 0,
-                model.name,
-                task.get("job_id"),
-                db=deps.report_db,
-            )
+        _report_to_runner(
+            store, deps, claim, pid, task.get("job_id"), getattr(model, "metered_by_runner", False)
+        )
         return done(result)
     return done(photo_look.result(sha, pid, None, "cheap", None, None, why_not="timed out twice"))
 

@@ -25,6 +25,7 @@ from app.storm_pipeline.photo_look import ModelReply
 from app.storm_pipeline.runner import run_queue
 
 OUT = PROJECT_ROOT / "docs" / "week4" / "storm-cost.md"
+TRUST_ALL = PROJECT_ROOT / "tests" / "fixtures" / "storm" / "trust_all_labels.json"
 KNOWN = PROJECT_ROOT / "tests" / "fixtures" / "storm" / "known_answers.json"
 HEAD = """# What one storm claim costs (T34)
 
@@ -64,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
         tmp = Path(tempfile.mkdtemp())
         deps.store_path, deps.report_db = tmp / "pipeline.sqlite", tmp / "storm.sqlite"
         deps.model = FixedTokens(deps.masked_dir)
+        # The real graph makes no photo call until the known-answer run writes the trust file;
+        # this fake run pretends it has, so the calls a storm would make can be counted.
+        deps.trust_file = TRUST_ALL
         replay.queue_morning(deps)
         run_queue(deps)
         replay.drop(deps, "RB-7811:after-1")
@@ -73,8 +77,9 @@ def main(argv: list[str] | None = None) -> int:
             "a fake run, not a real bill: the 12-claim replay plus both RB-7811 replies, with a"
             " fake model reporting a fixed 1,800 tokens in and 100 out per call (the T34"
             " estimate), priced as if Nova Lite had made every call: an estimate, not measured."
-            " No photo_trust.json yet, so no label is trusted and every looked-at photo goes to"
-            " a person; the last column only means something after a real known-answer run"
+            " The run pretends the labels were checked on known answers (they are not yet; until"
+            " then the real graph makes no photo call at all and costs $0), so the last column"
+            " only means something after a real known-answer run"
         )
     else:
         how = "read from the real stores in .local/storm/"

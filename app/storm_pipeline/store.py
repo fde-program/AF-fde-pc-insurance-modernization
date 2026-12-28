@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,7 +35,8 @@ CREATE TABLE IF NOT EXISTS model_calls (
     tokens_out INTEGER,
     outcome    TEXT NOT NULL,
     at         TEXT NOT NULL,
-    charged    INTEGER
+    charged    INTEGER,
+    runner_reported INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS model_switch (
     id      INTEGER PRIMARY KEY,
@@ -107,6 +109,10 @@ class Store:
             columns = {r["name"] for r in conn.execute("PRAGMA table_info(model_calls)")}
             if "charged" not in columns:  # stores made before the charged column
                 conn.execute("ALTER TABLE model_calls ADD COLUMN charged INTEGER")
+            if "runner_reported" not in columns:
+                conn.execute(
+                    "ALTER TABLE model_calls ADD COLUMN runner_reported INTEGER NOT NULL DEFAULT 0"
+                )
             yield conn
         finally:
             conn.close()
@@ -179,6 +185,20 @@ class Store:
                 c.execute("ROLLBACK")
                 raise
 
+    def unreported(self, claim: str, photo_id: str) -> list[dict]:
+        """Calls on this photo not yet told to the runner's meter (a crash came in between)."""
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT * FROM model_calls WHERE claim = ? AND photo_id = ?"
+                " AND runner_reported = 0 ORDER BY id",
+                (claim, photo_id),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_reported(self, call_id: int) -> None:
+        with self.connect() as c:
+            c.execute("UPDATE model_calls SET runner_reported = 1 WHERE id = ?", (call_id,))
+
     def calls(self, claim: str | None = None) -> list[dict]:
         with self.connect() as c:
             rows = c.execute(
@@ -208,14 +228,14 @@ class Store:
         recorded, so a parallel look always sees either the reservation or the recorded call.
         """
         with _LOCK:
-            waited = 0.0
+            deadline = time.monotonic() + PROBE_WAIT_SECONDS
             while True:
                 used, biggest = self.claim_tokens(claim)
                 in_flight = _IN_FLIGHT.get(claim, 0)
-                if biggest or not in_flight or waited >= PROBE_WAIT_SECONDS:
+                left = deadline - time.monotonic()
+                if biggest or not in_flight or left <= 0:
                     break
-                _LOCK.wait(timeout=1.0)
-                waited += 1.0
+                _LOCK.wait(timeout=min(1.0, left))
             expected = max(estimate, biggest)
             if used + in_flight + expected > budget:
                 return None
@@ -242,6 +262,15 @@ class Store:
         with self.connect() as c:
             rows = c.execute("SELECT * FROM model_switch ORDER BY id").fetchall()
         return [dict(r) for r in rows]
+
+    def log_audit_pending(self, claim: str, action: str, actor: str) -> None:
+        """The desk's outcome audit row couldn't be written; the requested row is there."""
+        with self.connect() as c:
+            c.execute(
+                "INSERT INTO hold_log (claim, action, actor, reason, at)"
+                " VALUES (?, 'audit_pending', ?, ?, ?)",
+                (claim, actor, action, now()),
+            )
 
     def log_switch(self, action: str, actor: str) -> None:
         with self.connect() as c:

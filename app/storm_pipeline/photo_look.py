@@ -147,6 +147,12 @@ def untrusted_views(path: Path = TRUST_FILE) -> frozenset[str]:
     return frozenset(json.loads(Path(path).read_text(encoding="utf-8")).get("untrusted_views", []))
 
 
+def labels_checked(path: Path = TRUST_FILE) -> bool:
+    """True once the known-answer run has written the trust file. Until then the graph makes
+    no photo call at all (scripts/storm_photo_eval.py calls the model directly to write it)."""
+    return Path(path).exists()
+
+
 class PhotoModelError(Exception):
     """A model failure that isn't worth another try (no key, access denied, bad request)."""
 

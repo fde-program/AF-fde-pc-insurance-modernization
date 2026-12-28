@@ -65,11 +65,12 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   second call (test).
 - **The label cutoff is not yet set on known answers; until it is, no label is trusted.** / Day
   3: set the cutoff by testing on known answers. / Trusting every label before any test (the
-  first build did that). / Every photo the model labels goes to a person until a live run of
-  `scripts.storm_photo_eval --live` writes `photo_trust.json`; that run needs the model key and
-  is left to the user (the key is kept for Monday's demo). / With no trust file every view is
-  treated as unclear and sent to a person (test). A label right on fewer than 9 in 10 known
-  photos stays unclear after the run.
+  first build did that), and paying for calls whose answers are thrown away. / No photo call is
+  made until a live run of `scripts.storm_photo_eval --live` writes `photo_trust.json`; that run
+  needs the model key and is left to the user (the key is kept for Monday's demo). / With no
+  trust file the graph takes the no-model path: no call, and each photo goes to a person as
+  "labels not checked on known answers yet" (test). A label right on fewer than 9 in 10 known
+  photos is treated as unclear after the run.
 - **A no-model path for every model step, and any model error is "not looked at".** / The suite
   must run with no key and no network; a missing key or an access error is real with
   `LOSS_DESK_AI=bedrock`. / Failing the whole job on a model error (the first build lost every
@@ -87,7 +88,7 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   budget per claim. / "Used < cap" (a 15,000-token call would still start a second one), and
   reserving only the 2,000 estimate for 4 parallel calls (the first build spent 45,000 on
   RB-7801 that way). / The claim's first call goes alone; the other looks wait for it to be
-  measured. / Before each call: used plus in-flight plus the larger of 2,000 and the biggest call
+  measured (up to 120 seconds by the clock). / Before each call: used plus in-flight plus the larger of 2,000 and the biggest call
   so far must stay under 20,000, else "needs a person: over budget". The reservation is held
   until the call is recorded; a reply with no token count is charged at the reservation, never
   0. One runner process (the in-flight count is per process). Tests at the default 4 looks.
@@ -97,13 +98,17 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   fails the job and the runner tries it again. The photo look tries twice on slow/throttled
   errors only. The call row and the look are saved in one transaction right after the reply, and
   the step reads the cache first, so a crash after the call never repeats it or its charge
-  (crash test: 1 call, 1,900 tokens). Write and draft steps are safe to repeat (stable ids).
+  (crash test: 1 call, 1,900 tokens). A reply that can't be used is cached too, so it is never
+  asked twice. Each call is told to the runner's meter once, including one cut off by a crash
+  (a `runner_reported` mark on the call row; test). Write and draft steps are safe to repeat.
 - **Holds in our own table, lifted only by the setter, through the sign-in and a service.** /
   T33; CLAUDE.md: every mutation writes the audit log through a service. / A typed name; any id
   accepted. / `app/services/storm_holds.py` behind two POST routes (adjuster role, form token). /
   Only storm claims can be held (404 otherwise, 409 if decided or already held, 422 with no
-  reason, 403 for role or setter). Set, lift, refused lift and the model switch each write a
-  desk `audit_log` row (ids only, never the reason). A lift queues `lift:<log id>` so the claim
+  reason, 403 for role or setter). Every set, lift and switch writes a "requested" desk
+  `audit_log` row first; if the desk is locked nothing changes (503), so a hold can never exist
+  with no audit row. Then an outcome row; if that one fails, `hold_log` notes `audit_pending`
+  (tests). Ids only, never the reason. A lift queues `lift:<log id>` so the claim
   is checked again. An unreadable holds store means held (tests).
 - **The storm lead's model switch has its own table.** / A hold on the id `__model_switch__`
   could flip it in the first build. / Sharing the hold log. / One table. / Only the technical
