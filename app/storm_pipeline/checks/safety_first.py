@@ -17,10 +17,13 @@ FINDING_ID = "safety-first"
 
 
 def times_asked(state: dict) -> int:
-    """The most the customer says they have asked, or the number of texts that ask, if more."""
-    counts = [p.get("asks", 0) for p in state.get("papers", [])]
-    counts.append(state.get("report_asks", 0))
-    return max(max(counts), sum(1 for n in counts if n))
+    """More than once means a text says so outright (the largest count it gives), or two or
+    more separate texts each name the risk. A plain question never counts."""
+    papers = state.get("papers", [])
+    said = max([p.get("asks", 0) for p in papers] + [state.get("report_asks", 0)])
+    risk_texts = sum(1 for p in papers if p.get("safety_risk"))
+    risk_texts += 1 if state.get("report_safety") else 0
+    return max(said, risk_texts)
 
 
 def flagged(state: dict) -> bool:

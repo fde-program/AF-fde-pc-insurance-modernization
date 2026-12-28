@@ -201,10 +201,11 @@ by code, 27 went to a person, 0 judged by the model.**
 
 - **Safety first (T31, smallest version).** A code check on the stored report and customer
   text: fixed words for a risk to people ("swinging", "live wires", "smell of gas", "unsafe",
-  ...) plus how many times the customer says they have asked ("third time I'm asking" is 3, a
-  plain question 1). A risk and more than one ask puts "customer reports a safety risk and has
-  asked more than once" at the top of the storm lead's morning list (`storm_replay`, add
-  `--also RB-7832`) and at the top of the adjuster's page, as an `evidence` finding
+  ...). "Asked more than once" means a text says so outright ("third time I'm asking" is 3,
+  "asked before" or "still waiting" 2) or two separate texts each name the risk; plain
+  questions never add up (Codex P2). A risk asked about more than once puts "customer reports
+  a safety risk and has asked more than once" at the top of the storm lead's morning list
+  (`storm_replay`, add `--also RB-7832`) and at the top of the adjuster's page, as an `evidence` finding
   `safety-first`: never a fraud flag, never a decision. Only that line and the claim reference
   leave the check; no customer text reaches a model, a log line or the state. Across all 100
   storm claims it catches RB-7832 only (not in the first 12). RB-7810's "ceiling has now come

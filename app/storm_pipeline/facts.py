@@ -39,7 +39,8 @@ SAFETY_PATTERNS = re.compile(
 ORDINALS = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "2nd": 2, "3rd": 3, "4th": 4}
 ASKED_AGAIN = re.compile(
     r"\b(second|third|fourth|fifth|2nd|3rd|4th) time (i'?m |i am |i'?ve |i have |we'?re )?ask"
-    r"|\b(asked|asking) (you )?(before|already|twice|again)\b|\bstill waiting\b",
+    r"|\b(asked|asking) (you )?(before|already|twice)\b|\bstill waiting\b"
+    r"|\b(ask|asking|asked|calling|writing|emailing) (you )?again\b",
     re.IGNORECASE,
 )
 CUSTOMER_KINDS = ("customer_message", "customer_reply")
@@ -50,13 +51,13 @@ def safety_risk(text: str) -> bool:
 
 
 def asks(text: str) -> int:
-    """How many times this text says the customer has asked: "third time I'm asking" is 3,
-    "asked before" is 2, a plain question is 1, anything else 0."""
-    text = text or ""
-    found = ASKED_AGAIN.search(text)
+    """How many times this text says outright the customer has asked: "third time I'm asking"
+    is 3, "asked before" or "still waiting" is 2. A plain question says nothing about earlier
+    asks, so it is 0, like anything else."""
+    found = ASKED_AGAIN.search(text or "")
     if found:
         return ORDINALS.get((found.group(1) or "").lower(), 2)
-    return 1 if "?" in text else 0
+    return 0
 
 
 def _jsonl(path: Path) -> list[dict]:

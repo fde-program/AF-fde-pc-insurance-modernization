@@ -32,7 +32,8 @@ CUSTOMER_WORDS = ("swinging", "kids", "third time", "somebody coming")
         ("I've got rain forecast on Thursday and a board swinging over my kids' door.", True, 0),
         ("This is the third time I'm asking. When is somebody coming? Just pay it.", False, 3),
         ("I asked you before and I'm still waiting.", False, 2),
-        ("When does the money come?", False, 1),
+        ("When does the money come?", False, 0),  # a plain question says nothing of before
+        ("Can you send someone? I'm asking again.", False, 2),
         ("To be fair that corner has been hanging since the summer.", False, 0),
         ("We couldn't get a tarp, every store was out. The ceiling came down Wednesday.", False, 0),
         ("There are live wires down by the porch.", True, 0),
@@ -60,10 +61,49 @@ def test_across_every_storm_claim_only_rb7832_is_safety_first():
     assert caught == ["RB-7832"]
 
 
-def test_a_risk_asked_once_is_not_safety_first():
-    once = {"papers": [{"safety_risk": True, "asks": 1}], "report_asks": 0}
-    assert not safety_first.flagged(once)
-    assert safety_first.flagged({**once, "report_asks": 1})  # two texts that each ask
+def _state(texts: list[str], report: str = "") -> dict:
+    papers = [
+        facts.paper_facts(
+            {"document_id": f"D{n}", "kind": "customer_message", "body": text, "fields": {}}
+        )
+        for n, text in enumerate(texts)
+    ]
+    return {
+        "papers": papers,
+        "report_safety": facts.safety_risk(report),
+        "report_asks": facts.asks(report),
+    }
+
+
+def test_two_unrelated_questions_and_a_risk_word_are_not_safety_first():
+    """Codex P2: separate plain questions never add up to "asked more than once"."""
+    state = _state(
+        [
+            "When does the money come?",
+            "Can you send someone? There's a board swinging over the back door.",
+        ],
+        report="Who do I call about the fence?",
+    )
+    assert not safety_first.flagged(state)
+    assert not safety_first.check(state)
+
+
+def test_two_texts_that_both_name_the_risk_are_safety_first():
+    state = _state(
+        [
+            "A board is swinging over the back door.",
+            "That board is still swinging and it's dangerous.",
+        ]
+    )
+    assert safety_first.flagged(state)
+    assert safety_first.check(state)[0]["id"] == "safety-first"
+
+
+def test_a_risk_with_a_text_that_says_it_asked_before_is_safety_first():
+    assert safety_first.flagged(
+        _state(["A board is swinging over the door.", "I asked before. Still nothing."])
+    )
+    assert not safety_first.flagged(_state(["A board is swinging over the door."]))
 
 
 # ---- the morning list and the adjuster's file ------------------------------------------------
