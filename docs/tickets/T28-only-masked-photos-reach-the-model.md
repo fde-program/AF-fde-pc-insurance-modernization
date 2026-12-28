@@ -49,10 +49,14 @@ Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec.
 
 - Frank, 28 Dec: masks cover only the boxes a person listed; a photo with no list is refused.
 
-## Working assumption (to confirm with Nadia, Security)
+## Answered by Nadia (Security), 28 Dec
 
-- Before any photo goes out for real, a second person checks each photo's box list. Until Nadia
-  confirms, no photo leaves our machine.
+- Before any photo goes out for real, a second person checks each photo's box list. Nadia: that is
+  the minimum, and her check on masked photos is closed on that basis. A photo with no agreed list
+  is refused, and the originals stay with the adjuster.
+- An automatic check for text and plates would be a good second net, but it doesn't hold this
+  week's work (backlog).
+- If photos are ever sent to a model, tell Nadia before it ships.
 
 ## Open
 

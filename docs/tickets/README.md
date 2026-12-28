@@ -48,7 +48,9 @@ photo quality and a person judges the damage (T30); a safety risk is first on th
 morning list (T31); a hold waits for its setter, and the morning list says who (T33); limits,
 re-checks and request limits are our call (T27, T32, T33, T37); the live drop on 4 Jan is RB-7811's
 P25 (T36); the bridge stays as it is (T38). Still open: the coverage-change date (Theo, T31), the
-request channel and signer (T37), a second person checking box lists (Nadia, T28).
+request channel and signer (T37). Nadia, 28 Dec: a second person checking each box list is the
+minimum before any photo goes out, and her T28 check is closed; for T37 she asked for a test that
+the send records hold no names, addresses or message text (added).
 
 What wasn't working (details in T26): nine tests in `tests/test_claims_set.py` broke when the pack
 went in (`table agent_drafts already exists`); fixed in 8164be4. Still open: the Week 2 policy search can't see the policy

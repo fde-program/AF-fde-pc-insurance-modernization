@@ -34,6 +34,10 @@ ships.
   one `audit_log` row in the same transaction, through a desk service: who (the system account
   `storm.pipeline`), what (template id and missing item, never free text), when, and which limit
   rule allowed it. The v1 wire format doesn't change.
+- **What the records hold (Nadia, 28 Dec).** Each record holds only a record key, the template
+  id, the missing item (from the fixed list), the limit rule and the time. Never the customer's
+  name or address, the claim narrative, a legacy case reference, or the text that was sent. A
+  test proves it (`tests/test_storm_send_log_privacy.py`).
 - **A storm lead's switch** turns sending off for every claim (logged with who and when). With it
   off, requests stay as drafts on the adjuster's page, as in T29.
 - This week the "send" goes to a local outbox (`.local/storm/outbox`), not to a real customer
@@ -69,6 +73,9 @@ ships.
 - [ ] Given a second request the same day, or 10 PM, or a claim already asked 3 times (for one
       item or for different items), then nothing is sent and the record names the limit (one
       test per limit).
+- [ ] Given a send and a held-back request for RB-7811, then every `storm.pipeline` row in
+      `audit_log` and `claim_events` holds only the record key, template id, item and rule, and
+      none holds the customer's name, address, claim summary, legacy reference or the sent text.
 - [ ] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
       waits for the adjuster.
 - [ ] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
@@ -89,6 +96,9 @@ ships.
 
 ## Answered
 
+- Nadia, 28 Dec: a system account with one permission and every send logged fits her rule, once
+  the ticket says what the logs hold and a test proves they hold no names, addresses or message
+  text (done above).
 - Bea, 28 Dec: the counts aren't Frank's call to leave open. At most 1 request a day per claim and
   3 in all for the claim; after that an adjuster takes over. The channel can stay open this week.
 - Frank, 28 Dec: he couldn't settle the other limits, so they stand as working assumptions: 48
@@ -98,4 +108,3 @@ ships.
 ## Open
 
 - Still open with Frank: which channel (email, text, portal), and whose name signs the request?
-- Q for Nadia: is the system account `storm.pipeline` with only this one permission enough?
