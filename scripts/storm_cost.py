@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from app.config import PROJECT_ROOT
+from app.modernization.llm_client import NOVA_LITE
 from app.storm_pipeline import cost, replay
 from app.storm_pipeline.config import deps_from_env
 from app.storm_pipeline.photo_look import ModelReply
@@ -71,14 +72,14 @@ def main(argv: list[str] | None = None) -> int:
         how = (
             "a fake run, not a real bill: the 12-claim replay plus both RB-7811 replies, with a"
             " fake model reporting a fixed 1,800 tokens in and 100 out per call (the T34"
-            " estimate), priced at list prices. The fake answers the hand-labelled photos with"
-            " their labels and every other photo with unclear, so the last column only means"
-            " something after the real-model run"
+            " estimate), priced as if Nova Lite had made every call: an estimate, not measured."
+            " No photo_trust.json yet, so no label is trusted and every looked-at photo goes to"
+            " a person; the last column only means something after a real known-answer run"
         )
     else:
         how = "read from the real stores in .local/storm/"
     costs = cost.claim_costs(deps.store_path, deps.report_db, replay.FIRST_12)
-    text = HEAD + cost.render(costs, how)
+    text = HEAD + cost.render(costs, how, price_as=NOVA_LITE if args.fake else None)
     OUT.write_text(text, encoding="utf-8")
     print(text)
     return 0

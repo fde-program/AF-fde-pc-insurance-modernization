@@ -58,6 +58,9 @@ def masked12(tmp_path_factory):
     return mask_into(tmp_path_factory.mktemp("masked12"), FIRST_12)
 
 
+TRUST_ALL = Path(__file__).parent / "fixtures" / "storm" / "trust_all_labels.json"
+
+
 def make_deps(tmp_path: Path, masked: tuple[Path, Path], **kw) -> Deps:
     masked_dir, facts = masked
     return Deps(
@@ -65,7 +68,7 @@ def make_deps(tmp_path: Path, masked: tuple[Path, Path], **kw) -> Deps:
         photo_facts=facts,
         store_path=tmp_path / "pipeline.sqlite",
         report_db=tmp_path / "storm.sqlite",
-        **kw,
+        **{"trust_file": TRUST_ALL, **kw},
     )
 
 

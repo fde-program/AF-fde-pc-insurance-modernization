@@ -41,6 +41,7 @@ class Deps:
     model: Any = None  # PhotoModel for the cheap look; None = the no-model path
     limits: Limits = field(default_factory=Limits)
     record_runner_usage: bool = True  # tell job_runner about calls it can't meter itself
+    trust_file: Path = field(default_factory=lambda: _trust_file())  # labels set on known answers
     fault: Callable[[str], None] | None = None  # tests only: raise inside a named step
 
     def hit(self, where: str) -> None:
@@ -48,11 +49,24 @@ class Deps:
             self.fault(where)
 
 
+def _trust_file() -> Path:
+    from app.storm_pipeline.photo_look import TRUST_FILE
+
+    return TRUST_FILE
+
+
 def deps_from_env() -> Deps:
-    """What the runner gets: the real files, the desk's database, and the model only if asked."""
+    """What the runner gets: the real files, the desk's database, and the model only if asked.
+
+    LOSS_DESK_AI=bedrock turns the photo look on, with BEDROCK_MODEL_ID (default Nova Lite)
+    through the desk's LLM client. A model with no price is refused: no model, code checks only.
+    """
     model = None
     if os.environ.get(AI_SETTING, "off").strip().lower() == "bedrock":
-        from app.storm_pipeline.photo_look import NOVA_LITE, BedrockPhotoModel
+        from app.storm_pipeline.photo_look import BedrockPhotoModel, PhotoModelError
 
-        model = BedrockPhotoModel(NOVA_LITE)
+        try:
+            model = BedrockPhotoModel()
+        except PhotoModelError:
+            model = None
     return Deps(app_db=Settings.from_env().database_path, model=model)

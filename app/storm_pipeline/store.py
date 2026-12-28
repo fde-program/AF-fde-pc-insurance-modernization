@@ -33,7 +33,14 @@ CREATE TABLE IF NOT EXISTS model_calls (
     tokens_in  INTEGER,
     tokens_out INTEGER,
     outcome    TEXT NOT NULL,
-    at         TEXT NOT NULL
+    at         TEXT NOT NULL,
+    charged    INTEGER
+);
+CREATE TABLE IF NOT EXISTS model_switch (
+    id      INTEGER PRIMARY KEY,
+    action  TEXT NOT NULL,
+    actor   TEXT NOT NULL,
+    at      TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS holds (
     claim   TEXT PRIMARY KEY,
@@ -76,8 +83,10 @@ CREATE TABLE IF NOT EXISTS job_versions (
 );
 """
 
-_LOCK = threading.Lock()  # one runner process at a time; this guards the in-flight budget
+# One runner process at a time: this guards the in-flight budget across the job's threads.
+_LOCK = threading.Condition()
 _IN_FLIGHT: dict[str, int] = {}
+PROBE_WAIT_SECONDS = 120.0  # how long a look waits for the claim's first call to be measured
 
 
 def now() -> str:
@@ -95,6 +104,9 @@ class Store:
         conn.row_factory = sqlite3.Row
         try:
             conn.executescript(SCHEMA)
+            columns = {r["name"] for r in conn.execute("PRAGMA table_info(model_calls)")}
+            if "charged" not in columns:  # stores made before the charged column
+                conn.execute("ALTER TABLE model_calls ADD COLUMN charged INTEGER")
             yield conn
         finally:
             conn.close()
@@ -119,24 +131,53 @@ class Store:
 
     # -- model calls and the per-claim budget
 
+    @staticmethod
+    def _insert_call(c, row: dict) -> None:
+        c.execute(
+            "INSERT INTO model_calls (claim, job_id, event_kind, step, photo_id, model,"
+            " tokens_in, tokens_out, outcome, at, charged)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                row["claim"],
+                row.get("job_id"),
+                row.get("event_kind"),
+                row["step"],
+                row["photo_id"],
+                row.get("model"),
+                row.get("tokens_in"),
+                row.get("tokens_out"),
+                row["outcome"],
+                now(),
+                row.get("charged"),
+            ),
+        )
+
     def record_call(self, **row) -> None:
+        """One model call. `charged` is what counts against the budget: the real tokens, or
+        the reserved estimate when the reply had no token count (never 0 for a billed call)."""
         with self.connect() as c:
-            c.execute(
-                "INSERT INTO model_calls (claim, job_id, event_kind, step, photo_id, model,"
-                " tokens_in, tokens_out, outcome, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    row["claim"],
-                    row.get("job_id"),
-                    row.get("event_kind"),
-                    row["step"],
-                    row["photo_id"],
-                    row.get("model"),
-                    row.get("tokens_in"),
-                    row.get("tokens_out"),
-                    row["outcome"],
-                    now(),
-                ),
-            )
+            self._insert_call(c, row)
+
+    def record_look(self, part: str, result: dict | None, **row) -> None:
+        """The call row and the photo's look in one transaction, before anything else happens.
+
+        A crash after this commits finds the look in the cache on resume: no second call and no
+        second charge. A crash before it loses the reply, so that call is made again.
+        """
+        with self.connect() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                self._insert_call(c, row)
+                if result is not None:
+                    c.execute(
+                        "INSERT OR REPLACE INTO photo_looks"
+                        " (masked_sha256, reported_part, result_json) VALUES (?, ?, ?)",
+                        (result["id"], part, json.dumps(result, sort_keys=True)),
+                    )
+                c.execute("COMMIT")
+            except BaseException:
+                c.execute("ROLLBACK")
+                raise
 
     def calls(self, claim: str | None = None) -> list[dict]:
         with self.connect() as c:
@@ -147,12 +188,12 @@ class Store:
         return [dict(r) for r in rows]
 
     def claim_tokens(self, claim: str) -> tuple[int, int]:
-        """(tokens used by every call on this claim so far, the largest single call)."""
+        """(tokens charged to this claim so far, the largest single call)."""
+        charged = "COALESCE(charged, COALESCE(tokens_in,0) + COALESCE(tokens_out,0))"
         with self.connect() as c:
             row = c.execute(
-                "SELECT COALESCE(SUM(COALESCE(tokens_in,0) + COALESCE(tokens_out,0)), 0) AS used,"
-                " COALESCE(MAX(COALESCE(tokens_in,0) + COALESCE(tokens_out,0)), 0) AS biggest"
-                " FROM model_calls WHERE claim = ?",
+                f"SELECT COALESCE(SUM({charged}), 0) AS used,"  # noqa: S608 (fixed text)
+                f" COALESCE(MAX({charged}), 0) AS biggest FROM model_calls WHERE claim = ?",
                 (claim,),
             ).fetchone()
         return int(row["used"]), int(row["biggest"])
@@ -160,20 +201,54 @@ class Store:
     def reserve(self, claim: str, budget: int, estimate: int) -> int | None:
         """Before a call: reserve its expected tokens, or None if it would go over budget.
 
-        Expected = the larger of the estimate and the biggest call this claim has made, so a
-        claim whose calls run large stops before the call that would cross the budget.
+        Expected = the larger of the estimate and the biggest call this claim has made. Until a
+        claim has one measured call, only one of its calls is in flight (the others wait), so
+        a claim whose calls run large is stopped before the second one, even with 4 looks in
+        parallel. The reservation stays until release(), which comes after the call is
+        recorded, so a parallel look always sees either the reservation or the recorded call.
         """
         with _LOCK:
-            used, biggest = self.claim_tokens(claim)
+            waited = 0.0
+            while True:
+                used, biggest = self.claim_tokens(claim)
+                in_flight = _IN_FLIGHT.get(claim, 0)
+                if biggest or not in_flight or waited >= PROBE_WAIT_SECONDS:
+                    break
+                _LOCK.wait(timeout=1.0)
+                waited += 1.0
             expected = max(estimate, biggest)
-            if used + _IN_FLIGHT.get(claim, 0) + expected > budget:
+            if used + in_flight + expected > budget:
                 return None
-            _IN_FLIGHT[claim] = _IN_FLIGHT.get(claim, 0) + expected
+            _IN_FLIGHT[claim] = in_flight + expected
             return expected
 
     def release(self, claim: str, reserved: int) -> None:
         with _LOCK:
-            _IN_FLIGHT[claim] = max(0, _IN_FLIGHT.get(claim, 0) - reserved)
+            left = _IN_FLIGHT.get(claim, 0) - reserved
+            if left > 0:
+                _IN_FLIGHT[claim] = left
+            else:
+                _IN_FLIGHT.pop(claim, None)
+            _LOCK.notify_all()
+
+    @staticmethod
+    def in_flight(claim: str) -> int:
+        with _LOCK:
+            return _IN_FLIGHT.get(claim, 0)
+
+    # -- the storm lead's model switch (its own log, apart from holds)
+
+    def switch_log(self) -> list[dict]:
+        with self.connect() as c:
+            rows = c.execute("SELECT * FROM model_switch ORDER BY id").fetchall()
+        return [dict(r) for r in rows]
+
+    def log_switch(self, action: str, actor: str) -> None:
+        with self.connect() as c:
+            c.execute(
+                "INSERT INTO model_switch (action, actor, at) VALUES (?, ?, ?)",
+                (action, actor, now()),
+            )
 
     # -- holds
 

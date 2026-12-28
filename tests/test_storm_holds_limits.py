@@ -91,6 +91,7 @@ def test_a_storm_lead_cant_lift_an_adjusters_hold(tmp_path):
 @pytest.fixture
 def desk(app, tmp_path):
     app.state.storm_store_path = tmp_path / "pipeline.sqlite"
+    app.state.storm_report_db = tmp_path / "storm.sqlite"
     with TestClient(app) as client:
         yield client, Store(app.state.storm_store_path), app.state.settings.session_secret
 
@@ -137,7 +138,7 @@ def test_the_model_switch_makes_photo_look_call_nothing_and_is_logged(desk, tmp_
     _, states = run(deps)
     assert "photo_look:STORM-02-P04" in states[1]["steps_ran"]
     assert model.calls == []
-    switch = store.hold_log(holds.MODEL_SWITCH)[-1]
+    switch = store.switch_log()[-1]
     assert switch["action"] == "model_off" and switch["actor"] == "theo.martin"
 
 

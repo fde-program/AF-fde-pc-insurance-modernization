@@ -42,6 +42,7 @@ def check(state: dict) -> list:
                         f" A later paper from {r['issued_by']} ({r['document_id']}, dated"
                         f" {r['dated']}) gives {r['corrected_date']} as the date of the work."
                     )
+            text += _later_paper(p, money, papers, storm)
             out.append(finding(f"paper-before-storm:{doc}", "fraud_flag", STEP, text, doc, version))
         if p["total_cents"] is None:
             out.append(
@@ -105,3 +106,36 @@ def check(state: dict) -> list:
                     )
                 )
     return out
+
+
+def _later_paper(p: dict, money: list, papers: list, storm) -> str:
+    """The customer's correction, as facts (RB-7816): a later paper of the same kind from the
+    same firm, dated after the storm, and the customer's message that came with it, named by id.
+    Neither message text nor paper text is read."""
+    arrived = p["arrives_on"] or ""
+    for later in money:
+        dated = read_date(later["dated"])
+        if (
+            later is p
+            or later["kind"] != p["kind"]
+            or not p["issued_by"]
+            or later["issued_by"] != p["issued_by"]
+            or dated is None
+            or dated < storm
+            or (later["arrives_on"] or "") < arrived
+        ):
+            continue
+        label = later["number"] or later["document_id"]
+        text = (
+            f" A later {later['kind']} {label} from {later['issued_by']} ({later['document_id']},"
+            f" dated {dated.isoformat()}) is on file"
+        )
+        notes = [
+            m["document_id"]
+            for m in papers
+            if m["kind"] == "customer_message" and m["arrives_on"] == later["arrives_on"]
+        ]
+        if notes:
+            text += f", with a customer message sent the same day ({', '.join(notes)})"
+        return text + "."
+    return ""

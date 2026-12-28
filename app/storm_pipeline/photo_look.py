@@ -16,8 +16,8 @@ from typing import Protocol
 from app.storm_pipeline.state import PhotoLookResult
 
 DARK_CUTOFF = 50.0  # mean brightness 0-255 on the masked copy. P24 is 35.6; the next is 68.9.
-NOVA_LITE = "us.amazon.nova-lite-v1:0"
 PROMPT_VERSION = "storm-photo-look/v1"
+MAX_OUTPUT_TOKENS = 120
 
 LABELS = {
     "view": (
@@ -69,7 +69,7 @@ class ModelReply:
 
 class PhotoModel(Protocol):
     name: str
-    metered_by_runner: bool  # True when the call goes through LangChain inside the runner
+    metered_by_runner: bool  # True only if the runner's own meter sees the call
 
     def look(self, prompt: str, image: bytes, media_type: str) -> ModelReply: ...
 
@@ -135,50 +135,73 @@ def dark_result(masked_sha256: str, photo_id: str) -> PhotoLookResult:
 TRUST_FILE = Path(__file__).with_name("photo_trust.json")
 
 
-def untrusted_views() -> frozenset[str]:
+def untrusted_views(path: Path = TRUST_FILE) -> frozenset[str]:
     """Labels the cheap model got right on fewer than 9 in 10 known photos: treated as unclear.
 
-    Written by scripts/storm_photo_eval.py after a real run on the known answers.
+    Written by scripts/storm_photo_eval.py after a real run on the known answers. Fail safe:
+    with no file (the cutoff not yet set on known answers) no label is trusted, so every photo
+    the model labels goes to a person as unclear.
     """
-    if not TRUST_FILE.exists():
-        return frozenset()
-    return frozenset(json.loads(TRUST_FILE.read_text(encoding="utf-8")).get("untrusted_views", []))
+    if not Path(path).exists():
+        return frozenset(v for v in LABELS["view"] if v != "unclear")
+    return frozenset(json.loads(Path(path).read_text(encoding="utf-8")).get("untrusted_views", []))
+
+
+class PhotoModelError(Exception):
+    """A model failure that isn't worth another try (no key, access denied, bad request)."""
 
 
 class BedrockPhotoModel:
-    """The real call, through LangChain so the runner's cost meter sees it. Never used in tests."""
+    """The real call, through the desk's one LLM client (app/modernization/llm_client.py).
 
-    metered_by_runner = True
+    That gives the photo look the same timeout, price check, one log line per call (request
+    id, model, tokens, ms, outcome; never the prompt, photo or key) and BEDROCK_MODEL_ID as
+    every other model call. The client makes one try per call (max_attempts=1): the graph's
+    own loop (Limits.model_tries) is the only retry, so retries never stack. Never used in
+    tests with a real key; the adapter is swapped for a fake.
+    """
 
-    def __init__(self, model_id: str) -> None:
-        self.name = model_id
+    metered_by_runner = False  # the step tells the runner about each call itself
+
+    def __init__(self, settings=None, client=None) -> None:
+        from app.modernization.claim_summary import AiSettings
+        from app.modernization.llm_client import (
+            BedrockConverseAdapter,
+            ClientConfig,
+            LLMClient,
+            model_prices,
+        )
+
+        settings = settings or AiSettings.from_env()
+        if model_prices(settings.model_id) is None:
+            raise PhotoModelError(f"{settings.model_id!r} has no price; the photo look stays off")
+        self.name = settings.model_id
+        self.client = client or LLMClient(
+            BedrockConverseAdapter(),
+            ClientConfig(
+                model_id=settings.model_id,
+                region=settings.region,
+                timeout_seconds=settings.timeout_seconds,
+                max_output_tokens=MAX_OUTPUT_TOKENS,
+                max_attempts=1,
+            ),
+        )
 
     def look(self, prompt: str, image: bytes, media_type: str) -> ModelReply:
-        from langchain_aws import ChatBedrockConverse
-        from langchain_core.messages import HumanMessage
+        from app.modernization.llm_client import LLMRequest, RejectedReply, TransientError
 
-        model = ChatBedrockConverse(model=self.name, temperature=0, max_tokens=120)
-        message = HumanMessage(
-            content=[
-                {"type": "text", "text": prompt},
-                {
-                    "type": "image",
-                    "source_type": "base64",
-                    "mime_type": media_type,
-                    "data": __import__("base64").b64encode(image).decode(),
-                },
-            ]
+        request = LLMRequest(
+            feature="storm_photo_look",
+            prompt_version=PROMPT_VERSION,
+            system="You sort photos for a storm damage desk. You answer with labels only.",
+            messages=({"role": "user", "content": prompt},),
+            max_output_tokens=MAX_OUTPUT_TOKENS,
+            images=((media_type, image),),
         )
         try:
-            answer = model.invoke([message])
-        except Exception as error:  # botocore throttling / 5xx / timeouts
-            name = type(error).__name__
-            if any(w in name for w in ("Throttl", "Timeout", "ServiceUnavailable", "Internal")):
-                raise TransientModelError(name) from None
-            raise
-        usage = getattr(answer, "usage_metadata", None) or {}
-        return ModelReply(
-            text=str(answer.content if isinstance(answer.content, str) else answer.text),
-            tokens_in=usage.get("input_tokens"),
-            tokens_out=usage.get("output_tokens"),
-        )
+            answer = self.client.complete(request).response
+        except TransientError as error:
+            raise TransientModelError(type(error).__name__) from None
+        except RejectedReply as error:  # billed but unusable: no text or no token counts
+            return ModelReply("", error.input_tokens, error.output_tokens)
+        return ModelReply(answer.text, answer.input_tokens, answer.output_tokens)

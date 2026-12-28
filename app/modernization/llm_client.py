@@ -20,6 +20,7 @@ Every model call in the app goes through ``LLMClient.complete``. Layers, in orde
 
 from __future__ import annotations
 
+import base64
 import logging
 import math
 import os
@@ -130,6 +131,8 @@ class LLMRequest:
     messages: tuple[dict[str, str], ...]
     max_output_tokens: int | None = None
     request_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    # (media type, bytes) pairs added to the last user message, e.g. a masked storm photo.
+    images: tuple[tuple[str, bytes], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,11 +167,14 @@ class BedrockConverseAdapter:
         token = os.environ.get(KEY_ENV)
         if not token:
             raise ConfigError("no model key configured")
+        messages = [
+            {"role": m["role"], "content": [{"text": m["content"]}]} for m in request.messages
+        ]
+        if request.images and messages:
+            messages[-1]["content"] += [image_block(t, data) for t, data in request.images]
         body = {
             "system": [{"text": request.system}],
-            "messages": [
-                {"role": m["role"], "content": [{"text": m["content"]}]} for m in request.messages
-            ],
+            "messages": messages,
             "inferenceConfig": {
                 "temperature": 0,
                 "maxTokens": request.max_output_tokens or config.max_output_tokens,
@@ -201,6 +207,18 @@ class BedrockConverseAdapter:
         except ValueError:
             raise TransientError("response was not JSON") from None
         return parse_converse(data, config.model_id, request.request_id)
+
+
+IMAGE_FORMATS = {"image/jpeg": "jpeg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
+IMAGE_TOKENS = 1_600  # rough per-image input estimate; the reply's usage numbers are the truth
+
+
+def image_block(media_type: str, data: bytes) -> dict[str, Any]:
+    """A Converse image content block (bytes base64-encoded for the JSON body)."""
+    fmt = IMAGE_FORMATS.get(media_type)
+    if fmt is None:
+        raise PermanentError(f"image type {media_type!r} is not supported")
+    return {"image": {"format": fmt, "source": {"bytes": base64.b64encode(data).decode()}}}
 
 
 def _obj(value: Any) -> dict[str, Any]:
@@ -255,8 +273,10 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_input_tokens(request: LLMRequest) -> int:
-    return estimate_tokens(request.system) + sum(
-        estimate_tokens(m["content"]) for m in request.messages
+    return (
+        estimate_tokens(request.system)
+        + sum(estimate_tokens(m["content"]) for m in request.messages)
+        + IMAGE_TOKENS * len(request.images)
     )
 
 

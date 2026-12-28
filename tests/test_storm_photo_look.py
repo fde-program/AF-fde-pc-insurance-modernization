@@ -128,7 +128,9 @@ def test_model_off_makes_no_call_and_every_check_still_runs(tmp_path, masked12):
 def test_a_label_the_model_gets_wrong_too_often_is_treated_as_unclear(
     tmp_path, masked12, monkeypatch
 ):
-    monkeypatch.setattr(photo_look, "untrusted_views", lambda: frozenset({"shows_reported_damage"}))
+    monkeypatch.setattr(
+        photo_look, "untrusted_views", lambda *_: frozenset({"shows_reported_damage"})
+    )
     deps = make_deps(tmp_path, masked12, model=FakeModel(masked12[0]))
     queue_report(deps, "RB-7802")
     _, states = run(deps)

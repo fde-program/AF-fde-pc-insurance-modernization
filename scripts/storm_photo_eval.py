@@ -20,7 +20,7 @@ from datetime import date
 from pathlib import Path
 
 from app.config import PROJECT_ROOT
-from app.modernization.llm_client import MODEL_PRICES, NOVA_LITE
+from app.modernization.llm_client import model_prices
 from app.storm_pipeline import facts, parts, photo_look, photos
 from app.storm_pipeline.config import FIXTURES_DIR, deps_from_env
 from app.storm_pipeline.tools import storage
@@ -73,8 +73,8 @@ def evaluate(model, known: dict, masked_dir: Path) -> dict:
             total[label] += 1
             right[label] += got.get(key) == value
         rows.append((pid, part, expected, got))
-    price_in, price_out = MODEL_PRICES[NOVA_LITE]
-    usd = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
+    prices = model_prices(model.name)  # priced by the model that made the calls
+    usd = None if prices is None else (tokens_in * prices[0] + tokens_out * prices[1]) / 1_000_000
     scores = {label: right[label] / total[label] for label in total}
     return {"rows": rows, "scores": scores, "tokens": (tokens_in, tokens_out), "usd": usd}
 
@@ -105,20 +105,23 @@ def main(argv: list[str] | None = None) -> int:
         "",
         f"Run {date.today().isoformat()} with `{model.name}`"
         f" ({'live' if args.live else 'dry run: no model called'}).",
-        f"Tokens in/out: {result['tokens'][0]}/{result['tokens'][1]}; cost ${result['usd']:.5f}"
-        " at Nova Lite list prices ($0.06 / $0.24 per million).",
+        f"Tokens in/out: {result['tokens'][0]}/{result['tokens'][1]}; cost "
+        + ("none (no model called)" if result["usd"] is None else f"${result['usd']:.5f}")
+        + f" at {model.name} list prices.",
         "",
         "| Label | Right |",
         "| --- | --- |",
         *[f"| `{label}` | {score:.0%} |" for label, score in sorted(result["scores"].items())],
         "",
-        f"Views under the {CUTOFF:.0%} cutoff (treated as unclear): {untrusted or 'none'}.",
+        f"Views under the {CUTOFF:.0%} cutoff (treated as unclear): {untrusted or 'none'}"
+        + ("." if args.live else " in this dry run (the hand labels score themselves; not used)."),
     ]
     if not args.live:
         lines += [
             "",
-            "A dry run only checks the scoring. The cutoff is set from a live run; until then",
-            "`app/storm_pipeline/photo_trust.json` is absent and no label is marked untrusted.",
+            "A dry run only checks the scoring. The cutoff is not yet set on known answers: it",
+            "is set from a live run. Until then `app/storm_pipeline/photo_trust.json` is absent",
+            "and no label is trusted (fail safe): every photo the model labels goes to a person.",
         ]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     if args.live:

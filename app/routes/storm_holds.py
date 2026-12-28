@@ -2,8 +2,9 @@
 
 Who is acting comes from the sign-in cookie and the actor-bound form token, never from a typed
 name. The rules (only an adjuster sets a hold, only the setter lifts it, only the technical
-lead switches the model for every claim) live in app/storm_pipeline/holds.py, which logs each
-attempt in the storm store's append-only hold log.
+lead switches the model for every claim) live in app/storm_pipeline/holds.py; the service in
+app/services/storm_holds.py checks the id is a storm claim, writes the desk's audit log and
+re-queues a claim when its hold is lifted.
 """
 
 from __future__ import annotations
@@ -12,19 +13,27 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import JSONResponse
 
 from app.auth import require_actor, verify_csrf
+from app.services import storm_holds as service
 from app.storm_pipeline import holds
-from app.storm_pipeline.config import STORE_PATH
+from app.storm_pipeline.config import STORE_PATH, Deps
 from app.storm_pipeline.store import Store
+from app.storm_pipeline.tools import storage
 
 router = APIRouter(prefix="/storm")
 
 
-def _store(request: Request) -> Store:
-    return Store(getattr(request.app.state, "storm_store_path", STORE_PATH))
+def _places(request: Request) -> service.Places:
+    state = request.app.state
+    return service.Places(
+        store=Store(getattr(state, "storm_store_path", STORE_PATH)),
+        desk_db=state.settings.database_path,
+        fixtures=getattr(state, "storm_fixtures", Deps().fixtures),
+        runner_db=getattr(state, "storm_report_db", storage.STORM_DB),
+    )
 
 
 def _answer(result: holds.HoldResult) -> JSONResponse:
-    return JSONResponse({"ok": result.ok, "message": result.message}, 200 if result.ok else 403)
+    return JSONResponse({"ok": result.ok, "message": result.message}, result.status)
 
 
 def _signed_in(request: Request, csrf: str):
@@ -36,16 +45,16 @@ def _signed_in(request: Request, csrf: str):
 @router.post("/claims/{submission}/hold")
 def set_hold(request: Request, submission: str, reason: str = Form(""), csrf: str = Form("")):
     actor = _signed_in(request, csrf)
-    return _answer(holds.set_hold(_store(request), actor, submission, reason))
+    return _answer(service.set_hold(_places(request), actor, submission, reason))
 
 
 @router.post("/claims/{submission}/release")
 def release(request: Request, submission: str, csrf: str = Form("")):
     actor = _signed_in(request, csrf)
-    return _answer(holds.lift_hold(_store(request), actor, submission))
+    return _answer(service.lift_hold(_places(request), actor, submission))
 
 
 @router.post("/model")
 def model_switch(request: Request, off: str = Form("1"), csrf: str = Form("")):
     actor = _signed_in(request, csrf)
-    return _answer(holds.switch_model(_store(request), actor, off == "1"))
+    return _answer(service.switch_model(_places(request), actor, off == "1"))

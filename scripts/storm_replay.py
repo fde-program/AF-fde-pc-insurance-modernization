@@ -3,6 +3,11 @@
     uv run python -m scripts.storm_replay              # model off: costs nothing, same every time
     uv run python -m scripts.storm_replay --no-wait    # don't pause before the live drop
     uv run python -m scripts.storm_replay --model      # real photo look (LOSS_DESK_AI=bedrock)
+    uv run python -m scripts.storm_replay --out /tmp/x # store, runner DB and pages go there
+
+The output folder is --out, default .local/storm/. With another folder, the pipeline store, the
+runner/report database and the pages all go in it (the masked photos are still read from
+.local/storm/masked/).
 
 Load the claims first: uv run python -m scripts.claims_set load && ... storm. Uses
 .local/storm/ (masked copies from tools/storm/mask_photos.py). Run it again: nothing new is
@@ -14,11 +19,14 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from pathlib import Path
 
 from app.config import PROJECT_ROOT
 from app.storm_pipeline import replay
 from app.storm_pipeline.config import AI_SETTING, deps_from_env
 from app.storm_pipeline.runner import run_queue
+
+DEFAULT_OUT = PROJECT_ROOT / ".local" / "storm"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,10 +34,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-wait", action="store_true")
     parser.add_argument("--model", action="store_true", help="use the real model (costs money)")
     parser.add_argument("--drop", default=replay.LIVE_REPLY, help="the reply to drop in live")
+    parser.add_argument("--out", help="output folder; default .local/storm/")
     args = parser.parse_args(argv)
     if not args.model:
         os.environ[AI_SETTING] = "off"
     deps = deps_from_env()
+    out = Path(args.out or DEFAULT_OUT)
+    if out.resolve() != DEFAULT_OUT.resolve():
+        out.mkdir(parents=True, exist_ok=True)
+        deps.store_path, deps.report_db = out / "pipeline.sqlite", out / "storm.sqlite"
     before = len(replay.summary_lines(deps))
     print(f"Queued {len(replay.queue_morning(deps))} new jobs for the first 12 storm claims.")
     run_queue(deps)
@@ -46,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     if job:
         print("\nLive drop:")
         print("\n".join(replay.summary_lines(deps, [job])))
-    pages = replay.render_pages(deps, replay.FIRST_12, PROJECT_ROOT / ".local" / "storm" / "pages")
+    pages = replay.render_pages(deps, replay.FIRST_12, out / "pages")
     print(f"\nAdjuster pages (read-only): {pages[0].parent}")
     return 0
 

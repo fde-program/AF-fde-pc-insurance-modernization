@@ -1,7 +1,9 @@
 """Holds only the setter lifts, and the storm lead's "model off for every claim" switch (T33).
 
 Who is acting is an app Actor from the sign-in (app/routes/storm_holds.py), never typed text.
-Every set, lift, refused lift and switch goes in an append-only log in our own store.
+Every set, lift, refused lift and switch goes in an append-only log in our own store (holds in
+hold_log, the switch in its own model_switch table). app/services/storm_holds.py checks the id is
+a storm claim and writes the desk's audit_log.
 """
 
 from __future__ import annotations
@@ -11,37 +13,37 @@ from dataclasses import dataclass
 from app.domain import Actor, Role
 from app.storm_pipeline.store import Store, now
 
-MODEL_SWITCH = "__model_switch__"  # the hold_log "claim" used for the all-claims model switch
-
 
 @dataclass(frozen=True)
 class HoldResult:
     ok: bool
     message: str
+    status: int = 200  # the HTTP answer: 403 role or setter, 404 unknown, 409 state, 422 input
+    log_id: int | None = None  # the hold_log row a set or lift wrote
 
 
 def set_hold(store: Store, actor: Actor, claim: str, reason: str) -> HoldResult:
     if actor.role != Role.ADJUSTER:
-        return HoldResult(False, "Only an adjuster can hold a claim.")
+        return HoldResult(False, "Only an adjuster can hold a claim.", 403)
     reason = (reason or "").strip()
     if not reason:
-        return HoldResult(False, "A hold needs a reason.")
+        return HoldResult(False, "A hold needs a reason.", 422)
     with store.connect() as c:
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM holds WHERE claim = ?", (claim,)).fetchone():
             c.execute("ROLLBACK")
-            return HoldResult(False, f"{claim} is already held.")
+            return HoldResult(False, f"{claim} is already held.", 409)
         at = now()
         c.execute(
             "INSERT INTO holds (claim, set_by, reason, set_at) VALUES (?, ?, ?, ?)",
             (claim, actor.id, reason, at),
         )
-        c.execute(
+        log_id = c.execute(
             "INSERT INTO hold_log (claim, action, actor, reason, at) VALUES (?, 'set', ?, ?, ?)",
             (claim, actor.id, reason, at),
-        )
+        ).lastrowid
         c.execute("COMMIT")
-    return HoldResult(True, f"{claim} is held. Only you can lift it.")
+    return HoldResult(True, f"{claim} is held. Only you can lift it.", log_id=log_id)
 
 
 def lift_hold(store: Store, actor: Actor, claim: str) -> HoldResult:
@@ -50,7 +52,7 @@ def lift_hold(store: Store, actor: Actor, claim: str) -> HoldResult:
         row = c.execute("SELECT set_by FROM holds WHERE claim = ?", (claim,)).fetchone()
         if row is None:
             c.execute("ROLLBACK")
-            return HoldResult(False, f"{claim} has no hold.")
+            return HoldResult(False, f"{claim} has no hold.", 409)
         at = now()
         if row["set_by"] != actor.id:
             c.execute(
@@ -59,32 +61,25 @@ def lift_hold(store: Store, actor: Actor, claim: str) -> HoldResult:
                 (claim, actor.id, f"hold set by {row['set_by']}", at),
             )
             c.execute("COMMIT")
-            return HoldResult(False, "Only the adjuster who set this hold can lift it.")
+            return HoldResult(False, "Only the adjuster who set this hold can lift it.", 403)
         c.execute("DELETE FROM holds WHERE claim = ?", (claim,))
-        c.execute(
+        log_id = c.execute(
             "INSERT INTO hold_log (claim, action, actor, reason, at)"
             " VALUES (?, 'lift', ?, NULL, ?)",
             (claim, actor.id, at),
-        )
+        ).lastrowid
         c.execute("COMMIT")
-    return HoldResult(True, f"{claim} is no longer held. The next job runs in full.")
+    return HoldResult(True, f"{claim} is no longer held; it is checked again now.", log_id=log_id)
 
 
 def switch_model(store: Store, actor: Actor, off: bool) -> HoldResult:
     if actor.role != Role.TECHNICAL_LEAD:
-        return HoldResult(False, "Only the storm lead can switch the model for every claim.")
-    with store.connect() as c:
-        c.execute(
-            "INSERT INTO hold_log (claim, action, actor, reason, at) VALUES (?, ?, ?, NULL, ?)",
-            (MODEL_SWITCH, "model_off" if off else "model_on", actor.id, now()),
-        )
+        return HoldResult(False, "Only the storm lead can switch the model for every claim.", 403)
+    store.log_switch("model_off" if off else "model_on", actor.id)
     return HoldResult(True, "The model is off for every claim." if off else "The model is on.")
 
 
 def model_switched_off(store: Store) -> bool:
-    with store.connect() as c:
-        row = c.execute(
-            "SELECT action FROM hold_log WHERE claim = ? ORDER BY id DESC LIMIT 1",
-            (MODEL_SWITCH,),
-        ).fetchone()
-    return bool(row and row["action"] == "model_off")
+    """The switch has its own table: no hold id, whatever its name, can change it."""
+    log = store.switch_log()
+    return bool(log and log[-1]["action"] == "model_off")

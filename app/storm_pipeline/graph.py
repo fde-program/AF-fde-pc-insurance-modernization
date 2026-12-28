@@ -11,13 +11,13 @@ import sqlite3
 from functools import partial
 
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import RetryPolicy, Send
+from langgraph.types import Send
 
 from app.storm_pipeline import complete as complete_mod
 from app.storm_pipeline import facts, holds, limits, parts, photo_look, photos, request_draft
 from app.storm_pipeline.checks import history, instructions, papers, photo_facts, report_match
 from app.storm_pipeline.config import STORM_DATE, Deps, deps_from_env
-from app.storm_pipeline.lookup import DeskUnavailable, claim_for_submission, desk_history
+from app.storm_pipeline.lookup import claim_for_submission, desk_history
 from app.storm_pipeline.state import NeedsPerson, PhotoLookTask, RequestView, StormReview
 from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import job_runner
@@ -278,6 +278,14 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
             needs.append(
                 NeedsPerson(id=f"unclear:{pid}", text=f"Needs a person: {pid} is unclear.")
             )
+        elif result["view"] == "not_looked_at" and result["why_not"] == "model error":
+            needs.append(
+                NeedsPerson(
+                    id=f"model-error:{pid}",
+                    text=f"Needs a person: {pid} wasn't looked at by the AI (the model call"
+                    " failed).",
+                )
+            )
         return {
             **out,
             "photo_looks": [result],
@@ -285,49 +293,82 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
             "needs_person": needs,
         }
 
+    # A look saved by an earlier try of this step (a crash after the call) is used as it is:
+    # the photo is never sent twice and its tokens are never charged twice.
+    cached = store.cached_look(sha, part)
+    if cached:
+        return done({**cached, "photo_id": pid, "cached": True})
     model = deps.model
     if model is None or holds.model_switched_off(store):
         return done(photo_look.result(sha, pid, None, "none", why_not="model off"))
+    call = {"claim": claim, "job_id": task.get("job_id"), "step": "photo_look", "photo_id": pid}
     for _ in range(deps.limits.model_tries):
         reserved = store.reserve(
             claim, deps.limits.tokens_per_claim, deps.limits.tokens_per_look_estimate
         )
         if reserved is None:
             return done(photo_look.result(sha, pid, None, "none", why_not="over budget"))
-        try:
-            checked = photos.load_for_model(pid, deps.masked_dir, sha)
-            reply = model.look(photo_look.prompt_for(part), checked.data, checked.media_type)
-        except photos.NotAllowedForAgent:
-            store.release(claim, reserved)
-            return done(photo_look.result(sha, pid, None, "none", why_not="not masked"))
-        except photo_look.TransientModelError:
-            store.release(claim, reserved)
+        try:  # the reservation is held until the call is recorded, then always released
+            try:
+                checked = photos.load_for_model(pid, deps.masked_dir, sha)
+                reply = model.look(photo_look.prompt_for(part), checked.data, checked.media_type)
+            except photos.NotAllowedForAgent:
+                return done(photo_look.result(sha, pid, None, "none", why_not="not masked"))
+            except photo_look.TransientModelError:
+                out["model_calls"] += 1
+                # No reply and no token count: charged at the reservation, never as free.
+                store.record_call(**call, model=model.name, outcome="timeout", charged=reserved)
+                continue
+            except Exception as error:  # no key, access denied, bad request, anything else
+                out["model_calls"] += 1
+                store.record_call(
+                    **call, model=model.name, outcome=f"error:{type(error).__name__}", charged=0
+                )
+                return done(photo_look.result(sha, pid, None, "none", why_not="model error"))
             out["model_calls"] += 1
-            store.record_call(
-                claim=claim,
-                job_id=task.get("job_id"),
-                step="photo_look",
-                photo_id=pid,
-                model=model.name,
-                tokens_in=None,
-                tokens_out=None,
-                outcome="timeout",
-            )
-            continue
-        store.release(claim, reserved)
-        out["model_calls"] += 1
-        out["tokens_used"] += (reply.tokens_in or 0) + (reply.tokens_out or 0)
-        labels = photo_look.parse_reply(reply.text)
-        store.record_call(
-            claim=claim,
-            job_id=task.get("job_id"),
-            step="photo_look",
-            photo_id=pid,
-            model=model.name,
-            tokens_in=reply.tokens_in,
-            tokens_out=reply.tokens_out,
-            outcome="ok" if labels else "discarded",
-        )
+            known = reply.tokens_in is not None and reply.tokens_out is not None
+            charged = reply.tokens_in + reply.tokens_out if known else reserved
+            out["tokens_used"] += charged
+            labels = photo_look.parse_reply(reply.text)
+            if labels is None:
+                result = photo_look.result(
+                    sha,
+                    pid,
+                    None,
+                    "cheap",
+                    reply.tokens_in,
+                    reply.tokens_out,
+                    why_not="reply discarded",
+                )
+                store.record_look(
+                    part,
+                    None,
+                    **call,
+                    model=model.name,
+                    tokens_in=reply.tokens_in,
+                    tokens_out=reply.tokens_out,
+                    outcome="discarded",
+                    charged=charged,
+                )
+            else:
+                if labels["view"] in photo_look.untrusted_views(deps.trust_file):
+                    labels = {**labels, "view": "unclear"}
+                result = photo_look.result(
+                    sha, pid, labels, "cheap", reply.tokens_in, reply.tokens_out
+                )
+                store.record_look(
+                    part,
+                    result,
+                    **call,
+                    model=model.name,
+                    tokens_in=reply.tokens_in,
+                    tokens_out=reply.tokens_out,
+                    outcome="ok",
+                    charged=charged,
+                )
+        finally:
+            store.release(claim, reserved)
+        deps.hit("photo_look:recorded")
         if not getattr(model, "metered_by_runner", False) and deps.record_runner_usage:
             job_runner.record_usage(
                 claim,
@@ -337,22 +378,6 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
                 task.get("job_id"),
                 db=deps.report_db,
             )
-        if labels is None:
-            return done(
-                photo_look.result(
-                    sha,
-                    pid,
-                    None,
-                    "cheap",
-                    reply.tokens_in,
-                    reply.tokens_out,
-                    why_not="reply discarded",
-                )
-            )
-        if labels["view"] in photo_look.untrusted_views():
-            labels = {**labels, "view": "unclear"}
-        result = photo_look.result(sha, pid, labels, "cheap", reply.tokens_in, reply.tokens_out)
-        store.save_look(part, result)
         return done(result)
     return done(photo_look.result(sha, pid, None, "cheap", None, None, why_not="timed out twice"))
 
@@ -417,6 +442,22 @@ def request_draft_node(view: RequestView, deps: Deps) -> dict:
     return {**_steps("request_draft"), "drafts": drafts}
 
 
+def customer_words(reply: dict, reply_id: str | None, job_id: int) -> dict:
+    """The customer's reply for the adjuster, labelled as their own words and in quotes.
+
+    It is a timeline line, never a finding, so no generated text carries it. The client's page
+    escapes timeline text and has no quote-block style (tools/storm is not ours to edit), so the
+    quote is marked in the text itself: a label, then the words inside quotation marks.
+    """
+    words = " ".join(str(reply.get("text", "")).split())
+    return {
+        "at": f"job {job_id:06d}",
+        "text": "Customer's own words, quoted as sent (not checked, not a finding):"
+        f" \u201c{words}\u201d",
+        "source": f"customer reply {reply_id}",
+    }
+
+
 def write_findings(state: StormReview, deps: Deps) -> dict:
     deps.hit("write_findings")
     claim = state["claim"]
@@ -447,13 +488,7 @@ def write_findings(state: StormReview, deps: Deps) -> dict:
     if event == "reply":
         reply = facts.storm_files(deps.fixtures)["replies"].get(payload.get("reply_id", ""))
         if reply:
-            lines.append(
-                {
-                    "at": f"job {state.get('job_id', 0):06d}",
-                    "text": f"Customer reply: {reply.get('text', '')}",
-                    "source": payload.get("reply_id"),
-                }
-            )
+            lines.append(customer_words(reply, payload.get("reply_id"), state.get("job_id", 0)))
     report.add_timeline(claim, lines, db=deps.report_db)
     return _steps("write_findings")
 
@@ -493,9 +528,10 @@ CHAIN = (
 
 def builder(deps: Deps | None = None) -> StateGraph:
     deps = deps or deps_from_env()
-    read_retry = RetryPolicy(max_attempts=2, retry_on=(DeskUnavailable, sqlite3.OperationalError))
     g = StateGraph(StormReview)
-    g.add_node("load", partial(load, deps=deps), retry_policy=read_retry)
+    # No node retry on load: it writes (as-of date, evidence seen, version). A locked desk
+    # raises DeskUnavailable and the runner tries the whole job again later.
+    g.add_node("load", partial(load, deps=deps))
     g.add_node("hold_check", partial(hold_check, deps=deps))
     g.add_node("photo_gate", partial(photo_gate, deps=deps))
     g.add_node("reported_part", partial(reported_part, deps=deps))
