@@ -39,15 +39,15 @@ ships.
 - This week the "send" goes to a local outbox (`.local/storm/outbox`), not to a real customer
   channel. Which channel is a question for Frank.
 
-## Limits (working assumptions; Frank couldn't settle them, 28 Dec)
+## Limits (Bea set the two counts on 28 Dec; the rest are working assumptions)
 
-- At most 2 requests per claim per day.
+- At most 1 request per claim per day (Bea).
+- At most 3 requests in total for the claim, whatever the item; after that an adjuster takes
+  over and the pipeline stops asking (Bea).
 - The same missing item is not asked again within 48 hours.
 - Stop as soon as the item arrives: a queued request the new photo or paper answers is withdrawn,
   never sent.
 - No sends in quiet hours, 8 PM to 8 AM local time; they wait for the morning.
-- At most 3 requests in total for one missing item; after that the adjuster is told and the
-  pipeline stops asking.
 - Nothing is sent on a decided claim, a held claim, or a claim with a flag open (a flagged claim's
   requests wait for the adjuster, so a request can't tip off a customer).
 - A storm lead can switch sending off for every claim; the switch is logged with who and when.
@@ -66,8 +66,9 @@ ships.
       the request is marked withdrawn.
 - [ ] Given the same missing item asked 10 hours ago, then `send_request` runs, sends nothing,
       and records "held back: asked within 48 hours".
-- [ ] Given a third request the same day, or 10 PM, then nothing is sent and the record names the
-      limit (one test per limit).
+- [ ] Given a second request the same day, or 10 PM, or a claim already asked 3 times (for one
+      item or for different items), then nothing is sent and the record names the limit (one
+      test per limit).
 - [ ] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
       waits for the adjuster.
 - [ ] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
@@ -88,10 +89,11 @@ ships.
 
 ## Answered
 
-- Frank, 28 Dec: he couldn't settle the limits, so they stand as working assumptions: 2 requests
-  per claim per day, 48 hours before asking for the same item again, stop and tell the adjuster
-  after 3 requests for one item, no sends from 8 PM to 8 AM local time, no requests while a flag is
-  open, and a storm lead can switch sending off, logged.
+- Bea, 28 Dec: the counts aren't Frank's call to leave open. At most 1 request a day per claim and
+  3 in all for the claim; after that an adjuster takes over. The channel can stay open this week.
+- Frank, 28 Dec: he couldn't settle the other limits, so they stand as working assumptions: 48
+  hours before asking for the same item again, no sends from 8 PM to 8 AM local time, no requests
+  while a flag is open, and a storm lead can switch sending off, logged.
 
 ## Open
 
