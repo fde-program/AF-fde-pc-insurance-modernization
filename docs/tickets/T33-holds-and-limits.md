@@ -8,7 +8,7 @@ that nothing runs away in the night.
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. "Holds" and "Limits" in
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. "Holds" and "Limits" in
 the [step list](../week4/step-list.md).
 
 ## What changes
@@ -20,9 +20,12 @@ the [step list](../week4/step-list.md).
   form token), calling `app/storm_pipeline/holds.py`. Who is acting comes from the sign-in, never
   from what is typed. A storm lead's `retry` of a capped claim and the "model off for every claim"
   switch go through the same page, with who and when logged.
+- A hold stays until the adjuster who set it lifts it, so a held claim can wait over the holidays
+  (Frank, 28 Dec). The storm lead's morning list says plainly that the claim is held and who has to
+  lift it.
 - Model off for every claim: a storm lead can switch the model off for all claims. The no-model
   path then runs; the switch and who flipped it are logged.
-- Limits: 4 photos per claim per run, 1 model call per photo (plus one retry on a timeout), 20,000 tokens per claim counted in
+- Limits (working assumptions, Frank, 28 Dec: our call): 4 photos per claim per run, 1 model call per photo (plus one retry on a timeout), 20,000 tokens per claim counted in
   the state (the runner's `--cap-tokens` set the same), `recursion_limit` 25, one runner at a time
   with photo looks fanned out at `max_concurrency` 4.
 - Before every model call (and before a retry) the graph checks the claim's tokens: if tokens used
@@ -33,6 +36,8 @@ the [step list](../week4/step-list.md).
 
 - [ ] Given an adjuster's hold on RB-7804, when a photo for RB-7804 is queued and run, then
       `steps_ran` ends at the hold check and no model call is made.
+- [ ] Given Eli's hold on RB-7804, when the morning list is printed, then RB-7804's line says
+      "held by Eli; only Eli can lift it", and the claim is not shown as checked.
 - [ ] Given another adjuster tries to lift that hold, then it is refused, the hold stays, and the
       log has the refused attempt with who and when.
 - [ ] Given the setter lifts it, then the next job runs in full and the log has the lift.
@@ -41,7 +46,8 @@ the [step list](../week4/step-list.md).
 - [ ] Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
       the first call is made (2,000 estimated is under the cap), the second photo is not sent
       (15,000 + 15,000 would pass 20,000), `steps_ran` shows `limits` then `needs_person`, and the claim has
-      a "needs a person: over budget" finding.
+      a "needs a person: over budget" finding, and the claim is marked "over the limit, needs a
+      person".
 - [ ] Given a graph made to loop (test only), then it stops at the recursion limit and the claim
       gets a "needs a person" finding, not a crash.
 - [ ] Given a hold on RB-7811 and its reply queued, then the reply job's `steps_ran` ends at
@@ -62,8 +68,10 @@ the [step list](../week4/step-list.md).
 - The holds store can't be read: the job treats the claim as held, makes no model call and says
   so. It never runs a claim it can't check for a hold.
 
-## Open
+## Answered
 
-- Q for Frank: when the adjuster who set a hold is away (it's the holidays), who may lift it?
-  Working assumption: nobody else this week; the claim waits.
-- Q for Frank: are 20,000 tokens per claim and 4 photos per run the right limits?
+- Frank, 28 Dec: a hold stays until the adjuster who set it lifts it; a held claim can wait over
+  the holidays. The morning list must say plainly that the claim is held and who has to lift it.
+- Frank, 28 Dec: the limits are our call, recorded as working assumptions: 20,000 tokens per claim,
+  4 photos per run, 1 model call per photo. Over that, the claim is marked "over the limit, needs a
+  person".

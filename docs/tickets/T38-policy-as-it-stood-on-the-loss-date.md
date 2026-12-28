@@ -8,7 +8,7 @@ applies to the claim.
 
 ## Status
 
-Draft, 28 Dec. New from Dana's Week 4 email (28 Dec): "the policy has to be read as it stood on the
+Draft, 28 Dec; Frank's answers folded in the same day. New from Dana's Week 4 email (28 Dec): "the policy has to be read as it stood on the
 day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 [step list](../week4/step-list.md).
 
@@ -32,8 +32,9 @@ day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
   since the claim was made, the claim keeps its snapshot, and a `policy_note` says "the mirror
   changed on {date}; this claim uses the policy as it stood on 29 Oct".
 - A report the bridge refused because the policy changed after the loss date (RB-7804) is listed
-  for a person with that reason. We don't change the bridge or the v1 wire format; that waits on
-  Frank and Dana.
+  for a person with that reason, because a loss report can never be lost (Frank, 28 Dec). The
+  bridge contract and the surge replay's acknowledgements stay as they are (Frank, 28 Dec).
+- Checking the loss date this way is a working assumption (Frank, 28 Dec).
 
 ## Done when
 
@@ -47,6 +48,8 @@ day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 - [ ] Given RB-7804 refused with `NOPOLICY` after extract 0043, then it is listed for a person
       with "policy cancelled after the loss date; the bridge checks today's mirror", and no
       request is sent to the customer.
+- [ ] Given the surge replay, then its acknowledgements and the v1 bridge's replies are the same as
+      before this ticket (test compares them).
 - [ ] Given a generation-1 snapshot with a limit of 0, then it shows as not migrated, never $0.
 
 ## No case
@@ -59,7 +62,8 @@ day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 - No document in force on the loss date: say so and cite nothing, as Week 2 does. The other checks
   still run.
 
-## Open
+## Answered
 
-- Q for Frank and Dana: should the bridge check the policy on the loss date instead of today's
-  mirror? That changes who gets a claim number, so it isn't ours to change this week.
+- Frank, 28 Dec: the bridge contract and the surge replay's acknowledgements stay as they are.
+  Checking the loss date is a working assumption. RB-7804 (policy cancelled the day after the
+  storm) is listed for a person, because a loss report can never be lost.

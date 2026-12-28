@@ -8,7 +8,7 @@ nothing.
 
 ## Status
 
-Draft, 27 Dec, revised after review. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
+Draft, 27 Dec, revised after review; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
 Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
 
 ## What changes
@@ -55,6 +55,13 @@ Rules for the history and notice checks:
   after the storm is skipped. An active notice on the same part makes a note even if it isn't about
   wind (for example MN-105, granule loss): it bears on the cause, and the adjuster weighs it.
 - A paper's text is read by our code only. It is never sent to a model.
+- "Looks older than the storm" (RB-7804's mold) and "policy started within 30 days of the storm"
+  are shown to the adjuster as a fact or a note, never as a mark on the customer (Frank, 28 Dec).
+  The 30 days is a working assumption.
+- A safety risk (RB-7832: "board swinging over my kids' door", asked more than once) goes at the
+  top of the adjuster's file, and its claim is shown first to a storm lead on the morning list. It
+  can't sit quietly. Neither the storm lead nor the list decides the claim (Frank, 28 Dec).
+- RB-7804's earlier open claim JVM-CL-260016 is a note for the adjuster (Frank, 28 Dec).
 
 ## Done when
 
@@ -71,6 +78,12 @@ Rules for the history and notice checks:
       `DECISION_WORDS` over it).
 - [ ] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
       finding shows $0 for claim 250902.
+- [ ] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
+      and RB-7832 is first on the storm lead's morning list with "customer reports a safety risk
+      and has asked more than once". No claim state changes and no decision word appears (test).
+- [ ] Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
+      the storm" items are `policy_note` or `evidence`, never `fraud_flag`, and the text names no
+      suspicion of the customer.
 - [ ] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
       same ids and the report has no copies.
 
@@ -84,11 +97,18 @@ Rules for the history and notice checks:
 - A paper with a missing or badly formed date or total: the check writes "couldn't read the date
   on JVM-EV-… ; check by hand" instead of guessing, and the other checks run.
 
+## Answered
+
+- Frank, 28 Dec: the 30-day window is a working assumption (RB-7832, 24 days, is the case it
+  decides). These items are facts or notes for the adjuster, never a mark on the customer.
+- Frank, 28 Dec: a safety risk can't sit quietly: top of the adjuster's file, first on the storm
+  lead's morning list. Neither decides the claim.
+- Frank, 28 Dec: RB-7804's JVM-CL-260016 is a note for the adjuster.
+
 ## Open
 
-- Q for Frank: RB-7813 and RB-7819 had coverage raised just before the storm. The adjuster notes
-  say when (RB-7819: "Coverage A went up on October 19"; RB-7813: Coverage B raised three days
-  before, and its $58,200 estimate is above the old limit and under the new one). Can we get the
-  change date as data from the mirror? Until then this check is not built; the notes are on the
-  timeline.
-- Q for Frank: is 30 days the right window? RB-7832 (24 days) is the case it decides.
+- Q for Theo (Frank, 28 Dec, said to ask him): RB-7813 and RB-7819 had coverage raised just before
+  the storm. The adjuster notes say when (RB-7819: "Coverage A went up on October 19"; RB-7813:
+  Coverage B raised three days before, and its $58,200 estimate is above the old limit and under
+  the new one). Can we get the change date as data from the mirror? The check is not built until
+  Theo answers; the notes are on the timeline.

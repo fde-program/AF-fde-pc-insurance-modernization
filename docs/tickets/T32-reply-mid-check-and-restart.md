@@ -8,7 +8,7 @@ twice or flag twice.
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Restart" and "Reply"
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. "Restart" and "Reply"
 sections of the [step list](../week4/step-list.md). The live photo drop in Friday's replay is T36; this ticket makes it safe.
 
 ## What changes
@@ -28,6 +28,8 @@ sections of the [step list](../week4/step-list.md). The live photo drop in Frida
       it, when both finish, then: the first job's `steps_ran` is complete, the reply job's
       `steps_ran` starts with `load`, `hold_check` and shows `photo_look` for P25 only, and the
       "too dark" draft is withdrawn.
+- [ ] Given two replies for one claim queued minutes apart, then two jobs run one after the other,
+      in the order they arrived, and the second starts from the first one's results.
 - [ ] Given the same reply queued twice, then one job exists for it, and `steps_ran` for that job
       appears in one checkpoint thread only.
 - [ ] Given a job crashed on purpose after the photo look and before the write step, when the runner
@@ -49,7 +51,9 @@ sections of the [step list](../week4/step-list.md). The live photo drop in Frida
 - The process dies inside the write step: the runner's next run sees the worker gone, resumes the
   job, and the write step runs again from its start. Stable ids mean nothing doubles.
 
-## Open
+## Answered
 
-- Q for Frank: if two replies arrive for one claim within minutes, is one combined check fine?
-  Working assumption: each is its own job, run in order.
+- Frank, 28 Dec: two replies on one claim are our call. Recorded as a working assumption: each is
+  its own job, checked one after the other.
+- Frank, 28 Dec: a claim with nothing new is re-checked once a day, code checks only, no model
+  call (T27).

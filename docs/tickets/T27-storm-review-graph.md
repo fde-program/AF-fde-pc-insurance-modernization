@@ -7,7 +7,7 @@ that my adjusters open a file that's already been looked over, and I can see whi
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to 3, 15, 16 and
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to 3, 15, 16 and
 18 in the [step list](../week4/step-list.md).
 
 ## What changes
@@ -51,6 +51,8 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to
       diagram (test compares the edge list with the drawing).
 - [ ] Given two steps that both add findings, when the job runs, then both sets are kept (reducer
       test), and a rerun of one step replaces its own findings by id instead of adding copies.
+- [ ] Given RB-7808 with nothing new, when the day's wake-up job runs, then `steps_ran` shows the
+      code checks and `photo_look` makes no model call (test counts calls). One wake-up a day only.
 - [ ] Given any finding text, then it contains no approve, deny, pay or similar decision words
       (`DECISION_WORDS`, as in Week 3).
 
@@ -66,8 +68,8 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to
 - A step raises three times: the job is `failed` with the error, and the claim's page says "the
   background check couldn't finish; look at it by hand".
 
-## Open
+## Answered
 
-- Q for Frank: should a claim be checked again on a timed wake-up with nothing new (for example
-  RB-7808, whose estimate only arrives on 5 Jan)? Working assumption: one wake-up a day, plain-code
-  checks only, no model call.
+- Frank, 28 Dec: re-checking a claim with nothing new (for example RB-7808, whose estimate only
+  arrives on 5 Jan) is our call. Recorded as a working assumption: one wake-up a day, code checks
+  only, no model call.

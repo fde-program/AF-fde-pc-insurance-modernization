@@ -39,7 +39,7 @@ ships.
 - This week the "send" goes to a local outbox (`.local/storm/outbox`), not to a real customer
   channel. Which channel is a question for Frank.
 
-## Limits (working assumptions, open for Bea and Frank)
+## Limits (working assumptions; Frank couldn't settle them, 28 Dec)
 
 - At most 2 requests per claim per day.
 - The same missing item is not asked again within 48 hours.
@@ -50,6 +50,7 @@ ships.
   pipeline stops asking.
 - Nothing is sent on a decided claim, a held claim, or a claim with a flag open (a flagged claim's
   requests wait for the adjuster, so a request can't tip off a customer).
+- A storm lead can switch sending off for every claim; the switch is logged with who and when.
 
 ## Done when
 
@@ -85,8 +86,14 @@ ships.
 - The desk database is locked when the send would be recorded: nothing is sent (record first,
   then send), the job is retried later, and no send exists without its record.
 
+## Answered
+
+- Frank, 28 Dec: he couldn't settle the limits, so they stand as working assumptions: 2 requests
+  per claim per day, 48 hours before asking for the same item again, stop and tell the adjuster
+  after 3 requests for one item, no sends from 8 PM to 8 AM local time, no requests while a flag is
+  open, and a storm lead can switch sending off, logged.
+
 ## Open
 
-- Q for Bea and Frank: are 2 a day, 48 hours, 3 in total and 8 PM to 8 AM the right limits?
-- Q for Frank: which channel (email, text, portal), and whose name signs the request?
+- Still open with Frank: which channel (email, text, portal), and whose name signs the request?
 - Q for Nadia: is the system account `storm.pipeline` with only this one permission enough?

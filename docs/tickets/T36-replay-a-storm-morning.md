@@ -8,7 +8,7 @@ adjuster's page before anyone opens them.
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. For Friday's delivery (pull
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. For Friday's delivery (pull
 request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list.md).
 
 ## What changes
@@ -17,9 +17,9 @@ request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list
   each report (`report:` + submission id, by `received_on`), each paper (`paper:` + document id,
   by `arrives_on`), each customer reply (`reply:` + id) and one wake-up a day. Then it runs the
   queue and prints one line per job: claim, event, the nodes that ran, findings written, tokens.
-- It stops before the live drop and waits. The live photo is RB-7802's reply photo P05 (the
-  neighbour's car plate, masked) or RB-7811's P25 (the siding, which answers the "too dark"
-  request). The replay holds back the reply that carries it, and dropping it
+- It stops before the live drop and waits. The live photo for Monday's storm morning (4 Jan) is
+  RB-7811's siding photo P25, which answers the "too dark" request (our pick, Frank, 28 Dec).
+  RB-7802's P05 (the car plate) stays covered by T32's tests. The replay holds back the reply that carries it, and dropping it
   queues that reply and its `photo:` job and runs them.
 - Then it opens the adjuster's page (`report.py render`, read-only) for the claims touched.
 - It runs with the model off by default, so the replay costs nothing and always gives the same
@@ -46,7 +46,7 @@ request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list
 - The process is stopped halfway through the replay. Run again, it picks up the queued jobs, and no
   finding is written twice (same check as T32).
 
-## Open
+## Answered
 
-- Q for Frank: which claim does he want for the live drop? Working assumption: RB-7811's P25,
-  because it shows a file going from incomplete to complete.
+- Frank, 28 Dec: the live drop on Monday's storm morning (4 Jan) is RB-7811's siding photo P25, our
+  pick, because it shows a file going from incomplete to complete.

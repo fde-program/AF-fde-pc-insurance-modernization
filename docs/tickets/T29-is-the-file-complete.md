@@ -7,8 +7,13 @@ customer for it, so that I stop losing the morning chasing photos that don't sho
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5, 9 and 14 in the
-[step list](../week4/step-list.md).
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate:
+**1.5 hours**. Steps 5, 9 and 14 in the [step list](../week4/step-list.md).
+
+**What "complete" means (Frank, 28 Dec, a working assumption he holds to).** A storm file counts as
+complete when it has a usable photo of the reported part **and either a repair estimate or an
+invoice**. Either paper is enough; it does not need both. Bea: this is the rule T29 is built and
+tested on.
 
 ## What changes
 
@@ -31,8 +36,9 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
   its first words against the same table; no match means "not compared", never a guess.
   So RB-7807 ("Front elevation", "front window") is `window`, and RB-7812 ("Rear porch roof") is
   in the same group as its past "Primary dwelling roof" claim.
-- Rules, most important first: no photo of the reported part; only "too dark" photos; no estimate
-  or invoice; a photo the AI couldn't look at (no model, or over budget).
+- Rules, most important first: no photo of the reported part; only "too dark" photos; neither an
+  estimate nor an invoice (one of the two is enough, Frank, 28 Dec); a photo that went to a person
+  (see T30).
 - A draft request from a fixed template for each missing item, shown on the adjuster's page. T37
   sends it by itself within limits (Dana, 28 Dec); this ticket only makes the draft. The draft step can read only the claim's submission id and the missing
   items, never a flag, a past claim or a hold.
@@ -48,6 +54,9 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
 - [ ] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
       runs, then `steps_ran` shows `complete` and `request_draft` ran, nothing is missing, and no draft
       is made.
+- [ ] Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
+      no estimate, then no paper is missing. Given neither, then the missing list says "a repair
+      estimate or an invoice" (one item, not two). One test each.
 - [ ] Given each of the 29 location values, then `reported_part` gives the group in the table
       (one table-driven test), and RB-7807 gives `window`.
 - [ ] Given the draft step, when a test inspects what it was given, then it holds only the
@@ -67,7 +76,7 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
   `reported_part` then `limits` sending it to a person, and the report says "part not recognised;
   check by hand". No guess.
 
-## Open
+## Answered
 
-- Q for Frank: which papers must a storm file hold before it counts as complete (an estimate, an
-  invoice, or either)? Working assumption: either one.
+- Frank, 28 Dec: a storm file is complete with either an estimate or an invoice. A working
+  assumption he holds to; written into the rules and tests above.

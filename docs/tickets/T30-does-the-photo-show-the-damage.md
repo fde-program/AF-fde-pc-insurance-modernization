@@ -1,4 +1,4 @@
-# T30: Does the photo show the reported damage? One call per photo
+# T30: Does the photo show the reported damage? Code checks the photo, a person judges the damage
 
 ## User story
 
@@ -7,14 +7,28 @@ something else, shows nothing useful, too dark), so that I only chase the photos
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. Steps 6 (darkness), 7 and 8 in the
+Draft, 27 Dec; revised 28 Dec with Frank's answers and the gateway finding. To Bea for sign-off
+Mon 28 Dec. Estimate: **2 hours**. Steps 6 (darkness), 7 and 8 in the
 [step list](../week4/step-list.md).
 
 ## What changes
 
-- First, plain code in `photo_facts`: a photo whose average brightness is under a cutoff (set on
-  our labelled photos) is `too_dark_or_blurred` with no call. RB-7811's P24 should be caught here.
-- Then one structured-output call per new masked photo that's left, on the cheap model (Nova Lite on Bedrock, as in
+**The program's model gateway takes no images (28 Dec). So this week no photo is judged by the
+model.** Code checks the photo's quality; a person judges the damage.
+
+- Plain code in `photo_facts`, on the masked copy only: too dark, blurry, too small, or the same
+  picture twice on the claim. Each cutoff is set on our labelled photos.
+- A photo that fails gets a plain reason ("too dark") and drives a request for a clearer photo
+  (T29, T37). RB-7811's STORM-11-P24 is caught as "too dark" and drives the request for "a photo of
+  the west wall siding in daylight".
+- Every other photo goes to a person with: "the photo is clear enough to read; whether it shows the
+  damage is for the adjuster".
+- The report and the replay list, for every photo, who judged it: code, the model, or a person.
+  This week the answer is code or a person, never the model (Frank, 28 Dec, wants this plain).
+
+**For later, when a gateway route takes images** (built, switched off this week):
+
+- One structured-output call per new masked photo that's left, on the cheap model (Nova Lite on Bedrock, as in
   Week 3). The model is given the masked photo bytes and the reported part label (for example
   "siding"), nothing else: no narrative, no name, no address, no paper text.
 - Fixed answers only:
@@ -34,6 +48,9 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. Steps 6 (d
 
 ## Known answers (from the photos we looked at, 27 Dec)
 
+This week only the P24 row is checked, by code. The other rows are the model's expected answers
+for when a route takes images; until then those photos go to a person.
+
 | Photo | Claim and reported part | Expected |
 | --- | --- | --- |
 | STORM-11-P24 | RB-7811, siding | `too_dark_or_blurred` |
@@ -51,10 +68,15 @@ them before the cutoff is set. The labels are ours, written down before any mode
 ## Done when
 
 - [ ] Given RB-7811 with all three photos on file (a test fixture; in the replay P25 and P26
-      arrive with replies) and a fake model that returns the known answers, when the claim runs,
-      then `photo_facts` labels P24 `too_dark_or_blurred` with no call, and `steps_ran` shows
-      `photo_look` for P25 and P26 only (2 calls).
-- [ ] Given a fake model that answers `unclear` for P26, then the report has a "needs a person"
+      arrive with replies), when the claim runs, then `photo_facts` marks P24 "too dark" by code,
+      the missing list asks for the daylight siding photo, P25 and P26 go to a person with "the
+      photo is clear enough to read; whether it shows the damage is for the adjuster", and no model
+      call is made (test counts calls: 0).
+- [ ] Given a blurry photo, a too-small photo and the same picture twice on one claim (test
+      fixtures), then each gets its own plain reason, worked out on the masked copy (one test each).
+- [ ] Given the report and the replay output, then every photo is listed with who judged it (code,
+      model or person), and this week no photo says model.
+- [ ] (For later, model switched on in a test) Given a fake model that answers `unclear` for P26, then the report has a "needs a person"
       finding for P26, `steps_ran` shows `photo_look` once for P26, and no second call is made
       (test counts calls).
 - [ ] Given P25 already looked at, when RB-7811's reply job runs, then no model call is made for
@@ -70,18 +92,25 @@ them before the cutoff is set. The labels are ours, written down before any mode
 
 ## No case
 
-- No key, model switched off or budget used up: no call is made, each photo is "not looked at by
-  the AI; the adjuster looks", and every code check still runs.
+- No key, model switched off, budget used up, or (this week) a gateway that takes no images: no
+  call is made, every photo that passes the code checks goes to a person, and every code check
+  still runs.
 
 ## Failure case
 
 - The model times out twice: the photo is "not looked at by the AI", the job finishes, and the
   claim is not marked complete on that photo's strength.
 
+## Answered
+
+- Frank, 28 Dec: "looks older than the storm" (RB-7804's heavy mold, P08 and P09) is shown to the
+  adjuster as a fact or a note, never as a mark on the customer. This week no model looks, so the
+  adjuster sees those photos themselves.
+- Frank, 28 Dec: the write-up says plainly which photos got judged (by code) and which went to a
+  person.
+
 ## Open
 
-- Q for Frank: is a one-day-old photo with heavy mold (RB-7804) something he wants flagged as
-  "looks older than the storm", or only shown? Working assumption: shown as a fact, not a fraud
-  flag.
+- A gateway route that takes images, before any photo is judged by the model.
 - Photos are stand-ins from other seasons. A photo's season is never used as evidence; no label
   asks for it.

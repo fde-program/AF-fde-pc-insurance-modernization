@@ -9,7 +9,7 @@ adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks an
 [step list](../week4/step-list.md). Developer's plan: [build plan](../week4/build-plan.md).
 
 **Status: draft, revised 27 Dec after our reviewer's pass, and 28 Dec after Dana's Week 4 email
-(T37, T38 added).** To Bea Lindqvist for sign-off on
+(T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** To Bea Lindqvist for sign-off on
 Monday 28 December, after Frank's first pass. Nothing has been sent yet; Frank and Bea start on 28
 December.
 
@@ -19,7 +19,7 @@ December.
 | T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Not yet sent | Draft |
 | T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Not yet sent | Draft |
 | T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Not yet sent | Draft |
-| T30 | [Does the photo show the reported damage? One call per photo](T30-does-the-photo-show-the-damage.md) | 2 | Not yet sent | Draft |
+| T30 | [Does the photo show the reported damage? Code checks the photo, a person judges the damage](T30-does-the-photo-show-the-damage.md) | 2 | Not yet sent | Draft |
 | T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Not yet sent | Draft |
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Not yet sent | Draft |
 | T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Not yet sent | Draft |
@@ -41,6 +41,14 @@ environment setting instead); T31's cross-claim invoice and safety rows; T37's q
 storm-morning demo is Monday 4 January. T25 (who opened which claim) lives on
 another branch.
 
+Frank's answers (28 Dec), in short. Working assumptions unless marked: a file is complete with
+an estimate or an invoice (T29, Frank holds to it); the gateway takes no images, so code checks
+photo quality and a person judges the damage (T30); a safety risk is first on the storm lead's
+morning list (T31); a hold waits for its setter, and the morning list says who (T33); limits,
+re-checks and request limits are our call (T27, T32, T33, T37); the live drop on 4 Jan is RB-7811's
+P25 (T36); the bridge stays as it is (T38). Still open: the coverage-change date (Theo, T31), the
+request channel and signer (T37), a second person checking box lists (Nadia, T28).
+
 What wasn't working (details in T26): nine tests in `tests/test_claims_set.py` broke when the pack
 went in (`table agent_drafts already exists`); fixed in 8164be4. Still open: the Week 2 policy search can't see the policy
 documents of 70 of the 100 storm homes; the Week 3 assistant works on claim numbers, while the
@@ -51,15 +59,15 @@ storm files use submission ids.
 | Item | Why it waits | Touches |
 | --- | --- | --- |
 | T35, adjuster can question a flagged claim | Due Tue 5 Jan; scoped and in the table above | A record of who did what (rejections with reasons); personal data kept out of prompts |
-| A second look on a stronger model for unclear photos | Waits on Frank naming the model and price; this week unclear goes to a person | Spend limits |
+| A second look on a stronger model for unclear photos | Waits on a gateway route that takes images, and on Frank naming the model and price; this week a person judges the damage | Spend limits |
 | Stopping the runner itself for every claim (beyond the model switch in T33) | One runner, stopped by hand today; a stop button needs a sign-in and a log | Who can stop the work; a record of who did what |
 | A detector that proposes mask boxes (for example Amazon Rekognition), checked by a person | Second project. Today a person lists every box | Personal data reaching a model |
 | Near-duplicate photos (cropped, resized, re-saved) | Second project. Today only the exact same file is caught (RB-7805, RB-7809) | |
 | Reading the paper page images in `storm/papers/` | The structured fields already hold dates and totals; the images may hold names, so they stay with the adjuster | Personal data reaching a model |
 | A real customer channel for T37's requests (email, text or portal) | This week requests go to a local outbox; the channel waits on Frank | Who can stop the work; a record of who did what; personal data (the channel needs contact details the pipeline never holds) |
-| The v1 bridge checking the policy on the loss date, not today's mirror (RB-7804) | Changes who gets a claim number; waits on Frank and Dana (T38) | |
-| Someone other than the setter lifting a hold (cover when the adjuster is away) | Waits on Frank's answer | Who can stop the work; a record of who did what |
-| Coverage raised just before the storm (RB-7813, RB-7819) | The files don't hold when coverage changed; waits on Frank | |
+| The v1 bridge checking the policy on the loss date, not today's mirror (RB-7804) | Frank, 28 Dec: the bridge stays as it is; RB-7804 goes to a person (T38) | |
+| Someone other than the setter lifting a hold (cover when the adjuster is away) | Frank, 28 Dec: the claim waits for the setter; the morning list says who | Who can stop the work; a record of who did what |
+| Coverage raised just before the storm (RB-7813, RB-7819) | The files don't hold when coverage changed; Frank says ask Theo; not built until he answers | |
 | More than one runner process at a time | One runner is enough for 100 claims; two need a per-claim lock | Spend limits (two runners could pass one claim's cap together) |
 | A daily spend limit across all claims, on top of the per-claim cap | Per-claim cap and the day's 1,000-call limit hold for this week | Spend limits |
 | LangSmith tracing (Day 4) | Not needed for this week's pull request; a key never goes in code | Personal data in logs (traces hold ids only) |

@@ -7,7 +7,7 @@ can never reach a model, so that a customer's mail, card or car plate stays with
 
 ## Status
 
-Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in the
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in the
 [step list](../week4/step-list.md).
 
 ## What changes
@@ -18,6 +18,7 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in t
   never in it, and never in a log line.
 - A photo with no masked copy goes on a "not checked for private details" list for a person. The
   claim's other checks still run.
+- Masks cover only the boxes a person listed. A photo with no box list is refused (Frank, 28 Dec).
 
 ## Done when
 
@@ -41,6 +42,15 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1 hour**. Step 4 in t
 
 - `.local/storm/masked/` is missing (masking never ran): no photo goes to a model, the claim is
   checked with code only, and the report says the photos weren't masked yet.
+
+## Answered
+
+- Frank, 28 Dec: masks cover only the boxes a person listed; a photo with no list is refused.
+
+## Working assumption (to confirm with Nadia, Security)
+
+- Before any photo goes out for real, a second person checks each photo's box list. Until Nadia
+  confirms, no photo leaves our machine.
 
 ## Open
 
