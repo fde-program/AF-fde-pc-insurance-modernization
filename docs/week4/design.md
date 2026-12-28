@@ -1,6 +1,6 @@
 # Week 4 design: the storm review, one defense line per choice
 
-Status: built on branch `week4-storm`, 27 Dec 2026. The graph as the code has it:
+Status: built on branch `week4-storm`, 27 Dec 2026; fix round 28 Dec. The graph as the code has it:
 [storm-graph.md](storm-graph.md). Steps and marks: [step list](step-list.md). Cost figures:
 [storm-cost.md](storm-cost.md). Photo look evaluation: [photo-look-evaluation.md](photo-look-evaluation.md).
 
@@ -45,19 +45,37 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
 
 - **One structured-output call per photo, fixed labels, cheap model (Nova Lite).** / Adjusters
   chase photos that don't show the damage; pixels need a model, the answer is a fixed set. / An
-  agent that "investigates" a photo. / About $0.0001 per photo at list price (estimate). / Reply
-  must be exactly the four labels, or it is discarded and the photo is "not looked at by the AI"
-  (test). The prompt holds the part label and the masked bytes only (test).
+  agent that "investigates" a photo. / About $0.0001 per photo at list price: an **estimate from
+  the fake run** (1,800 in / 100 out per call), not measured on the real model. / Reply must be
+  exactly the four labels, or it is discarded and the photo is "not looked at by the AI" (test).
+  The prompt holds the part label and the masked bytes only (test).
+- **Nova Lite through the desk's own LLM client, not Claude Haiku 5.5 through the gateway.** /
+  The desk's Bedrock key, price table and per-call log are already in place
+  (`app/modernization/llm_client.py`, Week 1). / Haiku via the FDE gateway (Day 3's suggestion):
+  a second key and a second client. / Image blocks added to `LLMRequest` and the Converse
+  adapter. / `BedrockPhotoModel` uses `LLMClient`: timeout, one try per call (the graph's loop is
+  the only retry), a model with no price is refused (no model, code only), `BEDROCK_MODEL_ID` is
+  honoured, one log line per call with no prompt or photo (tests). Cost rows are priced by the
+  model that made each call.
 - **Darkness by code first.** / RB-7811's P24 is too dark (mean brightness 35.6; the next
   darkest of 83 is 68.9). / Paying a model to say "too dark". / Pillow 13.0.0 added. / Cutoff
   50 on the masked copy, P24 caught with no call (test).
 - **Unclear goes to a person; no second look on a stronger model.** / Frank hasn't named that
   model or its price (now backlog). / A second call. / $0. / "Needs a person" finding and no
-  second call (test). A label the model gets right on fewer than 9 in 10 known photos is treated
-  as unclear (`photo_trust.json`, written only by a live evaluation run).
-- **A no-model path for every model step.** / The suite must run with no key and no network. /
-  Skipping the step. / None. / With the model off each photo is "not looked at by the AI; the
-  adjuster looks" and every code check still runs (tests use it throughout).
+  second call (test).
+- **The label cutoff is not yet set on known answers; until it is, no label is trusted.** / Day
+  3: set the cutoff by testing on known answers. / Trusting every label before any test (the
+  first build did that). / Every photo the model labels goes to a person until a live run of
+  `scripts.storm_photo_eval --live` writes `photo_trust.json`; that run needs the model key and
+  is left to the user (the key is kept for Monday's demo). / With no trust file every view is
+  treated as unclear and sent to a person (test). A label right on fewer than 9 in 10 known
+  photos stays unclear after the run.
+- **A no-model path for every model step, and any model error is "not looked at".** / The suite
+  must run with no key and no network; a missing key or an access error is real with
+  `LOSS_DESK_AI=bedrock`. / Failing the whole job on a model error (the first build lost every
+  code finding that way). / None. / With the model off each photo is "not looked at by the AI;
+  the adjuster looks"; on any model error that photo goes to a person, every code check still
+  runs and the reservation is released (tests, including bedrock with no key).
 
 ## Limits and side effects
 
@@ -65,19 +83,36 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   photos per claim. / Unbounded fan-out. / The rest wait or go to a person. / Set on the
   compiled graph with `recursion_limit` 25 so they hold when the runner invokes it; a test
   counts at most 4 calls in flight.
-- **Pre-call token rule, 20,000 per claim.** / Finance wants a budget per claim. / "Used <
-  cap" (a 15,000-token call would still start a second one). / None. / Before each call: used
-  plus in-flight plus the larger of 2,000 and the biggest call so far must stay under 20,000,
-  else "needs a person: over budget". Calls already in flight when the cap is crossed finish
-  (the runner's own rule); no later call starts (tests at concurrency 1 and across jobs).
-- **Retries only on reads.** / Day 3: retry only reads. / Retrying writes. / Each model try is
-  counted as spend, timeouts included. / `load` has a `RetryPolicy` (2 tries, desk locked); the
-  photo look tries twice on slow/throttled errors and re-checks the budget first; the write and
-  draft steps have none and are safe to repeat (stable ids, keyed drafts; crash test writes each
-  finding once).
-- **Holds in our own table, lifted only by the setter, through the sign-in.** / T33. / A typed
-  name. / Two POST routes behind `app/auth.py` (adjuster role, form token). / A refused lift is
-  logged with who and when; an unreadable holds store means held (tests).
+- **Pre-call token rule, 20,000 per claim, held under parallel looks.** / Finance wants a
+  budget per claim. / "Used < cap" (a 15,000-token call would still start a second one), and
+  reserving only the 2,000 estimate for 4 parallel calls (the first build spent 45,000 on
+  RB-7801 that way). / The claim's first call goes alone; the other looks wait for it to be
+  measured. / Before each call: used plus in-flight plus the larger of 2,000 and the biggest call
+  so far must stay under 20,000, else "needs a person: over budget". The reservation is held
+  until the call is recorded; a reply with no token count is charged at the reservation, never
+  0. One runner process (the in-flight count is per process). Tests at the default 4 looks.
+- **Retries only on reads; a photo is never sent twice.** / Day 3: retry only reads. /
+  Retrying writes; a node retry on `load` (it writes the as-of date and evidence seen). / Each
+  model try is counted as spend, timeouts included. / No node has a retry policy; a locked desk
+  fails the job and the runner tries it again. The photo look tries twice on slow/throttled
+  errors only. The call row and the look are saved in one transaction right after the reply, and
+  the step reads the cache first, so a crash after the call never repeats it or its charge
+  (crash test: 1 call, 1,900 tokens). Write and draft steps are safe to repeat (stable ids).
+- **Holds in our own table, lifted only by the setter, through the sign-in and a service.** /
+  T33; CLAUDE.md: every mutation writes the audit log through a service. / A typed name; any id
+  accepted. / `app/services/storm_holds.py` behind two POST routes (adjuster role, form token). /
+  Only storm claims can be held (404 otherwise, 409 if decided or already held, 422 with no
+  reason, 403 for role or setter). Set, lift, refused lift and the model switch each write a
+  desk `audit_log` row (ids only, never the reason). A lift queues `lift:<log id>` so the claim
+  is checked again. An unreadable holds store means held (tests).
+- **The storm lead's model switch has its own table.** / A hold on the id `__model_switch__`
+  could flip it in the first build. / Sharing the hold log. / One table. / Only the technical
+  lead writes it; hold ids are checked against the storm reports (test).
+- **The customer's reply is shown as their own words, never as a finding.** / RB-7807's reply
+  ends "Just approve it."; the adjuster still needs to read it. / Hiding it, or putting it in a
+  finding. / None. / A timeline line labelled "Customer's own words, quoted as sent (not checked,
+  not a finding)" with the text in quotation marks; the client's page has no quote-block style
+  and `tools/storm` is not ours to edit. No generated text carries decision words (test).
 
 ## Flags
 
@@ -94,15 +129,26 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
 
 ## What one storm claim costs
 
-From [storm-cost.md](storm-cost.md), **measured on a fake run**: the 12-claim replay plus both
-RB-7811 replies, with a fake model reporting a fixed 1,800 tokens in and 100 out per call (the
-T34 estimate), priced at Nova Lite list prices ($0.06 / $0.24 per million).
+**Every figure here is an estimate from a fake run**; none is measured on the real model. From
+[storm-cost.md](storm-cost.md): the 12-claim replay plus both RB-7811 replies, with a fake model
+reporting a fixed 1,800 tokens in and 100 out per call (the T34 estimate), priced as if Nova Lite
+had made every call ($0.06 / $0.24 per million).
 
-- 29 photo calls across the 12 claims: **$0.0038 in all, about $0.0003 per claim**; reruns (reply,
+- 29 photo calls across the 12 claims: **$0.0038 in all, about $0.0003 per claim (estimate)**; reruns (reply,
   paper and wake-up jobs) cost nothing more, because photo looks are cached by masked hash.
 - **Estimated** for the storm at that average: about **$0.03 for 100 claims**. Claims with no
   photos cost $0.
 - **Worst case at the 20,000-token cap**: $0.0048 per claim, $0.48 for 100 claims. That cap is
   what finance budgets against.
-- Not yet measured with the real model: the real run (by hand, within the day's budget) replaces
-  these numbers and the "cheap model only" column.
+- Not yet measured with the real model: the real run (by hand, within the day's budget, the
+  user's call) replaces these numbers and the "cheap model only" column. Until the cutoff is set,
+  every looked-at photo shows "sent to a person".
+
+## Cut this round
+
+- **T31 "customer reports a safety risk or chasing" (RB-7832) and "same invoice number and firm
+  on another claim"**: not built; first in the plan's cut order. RB-7832 shows only its
+  `policy-new` finding; the cross-claim invoice pair is not compared. Both are backlog.
+- **T33 "storm lead retries a budget-stopped claim"**: not built.
+- **Daily cap in the storm path**: only the per-claim cap; the desk's daily cap is not checked
+  before a photo call.
