@@ -33,8 +33,8 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **1.5 hours**. Steps 5,
   in the same group as its past "Primary dwelling roof" claim.
 - Rules, most important first: no photo of the reported part; only "too dark" photos; no estimate
   or invoice; a photo the AI couldn't look at (no model, or over budget).
-- A draft request from a fixed template for each missing item. It is a draft on the adjuster's
-  page; nothing is sent. The draft step can read only the claim's submission id and the missing
+- A draft request from a fixed template for each missing item, shown on the adjuster's page. T37
+  sends it by itself within limits (Dana, 28 Dec); this ticket only makes the draft. The draft step can read only the claim's submission id and the missing
   items, never a flag, a past claim or a hold.
 
 ## Done when

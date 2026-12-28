@@ -1,8 +1,9 @@
 # Week 4 build plan (for the developer)
 
-Status: draft, 27 Dec 2026, revised after the reviewer's pass, waiting on Bea's sign-off of the tickets (Mon 28 Dec). Build in this
+Status: draft, 27 Dec 2026, revised after the reviewer's pass and on 28 Dec for Dana's email (T37
+auto-send within limits, T38 policy on the loss date), waiting on Bea's sign-off of the tickets (Mon 28 Dec). Build in this
 order, Mon 28 to Thu 31 Dec; the pull request to main is due Thu 31 Dec at noon. Steps and
-marks: [step list](step-list.md). Tickets: [T26 to T36](../tickets/README.md).
+marks: [step list](step-list.md). Tickets: [T26 to T38](../tickets/README.md).
 
 ## Before anything else
 
@@ -35,16 +36,21 @@ marks: [step list](step-list.md). Tickets: [T26 to T36](../tickets/README.md).
 | 7 | T32 Reply mid-check, restart | 1.5 | `graph.py` (evidence version), `store.py` (photo cache), tests |
 | 8 | T33 Holds and limits | 2 | `app/storm_pipeline/holds.py`, `limits.py`, `app/routes/storm_holds.py` (set, lift, retry, model switch; behind `app/auth.py`) |
 | 9 | T34 Cost per claim | 1 | `scripts/storm_cost.py`, `docs/week4/storm-cost.md` |
-| 10 | T36 Replay a storm morning, one photo live | 2 | `scripts/storm_replay.py` |
-| 11 | Real-model run: T30 evaluation, T34 measured cost | 0.5 | by hand, within the day's budget |
-| 12 | Pull request Design part (choice, client fact, ruled out, cost, guard), readout, deck | 1.5 | pull request description, readout, deck |
-| 13 | Review pass before pushing | 1 | the five checks, plus the tools' own tests |
+| 10 | T38 Policy as it stood on the loss date | 1 | `app/storm_pipeline/facts.py` (loss date from `dtIncident`, `received_on`; Week 2 `document_in_force`; mirror-changed note) |
+| 11 | T37 Ask the customer for a missing item, within limits | 2.5 | `app/storm_pipeline/send_request.py`, `request_limits.py`, a desk service that records each send in `claim_events` and `audit_log` (system account `storm.pipeline`), `.local/storm/outbox` |
+| 12 | T36 Replay a storm morning, one photo live | 2 | `scripts/storm_replay.py` |
+| 13 | Real-model run: T30 evaluation, T34 measured cost | 0.5 | by hand, within the day's budget |
+| 14 | Pull request Design part (choice, client fact, ruled out, cost, guard), readout, deck | 1.5 | pull request description, readout, deck |
+| 15 | Review pass before pushing | 1 | the five checks, plus the tools' own tests |
 | after 31 Dec | T35 Question a flagged claim (5 Jan) | 4 | `app/storm_pipeline/question_agent.py`, reusing `app/modernization/claim_agent.py` patterns |
 
-Total: **20.5 hours to Thu 31 Dec at noon. Tight.** The second look on a stronger model is
-already in the backlog. If we are behind on Wednesday evening, cut in this order and say so in the
-pull request: T31's cross-claim invoice and safety rows; T33's model switch page (use an
-environment setting); T36's real-model switch.
+Total: **24 hours to Thu 31 Dec at noon, with T37 and T38 added on 28 Dec. That doesn't fit
+comfortably.** Much of T27 to T34 is already built (see the commits since 28 Dec), so what's left
+is less, but we say plainly it's tight. The second look on a stronger model is already in the
+backlog. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
+T36's real-model switch; T33's model and send switches as a page (use an environment setting);
+T31's cross-claim invoice and safety rows; T37's quiet hours and 3-in-total limits (the
+once-per-48-hours rule, stop on arrival and no send on a flagged claim stay).
 
 T31 comes before T30 on purpose: it needs no model, so the whole graph works with the model off
 before any call is added.
@@ -67,6 +73,7 @@ app/storm_pipeline/
   complete.py       what's missing, most important first
   checks/           plain-code flags (T31)
   request_draft.py  template draft; sees RequestView only
+  send_request.py   T37: limits, send_once, record in claim_events + audit_log, outbox
   holds.py, limits.py
   write.py          report.save_findings / add_timeline / add_photos
 ```
@@ -193,15 +200,16 @@ T35 (5 Jan) adds `QuestionRequest` (claim, finding id, question text, asker from
 `reported_part` -> `photo_facts` -> fan-out `photo_look` per photo with `Send`, `max_concurrency`
 4 (an `unclear` answer is listed for a person) -> `complete` -> `paper_checks` -> `history_checks` ->
 `instruction_check` -> `report_match` -> `limits` (over: `needs_person`) -> `request_draft` ->
-`write_findings` -> end. "Decided?" and "held?" are conditional edges out of `load` and
+`write_findings` -> `send_request` -> end. "Decided?" and "held?" are conditional edges out of `load` and
 `hold_check`, not nodes. A `return` job goes `load` -> `hold_check` -> the step in
 `payload["step"]` -> `write_findings`. A reply, paper or photo job takes the full route; the photo
 cache means only new photos cost a call.
 
 Retry policy only on `load` and `photo_look` (transient errors, 2 tries). Every model attempt is
 counted as spend, and the budget is checked again before a retry. None on
-`write_findings` or `request_draft`; they are safe to repeat because the runner re-runs a step that
-crashed partway.
+`write_findings`, `request_draft` or `send_request`. The first two are safe to repeat because the
+runner re-runs a step that crashed partway; `send_request` uses `send_once` and records before it
+sends, so it never repeats.
 
 ## Acceptance tests the tester will check
 
@@ -220,6 +228,8 @@ files (`tests/test_storm_*.py`). All of them run with the model off or a fake mo
 | T33 | `tests/test_storm_holds_limits.py` | held claim stops at `hold_check` with no call; a held claim's reply job stops there too; no sign-in or bad form token changes nothing; the model switch makes `photo_look` call nothing and is logged; another adjuster's lift is refused and logged; setter's lift works and is logged; 5 photos give 4 looks; 15,000-token calls: first made, second refused by the pre-call rule, "needs a person"; loop stops at the recursion limit; at most 4 looks in flight; unreadable holds store means held |
 | T34 | `tests/test_storm_cost.py` | per-claim total equals the sum of calls incl. reruns and retries; "cheap model only" vs "sent to a person"; storm total and worst case at the cap; no-photo claim is $0; no personal detail in the report; missing usage is "unknown" |
 | T36 | `tests/test_storm_replay.py` | 12-claim replay with the model off: every job done or waiting, `steps_ran` per event kind as the step list; second replay queues nothing; live P25 drop runs one job, `photo_gate` before `photo_look`, draft withdrawn; output has ids and counts only |
+| T37 | `tests/test_storm_send_request.py` | RB-7811 at 9 AM: `send_request` after `write_findings`, one outbox request from the template, one `claim_events` and one `audit_log` row; crash after send resends nothing; crash mid-send is `needs_check`; item arrives first, nothing sent; same item within 48 hours, third that day, 10 PM, flagged claim (RB-7833), switch off: nothing sent and the limit recorded; input has only `submission_id` and `missing`; text equals a template; locked desk sends nothing |
+| T38 | `tests/test_storm_loss_date.py` | loss date 2026-10-29 and received 2026-10-30 whatever the clock; cited document in force on 29 Oct; mirror change keeps the snapshot and writes one note; RB-7804 `NOPOLICY` after extract 0043 listed for a person, no request sent; gen-1 limit 0 shown as not migrated |
 | T35 | `tests/test_storm_question.py` (5 Jan) | flag page shows both INV-3105 copies with no model call; rejection takes who from the sign-in and the return job runs `paper_checks` only; past-claims tool runs once for RB-7812 and returns no status, reason or amount; claim 250902 shown as not migrated; unknown tool or other claim refused; no decision words or personal detail |
 
 Also run before every push: `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`,

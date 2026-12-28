@@ -1,0 +1,65 @@
+# T38: Read the policy as it stood on the day of the loss
+
+## User story
+
+As Dana, I want each storm claim's policy read as it stood on the day of the loss, and checked
+again whenever something new arrives, so that a later change to the policy doesn't change what
+applies to the claim.
+
+## Status
+
+Draft, 28 Dec. New from Dana's Week 4 email (28 Dec): "the policy has to be read as it stood on the
+day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
+[step list](../week4/step-list.md).
+
+## What we found (28 Dec)
+
+- All 100 storm reports have the loss date 29 Oct 2026 (`dtIncident` 10292026). A claim's
+  `created_at` is the moment we ran the replay, so it must never be used as the loss date.
+- RB-7804's policy (JVM-HO-19307) was cancelled by Polaris extract 0043 the day after the storm.
+  The v1 bridge checks today's mirror, not the loss date, so it refuses RB-7804 with `NOPOLICY`
+  even though the policy was in force on 29 Oct. The pack's own message says to ask the client.
+- Week 2 already picks the policy document in force on the loss date
+  (`document_in_force`, Gareth, 14 Dec).
+
+## What changes
+
+- The `load` step reads the loss date from the report (`dtIncident`), and the date reported from
+  `received_on` in `intake.jsonl`. Never `created_at`.
+- Coverage is read only through `coverage_view`, from the claim's frozen snapshot. Policy wording
+  comes from the Week 2 search with the loss date, so the version in force on 29 Oct is cited.
+- On every job (reply, photo, paper, wake-up) `load` reads this again. If the mirror has changed
+  since the claim was made, the claim keeps its snapshot, and a `policy_note` says "the mirror
+  changed on {date}; this claim uses the policy as it stood on 29 Oct".
+- A report the bridge refused because the policy changed after the loss date (RB-7804) is listed
+  for a person with that reason. We don't change the bridge or the v1 wire format; that waits on
+  Frank and Dana.
+
+## Done when
+
+- [ ] Given RB-7802 replayed today, when `load` runs, then the state's loss date is 2026-10-29 and
+      the received date is 2026-10-30, whatever `created_at` says (test sets a different clock).
+- [ ] Given RB-7802, then the cited policy document is the one in force on 29 Oct, and `steps_ran`
+      shows `load` used the Week 2 lookup with that date.
+- [ ] Given a mirror change to RB-7802's policy after the claim was made, when a reply job runs,
+      then the coverage the job reads is the frozen snapshot, `steps_ran` shows `load`, and a
+      "mirror changed" note is written once (same id on every rerun).
+- [ ] Given RB-7804 refused with `NOPOLICY` after extract 0043, then it is listed for a person
+      with "policy cancelled after the loss date; the bridge checks today's mirror", and no
+      request is sent to the customer.
+- [ ] Given a generation-1 snapshot with a limit of 0, then it shows as not migrated, never $0.
+
+## No case
+
+- A policy that wasn't in force on the loss date (none in the 100, a test fixture) gets a
+  `policy_note` for the adjuster. It is never called "not covered"; only the adjuster decides.
+
+## Failure case
+
+- No document in force on the loss date: say so and cite nothing, as Week 2 does. The other checks
+  still run.
+
+## Open
+
+- Q for Frank and Dana: should the bridge check the policy on the loss date instead of today's
+  mirror? That changes who gets a claim number, so it isn't ours to change this week.

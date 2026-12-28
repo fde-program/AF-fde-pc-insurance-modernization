@@ -8,7 +8,8 @@ intake) signs the tickets. The pull request to main is due Thursday 31 December 
 adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks and limits:
 [step list](../week4/step-list.md). Developer's plan: [build plan](../week4/build-plan.md).
 
-**Status: draft, revised 27 Dec after our reviewer's pass.** To Bea Lindqvist for sign-off on
+**Status: draft, revised 27 Dec after our reviewer's pass, and 28 Dec after Dana's Week 4 email
+(T37, T38 added).** To Bea Lindqvist for sign-off on
 Monday 28 December, after Frank's first pass. Nothing has been sent yet; Frank and Bea start on 28
 December.
 
@@ -23,17 +24,21 @@ December.
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Not yet sent | Draft |
 | T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Not yet sent | Draft |
 | T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Not yet sent | Draft |
+| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Not yet sent | Draft (new, Dana 28 Dec) |
+| T38 | [Read the policy as it stood on the day of the loss](T38-policy-as-it-stood-on-the-loss-date.md) | 1 | Not yet sent | Draft (new, Dana 28 Dec) |
 | T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Not yet sent | Draft |
 | T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Not yet sent | Draft, after the 31 Dec pull request |
 
-T26 to T34 and T36 come to 17.5 build hours. Add 1.5 hours for the pull request's Design part
-(one defense line per choice: choice, client fact, ruled out, cost, guard), the readout and the
-deck, 0.5 hours for the one real-model run (T30's evaluation and T34's measured cost), and 1 hour
-for a review pass before pushing: **20.5 hours, Monday 28 to Thursday 31 December at noon.** That
-is tight. To make room we moved the second look on a stronger model to the backlog (unclear photos
-go to a person). If we are behind on Wednesday evening, we cut in this order and say so in the pull
-request: T31's cross-claim invoice and safety rows, T33's "model off for everyone" page (an
-environment setting instead), and T36's real-model switch. T25 (who opened which claim) lives on
+T26 to T34 and T36 to T38 come to 21 build hours. Add 1.5 hours for the pull request's Design
+part (one defense line per choice: choice, client fact, ruled out, cost, guard), the readout and
+the deck, 0.5 hours for the one real-model run, and 1 hour for a review pass before pushing:
+**24 hours to Thursday 31 December at noon. That is more than fits comfortably.** Much of T27 to
+T34 is already built, so less is left than the total, but it is tight. The second look on a
+stronger model is in the backlog. If we are behind on Wednesday evening, we cut in this order and
+say so in the pull request: T36's real-model switch; T33's model and send switches as a page (an
+environment setting instead); T31's cross-claim invoice and safety rows; T37's quiet hours and
+3-in-total limits (the 48-hour rule, stop on arrival and no send on a flagged claim stay). The
+storm-morning demo is Monday 4 January. T25 (who opened which claim) lives on
 another branch.
 
 What wasn't working (details in T26): nine tests in `tests/test_claims_set.py` broke when the pack
@@ -51,7 +56,8 @@ storm files use submission ids.
 | A detector that proposes mask boxes (for example Amazon Rekognition), checked by a person | Second project. Today a person lists every box | Personal data reaching a model |
 | Near-duplicate photos (cropped, resized, re-saved) | Second project. Today only the exact same file is caught (RB-7805, RB-7809) | |
 | Reading the paper page images in `storm/papers/` | The structured fields already hold dates and totals; the images may hold names, so they stay with the adjuster | Personal data reaching a model |
-| Sending requests to customers by itself | Out of scope: drafts only, the adjuster sends (as Week 3) | Who can stop the work; a record of who did what |
+| A real customer channel for T37's requests (email, text or portal) | This week requests go to a local outbox; the channel waits on Frank | Who can stop the work; a record of who did what; personal data (the channel needs contact details the pipeline never holds) |
+| The v1 bridge checking the policy on the loss date, not today's mirror (RB-7804) | Changes who gets a claim number; waits on Frank and Dana (T38) | |
 | Someone other than the setter lifting a hold (cover when the adjuster is away) | Waits on Frank's answer | Who can stop the work; a record of who did what |
 | Coverage raised just before the storm (RB-7813, RB-7819) | The files don't hold when coverage changed; waits on Frank | |
 | More than one runner process at a time | One runner is enough for 100 claims; two need a per-claim lock | Spend limits (two runners could pass one claim's cap together) |

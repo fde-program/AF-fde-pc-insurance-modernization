@@ -19,7 +19,8 @@ sections of the [step list](../week4/step-list.md). The live photo drop in Frida
   version.
 - The reply job reruns from `load`: the hold check, then every check. Only new photos reach the
   model.
-- A draft request the reply answers is marked withdrawn.
+- A request the reply answers is marked withdrawn if it hasn't been sent (T37); a sent one is
+  never sent again.
 
 ## Done when
 

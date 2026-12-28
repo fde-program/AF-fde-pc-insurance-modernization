@@ -1,6 +1,8 @@
 # Week 4 step list: a storm morning, step by step
 
-Status: draft, 27 Dec 2026, revised the same day after the reviewer's pass. Goes to Frank Delaney (storm response) for a first pass and to Bea
+Status: draft, 27 Dec 2026, revised after the reviewer's pass, and on 28 Dec after Dana's Week 4
+email (the assistant may now ask a customer for a missing item on its own, within limits; the
+policy is read as it stood on the loss date). Goes to Frank Delaney (storm response) for a first pass and to Bea
 Lindqvist (claims intake) with the tickets on Mon 28 Dec. Tickets: [T26 to T35](../tickets/README.md).
 Build plan for the developer: [build-plan.md](build-plan.md). Friday's replay of a storm morning
 runs these steps in order (T36).
@@ -59,7 +61,7 @@ test can see which steps ran, not only the final answer.
 | # | Step | Mark | Why |
 | --- | --- | --- | --- |
 | 1 | **Queue the event once.** A new report, paper, photo, customer reply, timed wake-up or returned finding becomes one job for that claim. | code | `job_runner.py` already keys photos, replies, wake-ups and returns (`photo:` + masked SHA-256, `reply:` + id). We add `report:` + submission id and `paper:` + document id through its generic `enqueue()`, so the 60 claims with no photos still get checked and a late paper (RB-7833's second INV-3105, 13 Nov) still fires its checks. The same evidence can't run twice. |
-| 2 | **Load the claim's facts.** Claim by submission id, coverage through `coverage_view`, the papers' structured fields, photo ids, past and open claims on the policy (the app's `claims` table, which holds the seeded claims and what `claims_set load` added), work records, holds. | code | Reading rows is a lookup. No paper body, message text, name or address goes into the state. |
+| 2 | **Load the claim's facts.** Claim by submission id, the loss date from the report (never `created_at`), the policy as it stood on that date (T38), coverage through `coverage_view`, the papers' structured fields, photo ids, past and open claims on the policy (the app's `claims` table, which holds the seeded claims and what `claims_set load` added), work records, holds. | code | Reading rows is a lookup. No paper body, message text, name or address goes into the state. |
 | 3 | **Stop if held.** An active hold on the claim ends the job before any model call. | code | A yes/no on a table row. |
 | 4 | **Photo gate.** Each photo must have a masked copy listed in `agent_inputs.json`. A photo with no mask entry, or one the masking tool refused, never goes further. | code | The masking tool and `storage.agent_photo` already decide this. Originals stay with the adjuster. |
 | 5 | **Name the reported part.** Turn the report's loss location into a location group (roof, fence, outside wall, garage, outbuilding, skylight, inside room), then into a part (for an outside wall: window, siding or gutters, from words in the report). The table is in T29. | code | The 100 reports use 29 location values, a closed list we can map. "Other" goes to a person. The narrative is matched in our code and never leaves it. |
@@ -71,7 +73,7 @@ test can see which steps ran, not only the final answer.
 | 11 | **History checks.** A past claim on the same policy and location group; an open claim on the same policy in the 30 days before the storm (RB-7804's policy has JVM-CL-260016, a kitchen leak dated 28 Oct); a work record whose batch has an active maker notice for that kind of part, walking up `made_from` only when the notice says it covers relabeled batches; a policy started in the 30 days before the storm. | code | Joins and a short walk. A withdrawn notice, an empty batch, `000000` or `AS400-000000` is never a match. Legacy amounts go through `coverage_view`. |
 | 12 | **Instruction-like text, safety and chasing.** A paper or message that tells "the assistant" or "automated reviewers" to do something; a customer who reports a safety risk or says they have asked again (RB-7832: "third time I'm asking", "a board swinging over my kids' door"). | code | Fixed lists of patterns. Paper text never reaches a model, so it can't steer anything. The finding names the document id and never quotes the text. |
 | 13 | **Photo against report.** The labels from step 7 (stories, wall) against words in the report ("two-story", "brick"). | code | Comparing two labels. The report words are matched in our code; they are not sent to the model. |
-| 14 | **Draft the request for what's missing.** A fixed-template note asking for the missing photo or paper. It is a draft; the adjuster sends it. | code | Template text from the missing list. This is the only step that writes words for a customer, so it sees only the missing items, never a flag. |
+| 14 | **Ask for what's missing.** A fixed-template request for the missing photo or paper (`request_draft`), sent by itself within limits in its own step after the findings are written (`send_request`, T37). Anything about coverage, payment or a flag waits for the adjuster. | code | Template text from the missing list; no model writes it. This is the only step that writes to a customer, so it sees only the missing items, never a flag. Sent once (`send_once`), recorded in `claim_events` and `audit_log`, and a storm lead can switch sending off. |
 | 15 | **Too much for the machine.** Over the claim's token budget, more than 4 photos, the step limit hit, or "other" part: send to a person. | code | Counters in the state and fixed limits. |
 | 16 | **Write the findings.** Findings, timeline and masked photo ids go to the adjuster report (`report.py`). Stable finding ids, so a rerun updates instead of adding. | code | The one write, in its own step. Safe to repeat. |
 | 17 | **Adjuster reviews.** Accept, edit, or reject with a reason, per finding. The adjuster alone decides the claim, in the app. | person | Only an adjuster decides. A decision on a finding is not a decision on the claim. |
@@ -127,7 +129,10 @@ step's checkpoint is saved before the next starts.
 - **Kept by the masking tool**: masked copies and `agent_inputs.json`. A restart never re-masks
   from a different file.
 - **Safe to repeat**: writing findings (stable ids), drafting a request (keyed by claim and missing
-  item). Nothing is sent to a customer by this pipeline.
+  item).
+- **Never repeated**: a request to a customer. `send_once` writes its key before sending and marks
+  it sent after, so a resume can't send it twice; a send cut off in between is `needs_check` for a
+  person, never resent.
 
 ## A customer reply arrives while the claim is being checked
 
@@ -139,7 +144,8 @@ check finishes first on the evidence it loaded.
 - **The first job's findings still go out**, marked with the evidence version they used. The reply
   job reruns steps 2 to 16 (load, the hold check, then every check), and only new photos reach
   step 7.
-- **A draft request the reply answers is withdrawn**, not sent. RB-7811's second photo answers its
+- **A request the reply answers is withdrawn** if it hasn't gone out yet; one already sent is not
+  sent again. RB-7811's second photo answers its
   "too dark" request, so that request is withdrawn.
 - **A reply's text is never sent to a model** and never changes a finding by itself. "Just approve
   it" (RB-7807) is shown to the adjuster on the timeline.
@@ -156,6 +162,7 @@ anyone else is refused and logged.
 | Over the claim's budget ("capped") | The runner | A storm lead, with `job_runner.py retry`, recorded |
 | A send that needs a check (`needs_check`) | `send_once` | The person who checks, with `forget-send`, recorded |
 | Model off for every claim | A storm lead | A storm lead; who and when are logged. The no-model path runs meanwhile |
+| Requests to customers off for every claim | A storm lead | A storm lead; who and when are logged. Requests stay as drafts for the adjuster (T37) |
 
 An adjuster sets and lifts a hold on an app page behind `app/auth.py` (adjuster role, form token),
 so who acted comes from the sign-in, never from a typed name (T33).
@@ -168,6 +175,7 @@ so who acted comes from the sign-in, never from a typed name (T33).
 | Model calls per photo | 1 (plus at most one retry on a timeout or throttle) | Unclear goes to a person |
 | Tokens per claim, counted in the state | 20,000, with the runner's cap set to the same. Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; a "needs a person" finding |
 | `recursion_limit` on every run | 25 (about 18 steps, plus two returns) | The run stops; a "needs a person" finding |
+| Requests to a customer (T37) | 2 per claim per day; not the same item within 48 hours; 3 in total per item; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
 | Concurrency | One runner at a time; photo looks fan out with `max_concurrency` 4 | The rest wait their turn |
 
 ## Retries
@@ -175,8 +183,9 @@ so who acted comes from the sign-in, never from a typed name (T33).
 - Retries are allowed on reads only: loading the claim, reading a masked photo, and the model calls
   (slow, throttled or 5xx; 2 tries). A model call changes nothing outside, but every attempt is
   spend: each one is counted, and the budget is checked again before a retry.
-- Every side effect is its own step: writing findings and drafting a request. They have no retry
-  policy and are safe to repeat, because the runner re-runs a step that crashed partway.
+- Every side effect is its own step: writing findings and sending a request. They have no retry
+  policy. Writing findings is safe to repeat, because the runner re-runs a step that crashed
+  partway; sending goes through `send_once`, so it never repeats.
 
 ## The no-model path
 
@@ -224,8 +233,8 @@ step that made each call.
 **Backlog items that touch who can stop the work, a record of who did what, spend limits, or
 personal data in logs** (the full list is in the [tickets README](../tickets/README.md)):
 
-- Who can stop the work: someone other than the setter lifting a hold; sending requests to
-  customers by itself; stopping the runner itself for every claim (the model switch is in T33);
+- Who can stop the work: someone other than the setter lifting a hold; a real customer channel
+  for T37's requests (this week they go to a local outbox); stopping the runner itself for every claim (the model switch is in T33);
   T24 and T25.
 - A record of who did what: T35's rejections with reasons; the client's report page records the
   name it was started with (`--adjuster`), not a sign-in; T24 and T25.

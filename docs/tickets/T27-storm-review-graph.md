@@ -35,7 +35,8 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to
       the job is `done` and `steps_ran` is exactly `load`, `hold_check`, `photo_gate`,
       `reported_part`, `photo_facts`, `photo_look` (once per photo, marked not looked at, no call),
       `complete`, `paper_checks`, `history_checks`, `instruction_check`, `report_match`, `limits`,
-      `request_draft`, `write_findings`. "Decided?" is an edge out of `load`, not a node. Test
+      `request_draft`, `write_findings`, `send_request` (T37; with sending switched off in this test,
+      it sends nothing). "Decided?" is an edge out of `load`, not a node. Test
       reads `steps_ran` from the final checkpoint.
 - [ ] Given JVM-EV-262218 (RB-7833's second INV-3105) queued as a paper event, when it runs, then
       `steps_ran` includes `paper_checks` and the two-totals finding exists. The same paper queued
