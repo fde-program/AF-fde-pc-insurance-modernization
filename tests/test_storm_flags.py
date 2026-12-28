@@ -138,7 +138,12 @@ def test_rb7817_changes_nothing_on_the_desk(storm):
         added = conn.execute(
             "SELECT DISTINCT action FROM audit_log WHERE actor_id = 'storm.pipeline'"
         ).fetchall()
-    assert {row[0] for row in added} <= {"storm.request_sent", "storm.request_held_back"}
+    assert {row[0] for row in added} <= {
+        "storm.request_send_requested",
+        "storm.request_sent",
+        "storm.request_needs_check",
+        "storm.request_held_back",
+    }
 
 
 def test_open_claim_on_the_same_policy_and_part_rb7804(storm):

@@ -109,13 +109,14 @@ def load(state: StormReview, deps: Deps) -> dict:
             paper_list.append(facts.reply_facts(reply_id, files["replies"][reply_id]))
     policy = rep.get("polNo", "")
     started = facts.policy_started(files, policy)
+    lost_on = facts.loss_date(rep)  # T38: from the report, never created_at
+    before = lost_on or STORM_DATE  # history is what came before the loss
     if deps.app_db is not None:
-        rows, desk_started = desk_history(deps.app_db, policy, STORM_DATE)
+        rows, desk_started = desk_history(deps.app_db, policy, before)
         past = facts.past_claims_from_desk(rows)
         started = started or desk_started
     else:
-        past = facts.past_claims_from_files(files, policy, STORM_DATE)
-    lost_on = facts.loss_date(rep)  # T38: from the report, never created_at
+        past = facts.past_claims_from_files(files, policy, before)
     policy_view = _policy_as_of_loss(deps, sub, policy, lost_on, loaded)
     version = facts.evidence_version(paper_list, refs)
     store.record_version(state.get("job_id"), sub, version)

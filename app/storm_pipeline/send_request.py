@@ -154,7 +154,7 @@ def send_requests(view: dict, thread: str, deps: Deps) -> list[dict]:
     out = []
     for item in wanted:
         key = item_key(item)
-        plan = store.plan(thread, key)
+        plan = store.plan(thread, claim, key)
         if plan is None:
             earlier = [s for s in store.planned_sends(claim) if s["item_key"] == key]
             unsure = [s for s in earlier if _sends_status(deps, s["send_key"]) == "pending"]
@@ -188,11 +188,13 @@ def _carry_out(deps: Deps, store: Store, claim: str, thread: str, plan: dict) ->
         )
         _page(deps, claim, key, f"Draft request, held back ({rule}); the adjuster sends it: {text}")
         return {**result, "status": "held_back", "rule": rule}
-    # Record first (a locked desk raises here and nothing is sent), then send once.
+    # Record the attempt first (a locked desk raises here and nothing is sent), then send
+    # once, then append a second row with what really happened. The first row is never edited.
+    send_key = plan["send_key"]
     storm_requests.record(
         deps.app_db,
         storm_requests.RequestRecord(
-            f"send:{plan['send_key']}", claim, tid, item, "sent", "within limits", plan["at"]
+            f"attempt:{send_key}", claim, tid, item, "send_requested", "within limits", plan["at"]
         ),
     )
     sent = job_runner.send_once(
@@ -205,6 +207,19 @@ def _carry_out(deps: Deps, store: Store, claim: str, thread: str, plan: dict) ->
         claim=claim,
     )
     deps.hit("send_request:sent")  # tests: a crash after the send was marked sent
+    outcome = "needs_check" if sent.status == "needs_check" else "sent"
+    storm_requests.record(
+        deps.app_db,
+        storm_requests.RequestRecord(
+            f"{outcome}:{send_key}",
+            claim,
+            tid,
+            item,
+            outcome,
+            "within limits",
+            deps.clock().isoformat(),
+        ),
+    )
     if sent.status == "needs_check":
         _tell_adjuster(deps, claim, key, item)
     else:

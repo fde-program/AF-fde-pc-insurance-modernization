@@ -125,7 +125,8 @@ def test_a_crash_after_the_send_sends_nothing_more_and_records_nothing_more(
     assert len(_outbox(deps)) == 1
     assert [s["status"] for s in states[1]["sends"]] == ["already_sent"]
     audit, events = _records(desk)
-    assert len(audit) == 1 and len(events) == 1
+    assert [a["action"] for a in audit] == ["storm.request_send_requested", "storm.request_sent"]
+    assert len(events) == 2
 
 
 def test_a_crash_between_about_to_send_and_sent_is_needs_check_never_resent(
@@ -173,8 +174,12 @@ def test_the_same_item_asked_10_hours_ago_is_held_back_and_recorded(tmp_path, ma
     assert held["status"] == "held_back" and held["rule"] == "asked within 48 hours"
     assert len(_outbox(deps)) == 1
     audit, _ = _records(desk)
-    assert [a["action"] for a in audit] == ["storm.request_sent", "storm.request_held_back"]
-    assert "asked within 48 hours" in audit[1]["details_json"]
+    assert [a["action"] for a in audit] == [
+        "storm.request_send_requested",
+        "storm.request_sent",
+        "storm.request_held_back",
+    ]
+    assert "asked within 48 hours" in audit[2]["details_json"]
 
 
 def _seed_sends(deps, items_and_times):

@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS send_switch (
     actor   TEXT NOT NULL,
     at      TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS request_plans (
+CREATE TABLE IF NOT EXISTS request_decisions (
     thread   TEXT NOT NULL,
     claim    TEXT NOT NULL,
     item_key TEXT NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS request_plans (
     decision TEXT NOT NULL,
     send_key TEXT,
     at       TEXT NOT NULL,
-    PRIMARY KEY (thread, item_key)
+    PRIMARY KEY (thread, claim, item_key)
 );
 CREATE TABLE IF NOT EXISTS holds (
     claim   TEXT PRIMARY KEY,
@@ -312,10 +312,12 @@ class Store:
                 (action, actor, now()),
             )
 
-    def plan(self, thread: str, item_key: str) -> dict | None:
+    def plan(self, thread: str, claim: str, item_key: str) -> dict | None:
+        """Keyed by claim too: a thread reused for another claim never gets this one's plan."""
         with self.connect() as c:
             row = c.execute(
-                "SELECT * FROM request_plans WHERE thread = ? AND item_key = ?", (thread, item_key)
+                "SELECT * FROM request_decisions WHERE thread = ? AND claim = ? AND item_key = ?",
+                (thread, claim, item_key),
             ).fetchone()
         return dict(row) if row else None
 
@@ -332,18 +334,18 @@ class Store:
         """The decision for this job and item, kept so a resumed job repeats it exactly."""
         with self.connect() as c:
             c.execute(
-                "INSERT OR IGNORE INTO request_plans"
+                "INSERT OR IGNORE INTO request_decisions"
                 " (thread, claim, item_key, item, decision, send_key, at)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (thread, claim, item_key, item, decision, send_key, at),
             )
-        return self.plan(thread, item_key)
+        return self.plan(thread, claim, item_key)
 
     def planned_sends(self, claim: str) -> list[dict]:
         """Every request this pipeline decided to send for a claim, oldest first."""
         with self.connect() as c:
             rows = c.execute(
-                "SELECT * FROM request_plans WHERE claim = ? AND decision = 'send' ORDER BY at",
+                "SELECT * FROM request_decisions WHERE claim = ? AND decision = 'send' ORDER BY at",
                 (claim,),
             ).fetchall()
         return [dict(r) for r in rows]

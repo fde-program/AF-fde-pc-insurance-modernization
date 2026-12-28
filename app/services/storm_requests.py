@@ -29,11 +29,11 @@ SYSTEM_ACTOR = (
 
 @dataclass(frozen=True)
 class RequestRecord:
-    record_key: str  # "send:<send_once key>" or "held:<job>:<item>"
+    record_key: str  # "attempt:", "sent:" or "needs_check:" + send key; "held:<job>:<item>"
     submission_id: str
     template_id: str
     item: str
-    outcome: str  # "sent" or "held_back"
+    outcome: str  # "send_requested" (before the send), then "sent" or "needs_check"; "held_back"
     rule: str  # the limit rule that allowed or stopped it
     at: str
 
