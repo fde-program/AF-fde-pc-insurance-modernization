@@ -139,9 +139,9 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   is kept, so a resume repeats it: a crash after the send sends and records nothing more; a crash
   between "about to send" and "sent" is `needs_check`, shown to the adjuster and never resent; a
   locked desk sends nothing and the runner retries the job (tests).
-- **Limits as working assumptions, in one place (`config.RequestLimits`).** / Not yet signed by
-  Bea and Frank. / Hard-coding them in the step. / None. / 2 per claim per day, the same item not
-  within 48 hours, 3 in total per item, none 8 PM to 8 AM (Detroit time), none on a decided,
+- **Limits in one place (`config.RequestLimits`).** / Bea set the counts on 28 Dec; the rest are
+  working assumptions. / Hard-coding them in the step. / None. / 1 per claim per day and 3 per
+  claim in all (then an adjuster takes over), the same item not within 48 hours, none 8 PM to 8 AM (Detroit time), none on a decided,
   held or flagged claim; each held-back request is recorded with the rule (one test per limit).
   An item that arrives first withdraws the request. The storm lead's send switch has its own
   table and route, logged with who and when, and writes the desk audit log like the holds.

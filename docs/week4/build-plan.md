@@ -49,8 +49,8 @@ comfortably.** Much of T27 to T34 is already built (see the commits since 28 Dec
 is less, but we say plainly it's tight. The second look on a stronger model is already in the
 backlog. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
 T36's real-model switch; T33's model and send switches as a page (use an environment setting);
-T31's cross-claim invoice and safety rows; T37's quiet hours and 3-in-total limits (the
-once-per-48-hours rule, stop on arrival and no send on a flagged claim stay).
+T31's cross-claim invoice and safety rows; T37's quiet hours (Bea's 1-a-day and
+3-per-claim limits, the once-per-48-hours rule, stop on arrival and no send on a flagged claim stay).
 
 T31 comes before T30 on purpose: it needs no model, so the whole graph works with the model off
 before any call is added.

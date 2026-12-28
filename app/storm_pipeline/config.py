@@ -33,12 +33,13 @@ class Limits:
 
 @dataclass(frozen=True)
 class RequestLimits:
-    """T37's limits on requests sent to a customer, in one place. Working assumptions, not yet
-    signed by Bea and Frank: change them here."""
+    """T37's limits on requests sent to a customer, in one place. Bea set them on 28 Dec: at most
+    one request a day per claim and three in all for the claim; after that an adjuster takes
+    over. The other limits are working assumptions: change them here."""
 
-    per_claim_per_day: int = 2
+    per_claim_per_day: int = 1
     same_item_hours: int = 48
-    per_item_total: int = 3
+    per_claim_total: int = 3
     quiet_from_hour: int = 20  # 8 PM local: nothing is sent from here ...
     quiet_until_hour: int = 8  # ... until 8 AM local
     timezone: str = "America/Detroit"  # the desk's local time

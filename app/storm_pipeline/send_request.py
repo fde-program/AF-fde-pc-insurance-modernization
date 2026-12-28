@@ -117,9 +117,9 @@ def item_gate(deps: Deps, store: Store, claim: str, key: str, now: datetime) -> 
     if local.hour >= limits.quiet_from_hour or local.hour < limits.quiet_until_hour:
         return "quiet hours (8 PM to 8 AM); waits for the morning"
     sends = store.planned_sends(claim)
+    if len(sends) >= limits.per_claim_total:
+        return f"{limits.per_claim_total} requests on this claim already; an adjuster takes over"
     mine = [s for s in sends if s["item_key"] == key]
-    if len(mine) >= limits.per_item_total:
-        return f"asked {limits.per_item_total} times already; the adjuster is told"
     if mine and now - datetime.fromisoformat(mine[-1]["at"]) < timedelta(
         hours=limits.same_item_hours
     ):
@@ -130,7 +130,11 @@ def item_gate(deps: Deps, store: Store, claim: str, key: str, now: datetime) -> 
         if datetime.fromisoformat(s["at"]).astimezone(local.tzinfo).date() == local.date()
     ]
     if len(today) >= limits.per_claim_per_day:
-        return f"{limits.per_claim_per_day} requests already today"
+        return (
+            "1 request already today"
+            if limits.per_claim_per_day == 1
+            else f"{limits.per_claim_per_day} requests already today"
+        )
     return None
 
 

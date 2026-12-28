@@ -192,18 +192,27 @@ def _seed_sends(deps, items_and_times):
     ("seeded", "at", "rule"),
     [
         (
-            [("other-a", NINE_AM - timedelta(hours=1)), ("other-b", NINE_AM - timedelta(hours=2))],
+            [("other-a", NINE_AM - timedelta(hours=1))],
             NINE_AM,
-            "2 requests already today",
+            "1 request already today",
         ),
         ([], NINE_AM + timedelta(hours=13), "quiet hours (8 PM to 8 AM); waits for the morning"),
         (
             [(KEY, NINE_AM - timedelta(days=d)) for d in (9, 6, 3)],
             NINE_AM,
-            "asked 3 times already; the adjuster is told",
+            "3 requests on this claim already; an adjuster takes over",
+        ),
+        (
+            [
+                ("other-a", NINE_AM - timedelta(days=5)),
+                ("other-b", NINE_AM - timedelta(days=4)),
+                ("other-c", NINE_AM - timedelta(days=3)),
+            ],
+            NINE_AM,
+            "3 requests on this claim already; an adjuster takes over",
         ),
     ],
-    ids=["third-today", "10pm", "three-in-total"],
+    ids=["second-today", "10pm", "three-for-one-item", "three-for-different-items"],
 )
 def test_each_limit_holds_the_request_back_and_is_named(tmp_path, masked12, desk, seeded, at, rule):
     deps, _ = _deps(tmp_path, masked12, desk, at=at)
@@ -219,7 +228,7 @@ def test_each_limit_holds_the_request_back_and_is_named(tmp_path, masked12, desk
 
 def test_limits_live_in_one_config_place():
     limits = RequestLimits()
-    assert (limits.per_claim_per_day, limits.same_item_hours, limits.per_item_total) == (2, 48, 3)
+    assert (limits.per_claim_per_day, limits.same_item_hours, limits.per_claim_total) == (1, 48, 3)
     assert (limits.quiet_from_hour, limits.quiet_until_hour) == (20, 8)
 
 

@@ -175,7 +175,7 @@ so who acted comes from the sign-in, never from a typed name (T33).
 | Model calls per photo | 1 (plus at most one retry on a timeout or throttle) | Unclear goes to a person |
 | Tokens per claim, counted in the state | 20,000, with the runner's cap set to the same. Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; a "needs a person" finding |
 | `recursion_limit` on every run | 25 (about 18 steps, plus two returns) | The run stops; a "needs a person" finding |
-| Requests to a customer (T37) | 2 per claim per day; not the same item within 48 hours; 3 in total per item; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
+| Requests to a customer (T37) | 1 per claim per day and 3 per claim in all (Bea, 28 Dec); not the same item within 48 hours; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
 | Concurrency | One runner at a time; photo looks fan out with `max_concurrency` 4 | The rest wait their turn |
 
 ## Retries
