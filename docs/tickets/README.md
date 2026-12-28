@@ -9,9 +9,9 @@ adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks an
 [step list](../week4/step-list.md). Developer's plan: [build plan](../week4/build-plan.md).
 
 **Status: draft, revised 27 Dec after our reviewer's pass, and 28 Dec after Dana's Week 4 email
-(T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** To Bea Lindqvist for sign-off on
-Monday 28 December, after Frank's first pass. Nothing has been sent yet; Frank and Bea start on 28
-December.
+(T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** Sent to Bea Lindqvist for sign-off on
+Monday 28 December, after Frank's first pass. Bea approved T26 to T33, T35 and T38 that day and
+sent back T34, T36 and T37; the revised T34 and T36, and T37, went back to her the same day.
 
 | Ticket | What it is | Hours | Bea's verdict | Status (27 Dec) |
 | --- | --- | --- | --- | --- |
