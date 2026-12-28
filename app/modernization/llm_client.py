@@ -36,6 +36,7 @@ import httpx
 
 LOG = logging.getLogger("loss_desk.llm")
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
+GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # USD per million tokens (input, output), per model. A model that isn't listed has no price, so
@@ -180,10 +181,14 @@ class BedrockConverseAdapter:
                 "maxTokens": request.max_output_tokens or config.max_output_tokens,
             },
         }
-        url = (
-            f"https://bedrock-runtime.{config.region}.amazonaws.com"
-            f"/model/{config.model_id}/converse"
-        )
+        gateway = os.environ.get(GATEWAY_ENV, "").rstrip("/")
+        if gateway:  # the FDE gateway serves Bedrock under /bedrock, as the other model paths use
+            url = f"{gateway}/bedrock/model/{config.model_id}/converse"
+        else:
+            url = (
+                f"https://bedrock-runtime.{config.region}.amazonaws.com"
+                f"/model/{config.model_id}/converse"
+            )
         post = self.http.post if self.http is not None else httpx.post
         try:
             response = post(

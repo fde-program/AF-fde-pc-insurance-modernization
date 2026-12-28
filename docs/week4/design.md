@@ -67,7 +67,11 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   3: set the cutoff by testing on known answers. / Trusting every label before any test (the
   first build did that), and paying for calls whose answers are thrown away. / No photo call is
   made until a live run of `scripts.storm_photo_eval --live` writes `photo_trust.json`; that run
-  needs the model key and is left to the user (the key is kept for Monday's demo). / With no
+  needs a model route that takes images. The program's FDE gateway does not: on 28 Dec it
+  refused a photo with "takes text and your own tools only: no images" (text calls through it
+  work, and `llm_client` now uses it when `FDE_GATEWAY_BASE_URL` is set). Dana said yes to masked
+  photos going to the AI service on 28 Dec, so the live run waits only for a route that takes
+  images; no photo has been sent. / With no
   trust file the graph takes the no-model path: no call, and each photo goes to a person as
   "labels not checked on known answers yet" (test). A label right on fewer than 9 in 10 known
   photos is treated as unclear after the run.
