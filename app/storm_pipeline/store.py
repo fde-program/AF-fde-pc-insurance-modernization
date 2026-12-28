@@ -125,14 +125,17 @@ class Store:
                 "SELECT result_json FROM photo_looks WHERE masked_sha256 = ? AND reported_part = ?",
                 (masked_sha256, part),
             ).fetchone()
-        return json.loads(row["result_json"]) if row else None
+        if row is None:
+            return None
+        # Saved before results were keyed by photo id: the stored id may be the hash.
+        return {**json.loads(row["result_json"]), "masked_sha256": masked_sha256}
 
     def save_look(self, part: str, result: dict) -> None:
         with self.connect() as c:
             c.execute(
                 "INSERT OR REPLACE INTO photo_looks (masked_sha256, reported_part, result_json)"
                 " VALUES (?, ?, ?)",
-                (result["id"], part, json.dumps(result, sort_keys=True)),
+                (result["masked_sha256"], part, json.dumps(result, sort_keys=True)),
             )
 
     # -- model calls and the per-claim budget
@@ -178,7 +181,7 @@ class Store:
                     c.execute(
                         "INSERT OR REPLACE INTO photo_looks"
                         " (masked_sha256, reported_part, result_json) VALUES (?, ?, ?)",
-                        (result["id"], part, json.dumps(result, sort_keys=True)),
+                        (result["masked_sha256"], part, json.dumps(result, sort_keys=True)),
                     )
                 c.execute("COMMIT")
             except BaseException:

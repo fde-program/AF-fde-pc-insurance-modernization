@@ -81,7 +81,7 @@ class StormReview(JobInput, total=False):
     unmasked: Annotated[list[str], operator.add]  # photo ids held back by the gate
     held: bool  # hold_check only
     evidence_version: str  # load only
-    photo_looks: Annotated[list[dict], by_id]  # PhotoLookResult, id = masked_sha256
+    photo_looks: Annotated[list[dict], by_id]  # PhotoLookResult, id = photo_id
     over_cap: list[str]  # photo_facts only: photos past the per-run cap, for a person
     findings: Annotated[list[dict], by_id]  # Finding, stable ids
     missing: list[str]  # complete only
@@ -100,6 +100,7 @@ class PhotoLookRequest(TypedDict):  # what crosses to the model (only part label
     reported_part: str  # fixed label
     tier: Literal["cheap"]  # a second look on a stronger model is backlog
     tokens_left: int  # checked before the call
+    same_bytes: list[str]  # other photo ids on this claim with identical masked bytes
 
 
 class PhotoLookTask(TypedDict):  # what a Send carries to one photo_look branch
@@ -120,8 +121,9 @@ View = Literal[
 
 
 class PhotoLookResult(TypedDict):  # what comes back, validated against fixed labels
-    id: str  # masked_sha256
+    id: str  # photo_id: two photos with identical bytes each keep their own result
     photo_id: str
+    masked_sha256: str  # the cache key only ("" when the photo has no masked copy)
     view: View
     long_standing_signs: Literal["yes", "no", "unclear"]
     stories: Literal["one", "two_or_more", "unclear"]

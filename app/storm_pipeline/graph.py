@@ -105,7 +105,8 @@ def load(state: StormReview, deps: Deps) -> dict:
     for ref in refs:
         hit = ref["masked_sha256"] and store.cached_look(ref["masked_sha256"], part)
         if hit:
-            cached.append({**hit, "photo_id": ref["photo_id"], "cached": True})
+            pid = ref["photo_id"]
+            cached.append({**hit, "id": pid, "photo_id": pid, "cached": True})
     return {
         **out,
         "claim_number": claim_number,
@@ -233,23 +234,29 @@ def route_photos(state: StormReview, deps: Deps):
         return "write_findings"
     over = set(state.get("over_cap") or [])
     shas = {p["photo_id"]: p["masked_sha256"] for p in state.get("photos", [])}
+    # One look per distinct masked copy: photos with identical bytes share one call, and each
+    # photo id still gets its own result and finding.
+    by_sha: dict[str, list[str]] = {}
+    for pid in _to_look(state):
+        if pid not in over:
+            by_sha.setdefault(shas[pid], []).append(pid)
     sends = [
         Send(
             "photo_look",
             PhotoLookTask(
                 request={
-                    "photo_id": pid,
-                    "masked_sha256": shas[pid],
+                    "photo_id": pids[0],
+                    "masked_sha256": sha,
                     "reported_part": state.get("reported_part", "other"),
                     "tier": "cheap",
                     "tokens_left": deps.limits.tokens_per_claim,
+                    "same_bytes": pids[1:],
                 },
                 claim=state["claim"],
                 job_id=state.get("job_id"),
             ),
         )
-        for pid in _to_look(state)
-        if pid not in over
+        for sha, pids in by_sha.items()
     ]
     return sends or "complete"
 
@@ -295,32 +302,39 @@ def _report_to_runner(
         store.mark_reported(row["id"])
 
 
+def _needs_for(result: dict) -> list[NeedsPerson]:
+    pid = result["photo_id"]
+    if result["view"] == "unclear":
+        return [NeedsPerson(id=f"unclear:{pid}", text=f"Needs a person: {pid} is unclear.")]
+    if result["view"] == "not_looked_at" and result["why_not"] in PERSON_REASONS:
+        key, why = PERSON_REASONS[result["why_not"]]
+        return [
+            NeedsPerson(
+                id=f"{key}:{pid}",
+                text=f"Needs a person: {pid} wasn't looked at by the AI ({why}).",
+            )
+        ]
+    return []
+
+
 def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
     deps.hit("photo_look")
     req, claim = task["request"], task["claim"]
     pid, sha, part = req["photo_id"], req["masked_sha256"], req["reported_part"]
     store = Store(deps.store_path)
     out = {"steps_ran": [f"photo_look:{pid}"], "tokens_used": 0, "model_calls": 0}
-    needs: list[NeedsPerson] = []
 
     def done(result: dict) -> dict:
-        if result["view"] == "unclear":
-            needs.append(
-                NeedsPerson(id=f"unclear:{pid}", text=f"Needs a person: {pid} is unclear.")
-            )
-        elif result["view"] == "not_looked_at" and result["why_not"] in PERSON_REASONS:
-            key, why = PERSON_REASONS[result["why_not"]]
-            needs.append(
-                NeedsPerson(
-                    id=f"{key}:{pid}",
-                    text=f"Needs a person: {pid} wasn't looked at by the AI ({why}).",
-                )
-            )
+        twins = [
+            {**result, "id": other, "photo_id": other, "cached": True}
+            for other in req.get("same_bytes") or []
+        ]
+        looks = [result, *twins]
         return {
             **out,
-            "photo_looks": [result],
-            "findings": [_look_finding(result, part, "")],
-            "needs_person": needs,
+            "photo_looks": looks,
+            "findings": [_look_finding(r, part, "") for r in looks],
+            "needs_person": [n for r in looks for n in _needs_for(r)],
         }
 
     # A look saved by an earlier try of this step (a crash after the call) is used as it is:
@@ -328,7 +342,7 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
     cached = store.cached_look(sha, part)
     if cached:
         _report_to_runner(store, deps, claim, pid, task.get("job_id"))  # if a crash cut it off
-        return done({**cached, "photo_id": pid, "cached": True})
+        return done({**cached, "id": pid, "photo_id": pid, "cached": True})
     model = deps.model
     if model is None or holds.model_switched_off(store):
         return done(photo_look.result(sha, pid, None, "none", why_not="model off"))

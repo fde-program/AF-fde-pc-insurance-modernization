@@ -108,8 +108,9 @@ def result(
         "wall": "unclear",
     }
     return PhotoLookResult(
-        id=masked_sha256 or f"unmasked:{photo_id}",
+        id=photo_id,
         photo_id=photo_id,
+        masked_sha256=masked_sha256 or "",
         view=labels["view"],
         long_standing_signs=labels["long_standing_signs"],
         stories=labels["stories"],
