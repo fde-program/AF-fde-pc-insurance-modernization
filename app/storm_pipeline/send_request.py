@@ -170,6 +170,13 @@ def send_requests(view: dict, thread: str, deps: Deps) -> list[dict]:
                 decision = f"held:{reason}" if reason else "send"
                 send_key = f"{claim}:request:{key}:{len(earlier) + 1}" if not reason else None
             plan = store.save_plan(thread, claim, key, item, decision, send_key, now.isoformat())
+            deps.hit("send_request:planned")  # tests: a crash after the plan, before the send
+        elif (
+            plan["decision"] == "send" and stopped and _sends_status(deps, plan["send_key"]) is None
+        ):
+            # A resumed job whose send never started: the claim may have been decided, held or
+            # flagged, or sending switched off, since the plan. Check again; never send blind.
+            plan = {**plan, "decision": f"held:{stopped}", "at": now.isoformat()}
         out.append(_carry_out(deps, store, claim, thread, plan))
     return out
 
