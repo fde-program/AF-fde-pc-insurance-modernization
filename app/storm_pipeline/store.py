@@ -129,6 +129,16 @@ class Store:
                 conn.execute(
                     "ALTER TABLE model_calls ADD COLUMN runner_reported INTEGER NOT NULL DEFAULT 0"
                 )
+            old = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'request_plans'"
+            ).fetchone()
+            if old:  # a store from before plans were keyed by claim: carry its rows over
+                conn.execute(  # INSERT OR IGNORE, so running it again changes nothing
+                    "INSERT OR IGNORE INTO request_decisions"
+                    " (thread, claim, item_key, item, decision, send_key, at)"
+                    " SELECT thread, claim, item_key, item, decision, send_key, at"
+                    " FROM request_plans"
+                )  # the old table stays: append-only history
             yield conn
         finally:
             conn.close()

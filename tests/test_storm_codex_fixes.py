@@ -130,3 +130,34 @@ def test_a_policy_not_in_force_on_the_loss_date_gets_a_note_never_not_covered(
     )
     assert "covered" not in note.lower()
     assert "send_request" in states[1]["steps_ran"]
+
+
+def test_a_store_from_before_the_claim_key_carries_its_plans_over_once(tmp_path, masked12):
+    from app.storm_pipeline.store import Store
+
+    path = tmp_path / "pipeline.sqlite"
+    conn = sqlite3.connect(path)
+    conn.execute(  # the table as commit 3954876 made it
+        "CREATE TABLE request_plans (thread TEXT NOT NULL, claim TEXT NOT NULL,"
+        " item_key TEXT NOT NULL, item TEXT NOT NULL, decision TEXT NOT NULL, send_key TEXT,"
+        " at TEXT NOT NULL, PRIMARY KEY (thread, item_key))"
+    )
+    key = "a-photo-of-the-west-wall-siding-in-daylight"
+    at = datetime(2026, 11, 6, 4, 0, tzinfo=UTC).isoformat()  # 10 hours before 9 AM
+    conn.execute(
+        "INSERT INTO request_plans VALUES ('job-1', 'RB-7811', ?, ?, 'send', ?, ?)",
+        (key, ITEM, f"RB-7811:request:{key}:1", at),
+    )
+    conn.commit()
+    conn.close()
+    store = Store(path)
+    assert [p["send_key"] for p in store.planned_sends("RB-7811")] == [f"RB-7811:request:{key}:1"]
+    assert store.plan("job-1", "RB-7811", key)["decision"] == "send"
+    Store(path).planned_sends("RB-7811")  # opening it again must not copy the row twice
+    assert len(Store(path).planned_sends("RB-7811")) == 1
+    deps = make_deps(tmp_path, masked12, clock=lambda: NINE_AM)  # same store path
+    reason = send_request.item_gate(deps, Store(path), "RB-7811", key, NINE_AM)
+    assert reason == "asked within 48 hours"  # the old send counts toward the limits
+    conn = sqlite3.connect(path)
+    assert conn.execute("SELECT COUNT(*) FROM request_plans").fetchone()[0] == 1  # kept
+    conn.close()

@@ -4,7 +4,7 @@ The step reads a RequestView only (submission id and missing items); the yes/no 
 (switch, decided, held, a flag open) are looked up by submission id, so no finding, flag text,
 past claim, coverage or hold reaches it. The words are a fixed template; no model writes them.
 
-For each missing item it decides once per job, and keeps the decision (`request_plans`), so a
+For each missing item it decides once per job, and keeps the decision (`request_decisions`), so a
 resumed job repeats it exactly. Then: record on the desk (claim_events + audit_log, through
 app/services/storm_requests.py), then send through the runner's `send_once`. No retry is put
 around the send. A send cut off between "about to send" and "sent" is `needs_check`: never
