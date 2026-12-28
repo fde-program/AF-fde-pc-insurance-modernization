@@ -8,6 +8,8 @@ nothing.
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec, revised after review; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
 Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
 

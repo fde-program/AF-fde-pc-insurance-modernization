@@ -8,8 +8,9 @@ adjuster's page before anyone opens them.
 
 ## Status
 
-Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. For Friday's delivery (pull
-request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list.md).
+Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. In the pull
+request due Thu 31 Dec at noon (Fri 1 Jan is a day off). Shown at the demo on Mon 4 Jan. Uses every step in the
+[step list](../week4/step-list.md).
 
 ## What changes
 
@@ -21,9 +22,14 @@ request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list
   RB-7811's siding photo P25, which answers the "too dark" request (our pick, Frank, 28 Dec).
   RB-7802's P05 (the car plate) stays covered by T32's tests. The replay holds back the reply that carries it, and dropping it
   queues that reply and its `photo:` job and runs them.
-- Then it opens the adjuster's page (`report.py render`, read-only) for the claims touched.
-- It runs with the model off by default, so the replay costs nothing and always gives the same
-  result. A `--model` switch uses the real model within the day's budget.
+- `--also RB-7832` adds the safety case (it isn't in the first 12), so the replay shows it first
+  on the storm lead's morning list (T31, T33).
+- Then it prints the storm lead's morning list and opens the adjuster's page (`report.py render`,
+  read-only) for the claims touched.
+- The model is off: photos are judged by code (too dark, blurry, too small, same picture) or go
+  to a person, as T30 says, so the replay costs nothing and always gives the same result. This
+  week no photo reaches a model, because the FDE gateway takes text only. The `--model` switch is
+  for when a route takes images, and stays off for this week and the demo.
 
 ## Done when
 
@@ -33,6 +39,10 @@ request Thu 31 Dec, noon). Uses every step in the [step list](../week4/step-list
 - [ ] Given the replay run twice, then the second run queues nothing new and writes no new findings.
 - [ ] Given the live drop of P25 on RB-7811, then one new job runs, its `steps_ran` shows
       `photo_gate` before `photo_look` for P25 only, and the "too dark" request is withdrawn.
+- [ ] Given the replay run with `--also RB-7832`, then the morning list puts RB-7832 first and
+      names every held claim with who holds it, since when and why.
+- [ ] Given the replay report, then it shows 0 photo calls and $0 for photos, and each photo says
+      whether code or a person judged it.
 - [ ] Given the replay output, then it holds submission ids, node names, counts and tokens only:
       no name, address, narrative or message text.
 
