@@ -351,6 +351,17 @@ class Store:
             )
         return self.plan(thread, claim, item_key)
 
+    def hold_unsent_plan(self, thread: str, claim: str, item_key: str, rule: str, at: str) -> dict:
+        """A planned send that never started, now stopped by a gate: keep it held for good, so a
+        later resume can't revive it. Only a 'send' plan changes; any other decision stands."""
+        with self.connect() as c:
+            c.execute(
+                "UPDATE request_decisions SET decision = ?, send_key = NULL, at = ?"
+                " WHERE thread = ? AND claim = ? AND item_key = ? AND decision = 'send'",
+                (f"held:{rule}", at, thread, claim, item_key),
+            )
+        return self.plan(thread, claim, item_key)
+
     def planned_sends(self, claim: str) -> list[dict]:
         """Every request this pipeline decided to send for a claim, oldest first."""
         with self.connect() as c:

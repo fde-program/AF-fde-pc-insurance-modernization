@@ -176,7 +176,7 @@ def send_requests(view: dict, thread: str, deps: Deps) -> list[dict]:
         ):
             # A resumed job whose send never started: the claim may have been decided, held or
             # flagged, or sending switched off, since the plan. Check again; never send blind.
-            plan = {**plan, "decision": f"held:{stopped}", "at": now.isoformat()}
+            plan = store.hold_unsent_plan(thread, claim, key, stopped, now.isoformat())
         out.append(_carry_out(deps, store, claim, thread, plan))
     return out
 

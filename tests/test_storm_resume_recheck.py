@@ -47,6 +47,16 @@ def test_a_send_resumed_after_sending_was_switched_off_is_not_sent(tmp_path, mas
     assert held["status"] == "held_back"
     assert held["rule"] == "sending switched off by the storm lead"
     assert not (tmp_path / "outbox").exists() or not list((tmp_path / "outbox").glob("*.txt"))
+    # The held decision is kept: switching sending back on can't revive that plan.
+    (plan,) = [p for p in store_plans(store) if p["claim"] == "RB-7811"]
+    assert plan["decision"] == "held:sending switched off by the storm lead"
+    assert plan["send_key"] is None
+    assert store.planned_sends("RB-7811") == []
+
+
+def store_plans(store: Store) -> list[dict]:
+    with store.connect() as c:
+        return [dict(r) for r in c.execute("SELECT * FROM request_decisions")]
 
 
 @pytest.mark.parametrize("raw", [None, "", "13452026", "not a date"])
