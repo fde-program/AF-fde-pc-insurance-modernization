@@ -8,6 +8,8 @@ without me.
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec. **Due Tue 5 Jan 2027**, not part of the 31 Dec pull request. Scoped now so Bea can
 sign it with the rest. Estimate: **4 hours**. Step 19 in the [step list](../week4/step-list.md).
 

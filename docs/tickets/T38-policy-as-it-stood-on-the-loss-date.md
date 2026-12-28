@@ -8,6 +8,8 @@ applies to the claim.
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 28 Dec; Frank's answers folded in the same day. New from Dana's Week 4 email (28 Dec): "the policy has to be read as it stood on the
 day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 [step list](../week4/step-list.md).
