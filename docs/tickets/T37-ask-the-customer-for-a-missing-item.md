@@ -1,0 +1,99 @@
+# T37: Ask the customer for a missing photo or paper on its own, within limits
+
+## User story
+
+As Dana, I want the assistant to ask a customer for a missing photo or paper by itself, within
+limits we set, so that a storm morning doesn't stall waiting for an adjuster to approve every
+"please send a photo of the attic". Anything about coverage, payment or a suspicion still waits
+for an adjuster.
+
+## Status
+
+Draft, 28 Dec. New from Dana's Week 4 email (28 Dec, 10:00 AM): "it may ask a customer for a
+missing photo or paper on its own, within limits we set". To Bea for sign-off. Estimate:
+**2.5 hours**. Step 14 in the [step list](../week4/step-list.md). This changes Week 3's rule that
+the assistant sends nothing by itself, so Nadia Haddad (security) gets it to check before it
+ships.
+
+## What changes
+
+- The draft from T29 becomes a request the pipeline may send, in its own step, `send_request`,
+  after `write_findings`.
+- **Only missing-item requests, from the fixed template.** One template per missing item ("a photo
+  of the west wall siding in daylight", "the repair estimate"). No model writes the words. The step
+  sees only the submission id and the missing items (`RequestView`), never a finding, a flag, a
+  past claim, coverage or a hold.
+- **Never sent by itself:** anything about coverage, limits, payment, a decision, or a flag or
+  suspicion. Those stay with the adjuster. A test checks the template list holds no such words and
+  that a request carrying any finding text is refused.
+- **Sent once.** Each send goes through `send_once` with the key
+  `{submission}:request:{missing item}:{n}`. A resume after a crash can't send twice. There is no
+  retry around the send; a send that may or may not have gone out is `needs_check`, and a person
+  checks it (T33's holds table).
+- **Recorded.** Every send, and every send the limits stopped, writes one `claim_events` row and
+  one `audit_log` row in the same transaction, through a desk service: who (the system account
+  `storm.pipeline`), what (template id and missing item, never free text), when, and which limit
+  rule allowed it. The v1 wire format doesn't change.
+- **A storm lead's switch** turns sending off for every claim (logged with who and when). With it
+  off, requests stay as drafts on the adjuster's page, as in T29.
+- This week the "send" goes to a local outbox (`.local/storm/outbox`), not to a real customer
+  channel. Which channel is a question for Frank.
+
+## Limits (working assumptions; Frank couldn't settle them, 28 Dec)
+
+- At most 2 requests per claim per day.
+- The same missing item is not asked again within 48 hours.
+- Stop as soon as the item arrives: a queued request the new photo or paper answers is withdrawn,
+  never sent.
+- No sends in quiet hours, 8 PM to 8 AM local time; they wait for the morning.
+- At most 3 requests in total for one missing item; after that the adjuster is told and the
+  pipeline stops asking.
+- Nothing is sent on a decided claim, a held claim, or a claim with a flag open (a flagged claim's
+  requests wait for the adjuster, so a request can't tip off a customer).
+- A storm lead can switch sending off for every claim; the switch is logged with who and when.
+
+## Done when
+
+- [ ] Given RB-7811 with only P24 (too dark) at 9 AM, when the claim runs, then `steps_ran` ends
+      `request_draft`, `write_findings`, `send_request`, one request for "a photo of the west wall
+      siding in daylight" is in the outbox, and one `claim_events` row and one `audit_log` row
+      name `storm.pipeline`, the template id and the time.
+- [ ] Given the job crashed inside `send_request` after the send, when the runner resumes, then no
+      second request is sent (`send_once` returns already sent) and no second record is written.
+- [ ] Given the crash came between "about to send" and "sent", then the send is `needs_check`, not
+      resent, and the adjuster's page says so.
+- [ ] Given P25 arrives before the request goes out, then `send_request` runs, sends nothing, and
+      the request is marked withdrawn.
+- [ ] Given the same missing item asked 10 hours ago, then `send_request` runs, sends nothing,
+      and records "held back: asked within 48 hours".
+- [ ] Given a third request the same day, or 10 PM, then nothing is sent and the record names the
+      limit (one test per limit).
+- [ ] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
+      waits for the adjuster.
+- [ ] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
+      the adjuster's page.
+- [ ] Given `send_request`'s input, then it holds only `submission_id` and `missing` (test fails on
+      any other key), and the sent text matches a template exactly.
+
+## No case
+
+- A claim with nothing missing sends nothing: `steps_ran` shows `send_request` with no send.
+- A request about a deductible, a limit or "when will we pay" is never made by the pipeline; the
+  template list has none, and a test proves a finding's text can't reach the outbox.
+
+## Failure case
+
+- The desk database is locked when the send would be recorded: nothing is sent (record first,
+  then send), the job is retried later, and no send exists without its record.
+
+## Answered
+
+- Frank, 28 Dec: he couldn't settle the limits, so they stand as working assumptions: 2 requests
+  per claim per day, 48 hours before asking for the same item again, stop and tell the adjuster
+  after 3 requests for one item, no sends from 8 PM to 8 AM local time, no requests while a flag is
+  open, and a storm lead can switch sending off, logged.
+
+## Open
+
+- Still open with Frank: which channel (email, text, portal), and whose name signs the request?
+- Q for Nadia: is the system account `storm.pipeline` with only this one permission enough?
