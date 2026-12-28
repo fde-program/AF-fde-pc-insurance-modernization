@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.storm_pipeline import events, facts
+from app.storm_pipeline import events, facts, photo_quality
 from app.storm_pipeline.config import Deps
 from app.storm_pipeline.lookup import claim_for_submission
 from app.storm_pipeline.runner import final_state, make_runner, run_queue
@@ -93,6 +93,26 @@ def summary_lines(deps: Deps, job_ids: list[int] | None = None) -> list[str]:
                 f" | {' > '.join(shown)}"
             )
         return lines
+    finally:
+        runner.close()
+
+
+def photo_lines(deps: Deps) -> list[str]:
+    """Per photo, from each claim's latest full check: judged by code, by the model, or sent to
+    a person, and why (Frank, 28 Dec). Ids and fixed reasons only."""
+    runner = make_runner(deps)
+    try:
+        rows = runner.conn.execute("SELECT id, claim FROM storm_jobs ORDER BY id").fetchall()
+        latest: dict[str, dict] = {}
+        for row in rows:
+            state = final_state(runner, row["id"])
+            if "complete" in state.get("steps_ran", []):
+                latest[row["claim"]] = state
+        return [
+            f"{claim} {pid} {line}"
+            for claim in sorted(latest)
+            for pid, line in photo_quality.route_lines(latest[claim])
+        ]
     finally:
         runner.close()
 

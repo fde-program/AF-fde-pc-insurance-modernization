@@ -60,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     if job:
         print("\nLive drop:")
         print("\n".join(replay.summary_lines(deps, [job])))
+    print("\nEach photo (judged by code, by the model, or sent to a person):")
+    for line in replay.photo_lines(deps):
+        print(f"  {line}")
     pages = replay.render_pages(deps, replay.FIRST_12, out / "pages")
     print(f"\nAdjuster pages (read-only): {pages[0].parent}")
     return 0

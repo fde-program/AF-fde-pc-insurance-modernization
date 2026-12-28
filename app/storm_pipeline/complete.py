@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.storm_pipeline import photo_quality
 from app.storm_pipeline.checks import finding
 from app.storm_pipeline.photo_look import MISSING_NOT_LOOKED as NOT_LOOKED
 
@@ -23,8 +24,13 @@ def missing_items(state: dict) -> list[str]:
         if not photos:
             items.append(f"a photo of the {phrase}")
         elif not any(v in SHOWS_PART for v in views):
+            judged = [looks.get(p["photo_id"]) for p in photos]
+            by_code = all(look and photo_quality.code_judged(look) for look in judged)
+            dark = photo_quality.REASONS["too_dark"]
             if not_looked:
                 items.append(NOT_LOOKED)
+            elif by_code and any(photo_quality.code_reason(look) != dark for look in judged):
+                items.append(f"a clearer photo of the {phrase}")  # blurry, too small, repeated
             elif all(v == "too_dark_or_blurred" for v in views):
                 items.append(f"a photo of the {phrase} in daylight")
             else:

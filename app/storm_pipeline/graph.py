@@ -21,6 +21,7 @@ from app.storm_pipeline import (
     limits,
     parts,
     photo_look,
+    photo_quality,
     photos,
     request_draft,
     send_request,
@@ -287,29 +288,64 @@ def _to_look(state: dict) -> list[str]:
     ]
 
 
+def _quality_result(sha: str, pid: str, failed: photo_quality.Failed) -> dict:
+    labels = {
+        "view": photo_quality.VIEW.get(failed.code, "nothing_useful"),
+        "long_standing_signs": "unclear",
+        "stories": "unclear",
+        "wall": "unclear",
+    }
+    return photo_look.result(sha, pid, labels, "none", why_not=failed.reason)
+
+
+def _quality_finding(pid: str, reason: str, version: str) -> dict:
+    if reason == photo_quality.REASONS["too_dark"]:
+        return photo_facts.dark_finding(pid, version)  # the id T28 to T30 already use
+    return photo_facts.finding(
+        f"photo-quality:{pid}",
+        "evidence",
+        "photo_facts",
+        f"{pid}: {reason} (checked by code on the masked copy, no AI call).",
+        pid,
+        version,
+    )
+
+
 def photo_facts_node(state: StormReview, deps: Deps) -> dict:
     deps.hit("photo_facts")
     version = state.get("evidence_version", "")
     found = photo_facts.check(state)
     store = Store(deps.store_path)
     shas = {p["photo_id"]: p["masked_sha256"] for p in state.get("photos", [])}
-    dark = []
+    judged = []
     for look in state.get("photo_looks", []):
-        if look["view"] == "too_dark_or_blurred" and look["tier"] == "none":
-            found.append(photo_facts.dark_finding(look["photo_id"], version))
+        if photo_quality.code_judged(look):
+            found.append(
+                _quality_finding(look["photo_id"], photo_quality.code_reason(look), version)
+            )
+    first_with: dict[str, str] = {}  # masked hash -> the first photo on this claim with it
+    for p in state.get("photos", []):
+        if p["masked_sha256"]:
+            first_with.setdefault(p["masked_sha256"], p["photo_id"])
     for pid in _to_look(state):
+        if first_with.get(shas[pid]) not in (pid, None):  # the same picture twice on one claim
+            failed = photo_quality.same_picture(first_with[shas[pid]])
+            judged.append(_quality_result(shas[pid], pid, failed))
+            found.append(_quality_finding(pid, failed.reason, version))
+            continue  # not cached: "the same as X" belongs to this claim only
         try:
             checked = photos.load_for_model(pid, deps.masked_dir, shas[pid])
         except (photos.NotAllowedForAgent, FileNotFoundError):
             continue
-        if photo_look.too_dark(checked.data):
-            result = photo_look.dark_result(shas[pid], pid)
+        failed = photo_quality.check(checked.data)
+        if failed:
+            result = _quality_result(shas[pid], pid, failed)
             store.save_look(state.get("reported_part", "other"), result)
-            dark.append(result)
-            found.append(photo_facts.dark_finding(pid, version))
-    left = [pid for pid in _to_look({**state, "photo_looks": state.get("photo_looks", []) + dark})]
+            judged.append(result)
+            found.append(_quality_finding(pid, failed.reason, version))
+    left = _to_look({**state, "photo_looks": state.get("photo_looks", []) + judged})
     over = left[deps.limits.photos_per_run :]
-    return {**_steps("photo_facts"), "findings": found, "photo_looks": dark, "over_cap": over}
+    return {**_steps("photo_facts"), "findings": found, "photo_looks": judged, "over_cap": over}
 
 
 def route_photos(state: StormReview, deps: Deps):
@@ -511,6 +547,13 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
 def complete_node(state: StormReview, deps: Deps) -> dict:
     deps.hit("complete")
     items, found = complete_mod.check(state)
+    version = state.get("evidence_version", "")
+    found = found + [
+        photo_facts.finding(
+            f"photo-route:{pid}", "evidence", "complete", f"{pid} {line}.", pid, version
+        )
+        for pid, line in photo_quality.route_lines(state)
+    ]
     return {**_steps("complete"), "missing": items, "findings": found}
 
 

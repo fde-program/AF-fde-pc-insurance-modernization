@@ -157,6 +157,46 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   the loss date; the bridge checks today's mirror"); the bridge and v1 format are untouched
   (tests).
 
+## Which photos got judged, and which went to a person (Frank, 28 Dec)
+
+The FDE gateway takes no images, so no model label is checked on known answers yet and no photo
+is "judged by the model" this week. Code still judges what it can on the masked copy (only the
+masked copy is read), and every other photo goes to a person with a plain reason. Each claim's
+page has one `photo-route:<photo>` line per photo, and `scripts.storm_replay` prints the same.
+
+- **Photo quality by plain code, no model.** / Frank: "no photo gets trusted without a check, and
+  nothing but the masked copy ever goes out"; a pile of "labels not checked yet" is slower than
+  catching bad photos first. / Waiting for an image route before checking anything. / Pillow
+  only, about 120 lines (`app/storm_pipeline/photo_quality.py`). / Cutoffs set on the 83 masked
+  fixture photos and the hand labels; a photo that fails gets a plain reason and can drive the
+  T37 request ("a photo of ... in daylight", "a clearer photo of ..."), within its limits; a
+  photo that passes is never called trusted (tests in `tests/test_storm_photo_quality.py`).
+
+| Check (on the masked copy) | Cutoff | Fixture photos it catches |
+| --- | --- | --- |
+| Too dark: mean brightness | under 50 of 255 | STORM-11-P24 (35.6; labelled too dark). Next darkest of 83: 68.9 |
+| Too blurry: variance of the edge image, frame cropped | under 10 | None. Lowest: STORM-09-P19 15.9, STORM-11-P26 19.1 (labelled readable); a readable photo blurred 6 px is about 7 |
+| Too small: shorter side | under 240 px | None. Smallest fixture: 1200 x 307 |
+| Same picture twice on one claim | identical masked bytes | None on one claim in the files (P10 and P20 are on two claims; the cross-claim flag covers them) |
+
+The fixture storm morning (12 claims, before RB-7811's replies are dropped in): **1 photo judged
+by code, 27 went to a person, 0 judged by the model.**
+
+| Claim | Photos | What happened |
+| --- | --- | --- |
+| RB-7801 | STORM-01-P01 P02 P03 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7802 | STORM-02-P04 P05 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7803 | STORM-03-P06 P07 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7804 | STORM-04-P08 P09 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7805 | STORM-05-P10 P11 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7806 | STORM-06-P12 P13 P14 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7807 | STORM-07-P15 P16 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7808 | STORM-08-P17 P18 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7809 | STORM-09-P19 P20 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7810 | STORM-10-P21 P22 P23 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+| RB-7811 | STORM-11-P24 | judged by code: photo too dark to see the damage |
+| RB-7812 | STORM-12-P27 P28 P29 P30 | went to a person: the photo is clear enough to read; whether it shows the damage is for the adjuster |
+
 ## Flags
 
 - **All flags are plain code with a stable id and a source.** / Principal engineer: if a normal

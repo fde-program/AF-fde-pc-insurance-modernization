@@ -31,6 +31,7 @@ TEMPLATE_IDS = (
     ("photo-in-daylight", re.compile(r"^a photo of the [a-z ]+ in daylight$")),
     ("photo-that-shows", re.compile(r"^a photo that shows the [a-z ]+$")),
     ("photo-of-part", re.compile(r"^a photo of the [a-z ]+$")),
+    ("clearer-photo", re.compile(r"^a clearer photo of the [a-z ]+$")),
     ("repair-paper", re.compile(r"^an estimate or invoice for the repair$")),
 )
 # Never in a request the pipeline sends: coverage, limits, payment, a decision, a suspicion.
