@@ -36,7 +36,7 @@ def test_a_reply_during_the_first_job_runs_after_it_and_looks_at_p25_only(tmp_pa
     summary, states = run(deps)
     assert queued == [2] and summary["done"] == [1, 2]
     first, reply = states[1], states[2]
-    assert nodes(first["steps_ran"])[-1] == "write_findings"
+    assert nodes(first["steps_ran"])[-1] == "send_request"
     assert first["missing"][0] == DAYLIGHT
     assert reply["steps_ran"][:2] == ["load", "hold_check"]
     assert [s for s in reply["steps_ran"] if s.startswith("photo_look")] == [

@@ -83,3 +83,16 @@ def model_switched_off(store: Store) -> bool:
     """The switch has its own table: no hold id, whatever its name, can change it."""
     log = store.switch_log()
     return bool(log and log[-1]["action"] == "model_off")
+
+
+def switch_sending(store: Store, actor: Actor, off: bool) -> HoldResult:
+    """T37: the storm lead turns requests to customers off (or on) for every claim."""
+    if actor.role != Role.TECHNICAL_LEAD:
+        return HoldResult(False, "Only the storm lead can switch sending for every claim.", 403)
+    store.log_send_switch("sending_off" if off else "sending_on", actor.id)
+    return HoldResult(
+        True,
+        "Requests to customers are off; they stay as drafts for the adjuster."
+        if off
+        else "Requests to customers are on, within the limits.",
+    )

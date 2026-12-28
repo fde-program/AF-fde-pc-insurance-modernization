@@ -89,6 +89,11 @@ class StormReview(JobInput, total=False):
     tokens_used: Annotated[int, operator.add]  # this job's model tokens (in + out)
     model_calls: Annotated[int, operator.add]
     needs_person: Annotated[list[NeedsPerson], by_id]
+    loss_date: str  # load only (T38): from the report's dtIncident, never created_at
+    received_on: str | None  # load only (T38): from intake.jsonl
+    policy_document: dict  # load only (T38): {"document_id" or None, "on": loss date}
+    coverage: list[dict]  # load only (T38): via coverage_view on the claim's frozen snapshot
+    sends: list[dict]  # send_request only (T37): what happened to each request this job
 
 
 # ---- Envelopes -------------------------------------------------------------------------------

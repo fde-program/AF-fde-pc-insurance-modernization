@@ -67,7 +67,7 @@ def test_the_setter_lifts_it_and_the_next_job_runs_in_full(tmp_path, masked12):
     assert [r["action"] for r in store.hold_log("RB-7804")] == ["set", "lift"]
     queue_photo(deps, "RB-7804", "STORM-04-P09")
     _, states = run(deps)
-    assert nodes(states[2]["steps_ran"])[-1] == "write_findings"
+    assert nodes(states[2]["steps_ran"])[-1] == "send_request"
     assert sorted(model.looked_at()) == ["STORM-04-P08", "STORM-04-P09"]
 
 

@@ -10,14 +10,29 @@ from __future__ import annotations
 import sqlite3
 from functools import partial
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
 from app.storm_pipeline import complete as complete_mod
-from app.storm_pipeline import facts, holds, limits, parts, photo_look, photos, request_draft
+from app.storm_pipeline import (
+    facts,
+    holds,
+    limits,
+    parts,
+    photo_look,
+    photos,
+    request_draft,
+    send_request,
+)
 from app.storm_pipeline.checks import history, instructions, papers, photo_facts, report_match
 from app.storm_pipeline.config import STORM_DATE, Deps, deps_from_env
-from app.storm_pipeline.lookup import claim_for_submission, desk_history
+from app.storm_pipeline.lookup import (
+    claim_for_submission,
+    claim_record,
+    desk_history,
+    policy_on_file,
+)
 from app.storm_pipeline.state import NeedsPerson, PhotoLookTask, RequestView, StormReview
 from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import job_runner
@@ -62,9 +77,11 @@ def load(state: StormReview, deps: Deps) -> dict:
     if rep is None:
         return {**out, "decided": False, "note": "not in the storm files; nothing to check"}
     claim_number = decided = None
+    loaded = False
     if deps.app_db is not None:
         found = claim_for_submission(deps.app_db, sub)
         claim_number, decided = found.claim_number, found.decided
+        loaded = found.status == "found"
     if decided:
         return {
             **out,
@@ -98,6 +115,8 @@ def load(state: StormReview, deps: Deps) -> dict:
         started = started or desk_started
     else:
         past = facts.past_claims_from_files(files, policy, STORM_DATE)
+    lost_on = facts.loss_date(rep)  # T38: from the report, never created_at
+    policy_view = _policy_as_of_loss(deps, sub, policy, lost_on, loaded)
     version = facts.evidence_version(paper_list, refs)
     store.record_version(state.get("job_id"), sub, version)
     part = parts.reported_part(rep.get("lossLoc", ""), rep.get("lossDesc", ""))
@@ -119,7 +138,70 @@ def load(state: StormReview, deps: Deps) -> dict:
         "work": facts.work_for(files, policy),
         "evidence_version": version,
         "photo_looks": cached,
+        "loss_date": lost_on,
+        "received_on": facts.received_on(files, sub),
+        **policy_view,
     }
+
+
+def _policy_note(key: str, text: str, about: str) -> dict:
+    return photo_facts.finding(f"policy-note:{key}", "evidence", "load", text, about, "")
+
+
+def _policy_as_of_loss(deps: Deps, sub: str, policy: str, lost_on, loaded: bool) -> dict:
+    """T38: the policy as it stood on the loss date. Read again on every job."""
+    out: dict = {
+        "policy_document": facts.policy_document(policy, lost_on),
+        "coverage": [],
+        "findings": [],
+        "needs_person": [],
+    }
+    if out["policy_document"]["document_id"] is None:
+        out["findings"].append(
+            _policy_note(
+                "no-document",
+                f"No policy document in force on {lost_on} was found; nothing is cited.",
+                policy,
+            )
+        )
+    if deps.app_db is None:
+        return out
+    record = claim_record(deps.app_db, sub) if loaded else None
+    if record is not None:
+        out["coverage"] = record.coverage  # the frozen snapshot, through coverage_view
+        changed_on = (record.mirror_updated_at or "")[:10]
+        if record.mirror_differs or (record.mirror_updated_at or "") > (record.created_at or ""):
+            out["findings"].append(
+                _policy_note(
+                    "mirror-changed",
+                    f"The policy mirror changed on {changed_on}; this claim uses the policy as it"
+                    f" stood on {lost_on} (its frozen snapshot).",
+                    policy,
+                )
+            )
+        return out
+    on_file = policy_on_file(deps.app_db, policy)
+    if on_file and lost_on:
+        in_term = on_file["effective_date"] <= lost_on <= on_file["expiry_date"]
+        changed_after = (on_file["mirror_updated_at"] or "")[:10] > lost_on
+        if not in_term:
+            out["findings"].append(
+                _policy_note(
+                    "not-in-force",
+                    f"The desk's copy of the policy doesn't show it in force on {lost_on};"
+                    " the adjuster checks.",
+                    policy,
+                )
+            )
+        elif on_file["status"] != "ACTIVE" and changed_after and not loaded:
+            out["needs_person"].append(
+                NeedsPerson(
+                    id="policy-after-loss",
+                    text="Needs a person: policy cancelled after the loss date; the bridge"
+                    " checks today's mirror.",
+                )
+            )
+    return out
 
 
 def hold_check(state: StormReview, deps: Deps) -> dict:
@@ -536,6 +618,13 @@ def write_findings(state: StormReview, deps: Deps) -> dict:
     return _steps("write_findings")
 
 
+def send_request_node(view: RequestView, config: RunnableConfig, deps: Deps) -> dict:
+    """T37: after the findings are written, send each missing-item request within limits."""
+    deps.hit("send_request")
+    thread = (config.get("configurable") or {}).get("thread_id") or "no-thread"
+    return {**_steps("send_request"), "sends": send_request.send_requests(view, thread, deps)}
+
+
 # ---- routes -----------------------------------------------------------------------------------
 
 
@@ -589,6 +678,7 @@ def builder(deps: Deps | None = None) -> StateGraph:
     g.add_node("needs_person", partial(needs_person, deps=deps))
     g.add_node("request_draft", partial(request_draft_node, deps=deps), input_schema=RequestView)
     g.add_node("write_findings", partial(write_findings, deps=deps))
+    g.add_node("send_request", partial(send_request_node, deps=deps), input_schema=RequestView)
 
     g.add_edge(START, "load")
     g.add_conditional_edges("load", route_load, ["hold_check", END])
@@ -608,7 +698,8 @@ def builder(deps: Deps | None = None) -> StateGraph:
     g.add_conditional_edges("limits", route_limits, ["needs_person", "request_draft"])
     g.add_edge("needs_person", "request_draft")
     g.add_edge("request_draft", "write_findings")
-    g.add_edge("write_findings", END)
+    g.add_edge("write_findings", "send_request")
+    g.add_edge("send_request", END)
     return g
 
 

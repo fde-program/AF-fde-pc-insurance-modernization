@@ -58,3 +58,9 @@ def release(request: Request, submission: str, csrf: str = Form("")):
 def model_switch(request: Request, off: str = Form("1"), csrf: str = Form("")):
     actor = _signed_in(request, csrf)
     return _answer(service.switch_model(_places(request), actor, off == "1"))
+
+
+@router.post("/sending")
+def send_switch(request: Request, off: str = Form("1"), csrf: str = Form("")):
+    actor = _signed_in(request, csrf)
+    return _answer(service.switch_sending(_places(request), actor, off == "1"))

@@ -43,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     if out.resolve() != DEFAULT_OUT.resolve():
         out.mkdir(parents=True, exist_ok=True)
         deps.store_path, deps.report_db = out / "pipeline.sqlite", out / "storm.sqlite"
+        deps.outbox_dir = out / "outbox"
     before = len(replay.summary_lines(deps))
     print(f"Queued {len(replay.queue_morning(deps))} new jobs for the first 12 storm claims.")
     run_queue(deps)

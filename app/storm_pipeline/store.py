@@ -44,6 +44,22 @@ CREATE TABLE IF NOT EXISTS model_switch (
     actor   TEXT NOT NULL,
     at      TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS send_switch (
+    id      INTEGER PRIMARY KEY,
+    action  TEXT NOT NULL,
+    actor   TEXT NOT NULL,
+    at      TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS request_plans (
+    thread   TEXT NOT NULL,
+    claim    TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    item     TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    send_key TEXT,
+    at       TEXT NOT NULL,
+    PRIMARY KEY (thread, item_key)
+);
 CREATE TABLE IF NOT EXISTS holds (
     claim   TEXT PRIMARY KEY,
     set_by  TEXT NOT NULL,
@@ -281,6 +297,56 @@ class Store:
                 "INSERT INTO model_switch (action, actor, at) VALUES (?, ?, ?)",
                 (action, actor, now()),
             )
+
+    # -- T37: the storm lead's send switch, and each job's decision per requested item
+
+    def sending_switched_off(self) -> bool:
+        with self.connect() as c:
+            row = c.execute("SELECT action FROM send_switch ORDER BY id DESC LIMIT 1").fetchone()
+        return bool(row and row["action"] == "sending_off")
+
+    def log_send_switch(self, action: str, actor: str) -> None:
+        with self.connect() as c:
+            c.execute(
+                "INSERT INTO send_switch (action, actor, at) VALUES (?, ?, ?)",
+                (action, actor, now()),
+            )
+
+    def plan(self, thread: str, item_key: str) -> dict | None:
+        with self.connect() as c:
+            row = c.execute(
+                "SELECT * FROM request_plans WHERE thread = ? AND item_key = ?", (thread, item_key)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def save_plan(
+        self,
+        thread: str,
+        claim: str,
+        item_key: str,
+        item: str,
+        decision: str,
+        send_key: str | None,
+        at: str,
+    ) -> dict:
+        """The decision for this job and item, kept so a resumed job repeats it exactly."""
+        with self.connect() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO request_plans"
+                " (thread, claim, item_key, item, decision, send_key, at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (thread, claim, item_key, item, decision, send_key, at),
+            )
+        return self.plan(thread, item_key)
+
+    def planned_sends(self, claim: str) -> list[dict]:
+        """Every request this pipeline decided to send for a claim, oldest first."""
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT * FROM request_plans WHERE claim = ? AND decision = 'send' ORDER BY at",
+                (claim,),
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     # -- holds
 

@@ -28,10 +28,17 @@ from tests.storm_support import (
 CLAIMS = [f"RB-78{n:02d}" for n in range(1, 41)] + [f"RB-784{n}" for n in range(1, 7)]
 
 
+# T37: the only desk rows the storm review may add are its request records (and its system
+# account); every other table, claims and evidence included, must stay byte for byte the same.
+REQUEST_RECORD_TABLES = {"audit_log", "claim_events", "actors", "sqlite_sequence"}
+
+
 def _desk_print(db) -> str:
     with sqlite3.connect(db) as conn:
         rows = []
         for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'"):
+            if table in REQUEST_RECORD_TABLES:
+                continue
             rows += [repr(r) for r in conn.execute(f'SELECT * FROM "{table}"')]  # noqa: S608
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()
 
@@ -127,6 +134,11 @@ def test_rb7817_changes_nothing_on_the_desk(storm):
         assert not DECISION_WORDS.search(f["text"])
         assert "verified" not in f["text"].lower()
     assert _desk_print(storm["db"]) == storm["before"]
+    with sqlite3.connect(storm["db"]) as conn:
+        added = conn.execute(
+            "SELECT DISTINCT action FROM audit_log WHERE actor_id = 'storm.pipeline'"
+        ).fetchall()
+    assert {row[0] for row in added} <= {"storm.request_sent", "storm.request_held_back"}
 
 
 def test_open_claim_on_the_same_policy_and_part_rb7804(storm):

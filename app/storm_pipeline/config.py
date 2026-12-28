@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +31,27 @@ class Limits:
     new_policy_days: int = 30
 
 
+@dataclass(frozen=True)
+class RequestLimits:
+    """T37's limits on requests sent to a customer, in one place. Working assumptions, not yet
+    signed by Bea and Frank: change them here."""
+
+    per_claim_per_day: int = 2
+    same_item_hours: int = 48
+    per_item_total: int = 3
+    quiet_from_hour: int = 20  # 8 PM local: nothing is sent from here ...
+    quiet_until_hour: int = 8  # ... until 8 AM local
+    timezone: str = "America/Detroit"  # the desk's local time
+
+
+OUTBOX_DIR = PROJECT_ROOT / ".local" / "storm" / "outbox"  # no real customer channel this week
+PIPELINE_ACTOR = "storm.pipeline"  # the system account every send is recorded under
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 @dataclass
 class Deps:
     fixtures: Path = FIXTURES_DIR / "claims_set"
@@ -42,6 +64,9 @@ class Deps:
     limits: Limits = field(default_factory=Limits)
     record_runner_usage: bool = True  # tell job_runner about calls it can't meter itself
     trust_file: Path = field(default_factory=lambda: _trust_file())  # labels set on known answers
+    outbox_dir: Path = OUTBOX_DIR
+    request_limits: RequestLimits = field(default_factory=RequestLimits)
+    clock: Callable[[], datetime] = _now  # tests set the time of day
     fault: Callable[[str], None] | None = None  # tests only: raise inside a named step
 
     def hit(self, where: str) -> None:

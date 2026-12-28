@@ -124,3 +124,13 @@ def switch_model(places: Places, actor: Actor, off: bool) -> holds.HoldResult:
     result = holds.switch_model(places.store, actor, off)
     _outcome(places, actor, "storm.model_switch", "all-claims", {"ok": result.ok, "model": model})
     return result
+
+
+def switch_sending(places: Places, actor: Actor, off: bool) -> holds.HoldResult:
+    sending = "off" if off else "on"
+    if not _requested(places, actor, "storm.send_switch", "all-claims", {"sending": sending}):
+        return holds.HoldResult(False, DESK_BUSY, 503)
+    result = holds.switch_sending(places.store, actor, off)
+    details = {"ok": result.ok, "sending": sending}
+    _outcome(places, actor, "storm.send_switch", "all-claims", details)
+    return result

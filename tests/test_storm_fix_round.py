@@ -316,7 +316,7 @@ def test_lifting_a_hold_checks_the_claim_again(tmp_path, masked12, desk_db):
     _, states = run(deps)
     lift_job = max(states)
     assert job_rows(deps)[-1]["event_kind"] == "lift"
-    assert nodes(states[lift_job]["steps_ran"])[-1] == "write_findings"
+    assert nodes(states[lift_job]["steps_ran"])[-1] == "send_request"
     assert "STORM-04-P08" in model.looked_at()
 
 

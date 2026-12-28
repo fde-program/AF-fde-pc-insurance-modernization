@@ -10,6 +10,7 @@ import csv
 import hashlib
 import json
 import re
+from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -209,3 +210,43 @@ def evidence_version(papers: list[PaperFacts], photos: list[PhotoRef]) -> str:
         p["masked_sha256"] or f"unmasked:{p['photo_id']}" for p in photos
     )
     return hashlib.sha256("|".join(items).encode()).hexdigest()[:12]
+
+
+# ---- T38: the policy as it stood on the loss date -------------------------------------------
+
+
+def loss_date(report: dict) -> str | None:
+    """The loss date from the report's dtIncident (MMDDYYYY). Never a claim's created_at."""
+    raw = str(report.get("dtIncident") or "")
+    try:
+        return datetime.strptime(raw, "%m%d%Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def received_on(files: dict, submission_id: str) -> str | None:
+    return (files["intake"].get(submission_id) or {}).get("received_on")
+
+
+@lru_cache(maxsize=1)
+def _policy_library():
+    from app.modernization.policy_library import load_documents
+    from app.modernization.policy_search import DOCUMENT_FOLDERS
+
+    return load_documents(DOCUMENT_FOLDERS)
+
+
+def policy_document(policy_number: str, on: str | None) -> dict:
+    """Week 2's lookup (document_in_force) with the loss date: the version in force that day,
+    or None (say so, cite nothing)."""
+    from app.modernization.policy_library import document_in_force
+
+    found = None
+    if on:
+        documents = _policy_library().get(policy_number, [])
+        found = document_in_force(documents, date.fromisoformat(on))
+    return {
+        "document_id": found.document_id if found else None,
+        "on": on,
+        "lookup": "policy_library.document_in_force",
+    }

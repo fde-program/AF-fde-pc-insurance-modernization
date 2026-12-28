@@ -119,6 +119,40 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   not a finding)" with the text in quotation marks; the client's page has no quote-block style
   and `tools/storm` is not ours to edit. No generated text carries decision words (test).
 
+## Requests to customers (T37) and the policy on the loss date (T38)
+
+- **The pipeline sends a missing-item request by itself, within limits, in its own step after
+  the findings are written (`send_request`).** / Dana, 28 Dec: "it may ask a customer for a
+  missing photo or paper on its own, within limits we set." / The adjuster sending every request
+  (Week 3's rule); a model writing the words. / About 200 lines plus a desk service. / Fixed
+  templates only (one per kind of item); a word list keeps coverage, limits, payment, a decision
+  or a suspicion out, and any other text is refused (tests). The step reads a `RequestView`
+  only; the yes/no gates (switch, decided, held, a flag open) are looked up by submission id.
+- **Record first, then send once.** / A request can't be taken back. / A retry around the send. /
+  One `claim_events` row and one `audit_log` row per send or held-back request, in one desk
+  transaction, under the system account `storm.pipeline` (app/services/storm_requests.py); then
+  the runner's `send_once` with `{submission}:request:{item}:{n}`. / Each job's decision per item
+  is kept, so a resume repeats it: a crash after the send sends and records nothing more; a crash
+  between "about to send" and "sent" is `needs_check`, shown to the adjuster and never resent; a
+  locked desk sends nothing and the runner retries the job (tests).
+- **Limits as working assumptions, in one place (`config.RequestLimits`).** / Not yet signed by
+  Bea and Frank. / Hard-coding them in the step. / None. / 2 per claim per day, the same item not
+  within 48 hours, 3 in total per item, none 8 PM to 8 AM (Detroit time), none on a decided,
+  held or flagged claim; each held-back request is recorded with the rule (one test per limit).
+  An item that arrives first withdraws the request. The storm lead's send switch has its own
+  table and route, logged with who and when, and writes the desk audit log like the holds.
+- **This week a "send" is a file in a local outbox (`.local/storm/outbox`).** / Frank hasn't
+  named the channel. / A real email or text. / None. / Tests write to a temporary outbox only.
+- **The policy as it stood on the loss date, read again on every job.** / Dana: "the policy has
+  to be read as it stood on the day of the loss"; every report says 29 Oct; `created_at` is the
+  replay time. / `created_at`; today's mirror. / One read per job. / Loss date from `dtIncident`,
+  received date from `intake.jsonl`; the policy document from Week 2's `document_in_force` on
+  that date; coverage only through `coverage_view` on the frozen snapshot (a gen-1 0 reads as not
+  migrated). A later mirror change keeps the snapshot and writes one "mirror changed" note.
+  RB-7804, refused `NOPOLICY` after extract 0043, is listed for a person ("policy cancelled after
+  the loss date; the bridge checks today's mirror"); the bridge and v1 format are untouched
+  (tests).
+
 ## Flags
 
 - **All flags are plain code with a stable id and a source.** / Principal engineer: if a normal

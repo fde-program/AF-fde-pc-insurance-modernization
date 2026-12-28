@@ -68,7 +68,7 @@ def make_deps(tmp_path: Path, masked: tuple[Path, Path], **kw) -> Deps:
         photo_facts=facts,
         store_path=tmp_path / "pipeline.sqlite",
         report_db=tmp_path / "storm.sqlite",
-        **{"trust_file": TRUST_ALL, **kw},
+        **{"trust_file": TRUST_ALL, "outbox_dir": tmp_path / "outbox", **kw},
     )
 
 

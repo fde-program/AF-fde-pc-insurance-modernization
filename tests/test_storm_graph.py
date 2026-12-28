@@ -42,6 +42,7 @@ FULL = [
     "limits",
     "request_draft",
     "write_findings",
+    "send_request",  # T37: with no desk to record on, it sends nothing
 ]
 CHECKS = ["photo_facts", "complete", "paper_checks", "history_checks", "instruction_check"]
 
@@ -115,7 +116,7 @@ def test_a_return_job_runs_only_the_named_step(tmp_path, masked12):
     assert sent["status"] == "returned"
     _, states = run(deps)
     steps = states[sent["job_id"]]["steps_ran"]
-    assert steps == ["load", "hold_check", "paper_checks", "write_findings"]
+    assert steps == ["load", "hold_check", "paper_checks", "write_findings", "send_request"]
     assert not set(CHECKS) - {"paper_checks"} & set(steps)
     assert findings(deps, "RB-7833")["same-number-two-totals:INV-3105"]["status"] == "pending"
 
@@ -127,7 +128,14 @@ def test_a_return_to_a_step_that_cant_rework_stays_with_the_adjuster(tmp_path, m
     sent = report.reject("RB-7801", "photo-look:STORM-01-P02", "Look again", db=deps.report_db)
     _, states = run(deps)
     steps = states[sent["job_id"]]["steps_ran"]
-    assert steps == ["load", "hold_check", "needs_person", "request_draft", "write_findings"]
+    assert steps == [
+        "load",
+        "hold_check",
+        "needs_person",
+        "request_draft",
+        "write_findings",
+        "send_request",
+    ]
 
 
 def _conditional_edges() -> set[tuple[str, str]]:

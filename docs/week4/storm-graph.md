@@ -30,6 +30,7 @@ graph TD;
 	needs_person(needs_person)
 	request_draft(request_draft)
 	write_findings(write_findings)
+	send_request(send_request)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> load;
 	complete -.-> paper_checks;
@@ -63,7 +64,8 @@ graph TD;
 	report_match -.-> write_findings;
 	reported_part --> photo_facts;
 	request_draft --> write_findings;
-	write_findings --> __end__;
+	write_findings --> send_request;
+	send_request --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc
