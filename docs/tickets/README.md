@@ -9,25 +9,25 @@ adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks an
 [step list](../week4/step-list.md). Developer's plan: [build plan](../week4/build-plan.md).
 
 **Status: draft, revised 27 Dec after our reviewer's pass, and 28 Dec after Dana's Week 4 email
-(T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** To Bea Lindqvist for sign-off on
-Monday 28 December, after Frank's first pass. Nothing has been sent yet; Frank and Bea start on 28
-December.
+(T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** Sent to Bea Lindqvist for sign-off on
+Monday 28 December, after Frank's first pass. Bea approved T26 to T33, T35 and T38 that day and
+sent back T34, T36 and T37; the revised T34 and T36, and T37, went back to her the same day.
 
-| Ticket | What it is | Hours | Bea's verdict | Status (27 Dec) |
+| Ticket | What it is | Hours | Bea's verdict | Status (28 Dec) |
 | --- | --- | --- | --- | --- |
-| T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 0.5 | Not yet sent | Draft |
-| T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Not yet sent | Draft |
-| T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Not yet sent | Draft |
-| T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Not yet sent | Draft |
-| T30 | [Does the photo show the reported damage? Code checks the photo, a person judges the damage](T30-does-the-photo-show-the-damage.md) | 2 | Not yet sent | Draft |
-| T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Not yet sent | Draft |
-| T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Not yet sent | Draft |
-| T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Not yet sent | Draft |
-| T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Not yet sent | Draft |
-| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Not yet sent | Draft (new, Dana 28 Dec) |
-| T38 | [Read the policy as it stood on the day of the loss](T38-policy-as-it-stood-on-the-loss-date.md) | 1 | Not yet sent | Draft (new, Dana 28 Dec) |
-| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Not yet sent | Draft |
-| T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Not yet sent | Draft, after the 31 Dec pull request |
+| T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 0.5 | Approved by Bea, 28 Dec | Draft |
+| T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Approved by Bea, 28 Dec | Draft |
+| T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Approved by Bea, 28 Dec | Draft |
+| T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
+| T30 | [Does the photo show the reported damage? Code checks the photo, a person judges the damage](T30-does-the-photo-show-the-damage.md) | 2 | Approved by Bea, 28 Dec | Draft |
+| T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Approved by Bea, 28 Dec | Draft |
+| T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
+| T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Approved by Bea, 28 Dec | Draft |
+| T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Sent back 28 Dec (match T30); revised, to Bea again | Draft |
+| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Sent back 28 Dec, no reason given yet; to Bea again | Draft (new, Dana 28 Dec) |
+| T38 | [Read the policy as it stood on the day of the loss](T38-policy-as-it-stood-on-the-loss-date.md) | 1 | Approved by Bea, 28 Dec | Draft (new, Dana 28 Dec) |
+| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Sent back 28 Dec; revised (Thursday pull request, model off, morning list), to Bea again | Draft |
+| T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Approved by Bea, 28 Dec | Draft, after the 31 Dec pull request |
 
 T26 to T34 and T36 to T38 come to 21 build hours. Add 1.5 hours for the pull request's Design
 part (one defense line per choice: choice, client fact, ruled out, cost, guard), the readout and

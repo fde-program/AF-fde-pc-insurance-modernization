@@ -7,6 +7,8 @@ customer for it, so that I stop losing the morning chasing photos that don't sho
 
 ## Status
 
+**Approved by Bea, 28 Dec.**
+
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate:
 **1.5 hours**. Steps 5, 9 and 14 in the [step list](../week4/step-list.md).
 
