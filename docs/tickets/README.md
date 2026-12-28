@@ -13,7 +13,7 @@ adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks an
 Monday 28 December, after Frank's first pass. Bea approved T26 to T33, T35 and T38 that day and
 sent back T34, T36 and T37; the revised T34 and T36, and T37, went back to her the same day.
 
-| Ticket | What it is | Hours | Bea's verdict | Status (27 Dec) |
+| Ticket | What it is | Hours | Bea's verdict | Status (28 Dec) |
 | --- | --- | --- | --- | --- |
 | T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 0.5 | Approved by Bea, 28 Dec | Draft |
 | T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Approved by Bea, 28 Dec | Draft |
