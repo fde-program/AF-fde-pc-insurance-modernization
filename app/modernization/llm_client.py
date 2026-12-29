@@ -39,7 +39,8 @@ KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call tim
 GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
 GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"  # the gateway's Anthropic route (storm photos); name only
 ANTHROPIC_PHOTO_MODEL = "claude-haiku-5-5"  # the storm photo look (T30)
-ANTHROPIC_SECOND_LOOK_MODEL = "claude-sonnet-5-5"  # when the first look isn't sure (T30)
+# The gateway key reaches Claude Haiku 5.5 and Claude Sonnet 5.6 only (Week 4 Day 3 lesson).
+ANTHROPIC_SECOND_LOOK_MODEL = "claude-sonnet-5-6"  # when the first look isn't sure (T30)
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # USD per million tokens (input, output), per model. A model that isn't listed has no price, so
@@ -47,7 +48,9 @@ DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 MODEL_PRICES: dict[str, tuple[float, float]] = {
     NOVA_LITE: (0.06, 0.24),  # Nova Lite list price; check before any real spend
     "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-5": (2.00, 10.00),  # Anthropic list price, prompts up to 100K tokens
+    # Working assumption until the gateway lists it: priced as Sonnet 5.5. The real run measures
+    # the tokens; the dollars follow this line.
+    "claude-sonnet-5-6": (2.00, 10.00),  # Anthropic list price, prompts up to 100K tokens
 }
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
 MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this

@@ -20,7 +20,7 @@ costs to match"). Estimate: **1 hour**.
   (as in T30). The storm total for the claims run is at the bottom.
 - Photos that fail a code check (too dark, blurry, too small, same picture) cost nothing. Each
   photo that passes gets one model look on Claude Haiku 5.5 (T30), and a photo Haiku isn't sure
-  of gets one second look on Claude Sonnet 5.5. Each call is priced by the model that made it. A
+  of gets one second look on Claude Sonnet 5.6. Each call is priced by the model that made it. A
   photo already looked at is not paid for again (cache by masked hash).
 - Each claim shows how many photos each model settled and how many went to a person, so finance
   can see what the second look buys.
@@ -37,7 +37,9 @@ costs to match"). Estimate: **1 hour**.
   a photo.
 - The first 12 claims have 28 photos. Minus the ones code settles, the replay costs about 2
   cents at most with second looks (28 Haiku looks about $0.004, plus Sonnet for the unsure).
-- A second look on Sonnet 5.5 ($2 per million in, $10 out) is about $0.003. If 1 photo in 5
+- A second look on Sonnet 5.6 is about $0.003, assuming Sonnet 5.5's price ($2 per million in,
+  $10 out) until the gateway lists Sonnet 5.6's; the lesson warns twelve items on Sonnet can use a
+  whole $1 day, so the real run's measured figure replaces this. If 1 photo in 5
   needs it, a photo averages about $0.00075.
 - The 40 claims with photos have 83 photos, about 2 each: about $0.0015 a claim with second
   looks, $0.0003 without.
@@ -62,7 +64,7 @@ costs to match"). Estimate: **1 hour**.
 - [ ] Given a photo the model answers `unclear`, then its claim is listed as "went to a person",
       and its one call is still counted.
 - [ ] Given a photo sent to the second look, then both calls are counted, each at its own
-      model's price (Haiku 5.5 and Sonnet 5.5).
+      model's price (Haiku 5.5 and Sonnet 5.6).
 - [ ] Given a claim with no photos, then it shows 0 calls and $0.
 - [ ] Given a reply job on a claim whose photos were already looked at, then no new photo call is
       counted.

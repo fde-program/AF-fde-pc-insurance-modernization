@@ -87,7 +87,7 @@ def deps_from_env() -> Deps:
     """What the runner gets: the real files, the desk's database, and the model only if asked.
 
     LOSS_DESK_AI=anthropic turns the photo look on through the FDE gateway's Anthropic route
-    (Claude Haiku 5.5, FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY), with Claude Sonnet 5.5 as the
+    (Claude Haiku 5.5, FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY), with Claude Sonnet 5.6 as the
     second look when Haiku isn't sure. LOSS_DESK_AI=bedrock turns it on,
     with BEDROCK_MODEL_ID (default Nova Lite)
     through the desk's LLM client. A model with no price is refused: no model, code checks only.

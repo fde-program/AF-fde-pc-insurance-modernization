@@ -55,7 +55,7 @@ about who decides changes: only an adjuster decides a claim.
   only add risk (a finding leaking into a request would tip off a customer).
 
 **Second look (29 Dec, after Charles's class).** Haiku answers with a confidence; a photo it
-isn't sure of gets one look on Claude Sonnet 5.5; still unsure goes to the adjuster. Same masked
+isn't sure of gets one look on Claude Sonnet 5.6; still unsure goes to the adjuster. Same masked
 copy, same question, same fixed labels. It is still one call at a time, not an agent loop.
 
 **Order of work, Tue 29 to Thu 31 Dec.**

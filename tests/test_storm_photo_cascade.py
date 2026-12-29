@@ -120,7 +120,7 @@ def test_a_photo_settled_by_the_second_look_is_never_looked_at_again(tmp_path, m
     assert first.looked_at() == [PHOTO] and second.looked_at() == [PHOTO]
 
 
-def test_each_model_is_asked_with_thinking_off_in_its_own_way():
+def test_each_model_is_asked_in_its_own_way():
     seen = []
 
     class Messages:
@@ -138,7 +138,7 @@ def test_each_model_is_asked_with_thinking_off_in_its_own_way():
     AnthropicPhotoModel(client=client, model=SECOND_LOOK_MODEL).look(
         "q", _jpeg(10, 10), "image/jpeg"
     )
-    assert [(c["model"], c["thinking"]) for c in seen] == [
-        ("claude-haiku-5-5", {"type": "disabled"}),
-        ("claude-sonnet-5-5", {"type": "between_tools"}),
+    assert [(c["model"], c.get("thinking"), c["max_tokens"]) for c in seen] == [
+        ("claude-haiku-5-5", {"type": "disabled"}, 120),
+        ("claude-sonnet-5-6", None, 1024),  # the gateway key reaches Sonnet 5.6, not 5.5
     ]

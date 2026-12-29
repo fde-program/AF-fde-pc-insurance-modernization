@@ -241,9 +241,13 @@ GATEWAY_URL_ENV = llm_client.GATEWAY_ENV
 GATEWAY_KEY_ENV = llm_client.GATEWAY_KEY_ENV
 PHOTO_MODEL = llm_client.ANTHROPIC_PHOTO_MODEL
 SECOND_LOOK_MODEL = llm_client.ANTHROPIC_SECOND_LOOK_MODEL
-# Thinking off: labels only, every token is answer. Sonnet 5.5 refuses "disabled"; its way to
-# turn thinking off is "between_tools" (no tools here, so no thinking at all).
-THINKING_OFF = {PHOTO_MODEL: {"type": "disabled"}, SECOND_LOOK_MODEL: {"type": "between_tools"}}
+# Per model: Haiku with thinking off, so its few tokens are all answer. Sonnet 5.6 is asked the
+# way the gateway's lesson asks it (no thinking setting; Sonnet refuses "disabled"), with room
+# to think inside the gateway's 1,024-token ceiling.
+REQUEST_SETTINGS = {
+    PHOTO_MODEL: {"max_tokens": MAX_OUTPUT_TOKENS, "thinking": {"type": "disabled"}},
+    SECOND_LOOK_MODEL: {"max_tokens": 1024},
+}
 SENDABLE_TYPES = frozenset({"image/jpeg", "image/png", "image/gif", "image/webp"})
 LONG_SIDE_PX = 1000  # the lesson's guide: a 1000 x 1000 photo is about 1,300 tokens
 SYSTEM_PROMPT = "You sort photos for a storm damage desk. You answer with labels only."
@@ -280,7 +284,7 @@ class AnthropicPhotoModel:
 
         from app.modernization.llm_client import model_prices
 
-        if model not in THINKING_OFF:
+        if model not in REQUEST_SETTINGS:
             raise PhotoModelError(f"{model!r} is not a photo model")
         if model_prices(model) is None:
             raise PhotoModelError(f"{model!r} has no price; the photo look stays off")
@@ -305,8 +309,7 @@ class AnthropicPhotoModel:
         try:
             response = self.client.messages.create(
                 model=self.name,
-                max_tokens=MAX_OUTPUT_TOKENS,
-                thinking=THINKING_OFF[self.name],
+                **REQUEST_SETTINGS[self.name],
                 system=SYSTEM_PROMPT,
                 messages=[
                     {

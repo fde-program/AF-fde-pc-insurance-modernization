@@ -40,7 +40,7 @@ reason and drives a request for a clearer photo (T29, T37). RB-7811's STORM-11-P
   ("two-story", "brick"), matched in our code; the report's words never go to the model (T31).
 
 **Haiku, then Sonnet, then a person** (Charles's class, 29 Dec). Haiku also answers with a
-`confidence` (`high`, `medium`, `low`). A photo gets a second look on Claude Sonnet 5.5, the same
+`confidence` (`high`, `medium`, `low`). A photo gets a second look on Claude Sonnet 5.6, the same
 masked copy and the same question, when Haiku is not `high`, says `unclear`, or gives a label we
 don't trust yet. Sonnet's answer counts only when it is `high` and not `unclear`. Otherwise, or if
 the second look fails, the photo goes to a person. The model's own confidence never makes a label
@@ -68,8 +68,8 @@ with the adjuster.
 are kept by masked SHA-256, so a rerun, a reply or a return job never pays twice. Retry only on
 slow, throttled or dropped calls (2 tries), each counted as spend. A photo is about 1,300 tokens
 in and 40 out: about $0.00015 a photo at Haiku 5.5's price ($0.10 and $0.50 per million tokens),
-so the 28 photos of the first 12 claims cost well under one cent. A second look on Sonnet 5.5
-($2 and $10 per million) is about $0.003. If 1 photo in 5 needs it, a photo averages about
+so the 28 photos of the first 12 claims cost well under one cent. A second look on Sonnet 5.6
+(assumed $2 and $10 per million, as Sonnet 5.5; the gateway key reaches Sonnet 5.6, not 5.5) is about $0.003. If 1 photo in 5 needs it, a photo averages about
 $0.00075, and the first 12 claims about 2 cents. The evaluation measures how many photos each
 model settles; T34 shows the measured figure.
 
