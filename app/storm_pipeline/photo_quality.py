@@ -112,6 +112,10 @@ def route_line(photo_id: str, look: dict | None, held_back: set[str], over_cap: 
     view = look.get("view")
     if look.get("tier") == "cheap" and view not in ("unclear", "not_looked_at"):
         return "judged by the model (its labels are checked on known answers)"
+    if look.get("tier") == "strong" and view not in ("unclear", "not_looked_at"):
+        return "judged by the stronger model (the first model wasn't sure)"
+    if view == "unclear" and look.get("tier") == "strong":
+        return "went to a person: both models were unsure"
     if view == "unclear":
         return "went to a person: the model was unsure"
     why = look.get("why_not") or ""

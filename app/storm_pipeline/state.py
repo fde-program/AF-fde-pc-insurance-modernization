@@ -137,7 +137,7 @@ class PhotoLookResult(TypedDict):  # what comes back, validated against fixed la
     long_standing_signs: Literal["yes", "no", "unclear"]
     stories: Literal["one", "two_or_more", "unclear"]
     wall: Literal["siding", "brick", "other", "unclear"]
-    tier: Literal["cheap", "none"]
+    tier: Literal["cheap", "strong", "none"]  # strong: the second look settled it
     tokens_in: int | None
     tokens_out: int | None
     why_not: str  # "" or a fixed reason: model off, over budget, reply discarded, timed out

@@ -19,8 +19,11 @@ costs to match"). Estimate: **1 hour**.
   (reply, paper and return jobs), retries, and who judged each photo: code, the model or a person
   (as in T30). The storm total for the claims run is at the bottom.
 - Photos that fail a code check (too dark, blurry, too small, same picture) cost nothing. Each
-  photo that passes gets one model look on Claude Haiku 5.5 (T30). A photo already looked at is
-  not paid for again (cache by masked hash).
+  photo that passes gets one model look on Claude Haiku 5.5 (T30), and a photo Haiku isn't sure
+  of gets one second look on Claude Sonnet 5.5. Each call is priced by the model that made it. A
+  photo already looked at is not paid for again (cache by masked hash).
+- Each claim shows how many photos each model settled and how many went to a person, so finance
+  can see what the second look buys.
 - Each claim is sorted as "judged by code and the model" (every photo was settled by a code check
   or a trusted model label) or "went to a person" (at least one photo went to the adjuster as
   "not looked at by the AI; the adjuster looks").
@@ -32,17 +35,21 @@ costs to match"). Estimate: **1 hour**.
 - A photo look is about 1,300 tokens in (the shrunk photo plus the fixed question) and about 40
   out. At Haiku 5.5's price ($0.10 per million in, $0.50 per million out) that is about $0.00015
   a photo.
-- The first 12 claims have 28 photos. Minus the ones code settles, the replay costs well under
-  one cent (at most 28 looks: about $0.004).
-- The 40 claims with photos have 83 photos, about 2 each: about $0.0003 a claim.
-- The whole storm (100 claims, 83 photos, plus about one rerun in five): about $0.015, so under
-  two cents.
+- The first 12 claims have 28 photos. Minus the ones code settles, the replay costs about 2
+  cents at most with second looks (28 Haiku looks about $0.004, plus Sonnet for the unsure).
+- A second look on Sonnet 5.5 ($2 per million in, $10 out) is about $0.003. If 1 photo in 5
+  needs it, a photo averages about $0.00075.
+- The 40 claims with photos have 83 photos, about 2 each: about $0.0015 a claim with second
+  looks, $0.0003 without.
+- The whole storm (100 claims, 83 photos, plus about one rerun in five): about $0.08 with
+  second looks, under two cents without.
+- Time against cost (ballpark from Charles's class, 29 Dec, labelled as such): at 1,000 claims a
+  week, Haiku alone leaves about 200 for adjusters, with Sonnet about 100. The second look costs
+  cents a week against about 100 fewer files for an adjuster to open.
 - Worst case per claim, at the 20,000-token cap: about $0.01 (all of it as output, the dearest
   case). For 100 claims all at the cap: about $1.00. That cap is what finance budgets against.
 - The one real run of the known-answer photos (T30's evaluation, by hand, within the day's
   budget) replaces these estimates with measured figures.
-- A second look on a stronger model is backlog. If Frank adds one, its price changes these figures
-  and T34 is rerun.
 
 ## Done when
 
@@ -54,6 +61,8 @@ costs to match"). Estimate: **1 hour**.
       the model or a person.
 - [ ] Given a photo the model answers `unclear`, then its claim is listed as "went to a person",
       and its one call is still counted.
+- [ ] Given a photo sent to the second look, then both calls are counted, each at its own
+      model's price (Haiku 5.5 and Sonnet 5.5).
 - [ ] Given a claim with no photos, then it shows 0 calls and $0.
 - [ ] Given a reply job on a claim whose photos were already looked at, then no new photo call is
       counted.
@@ -74,5 +83,5 @@ costs to match"). Estimate: **1 hour**.
 
 ## Open
 
-- Q for Frank and finance: do they want a second look on a stronger model at all, and at what price?
-  Until then unclear photos go to a person, which costs nothing in model calls.
+- The second look on Sonnet came from Charles's class (29 Dec). Q for Frank and finance: is about
+  $0.003 a second look worth about half the photos that would otherwise wait for an adjuster?

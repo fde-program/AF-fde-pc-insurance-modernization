@@ -39,13 +39,15 @@ KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call tim
 GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
 GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"  # the gateway's Anthropic route (storm photos); name only
 ANTHROPIC_PHOTO_MODEL = "claude-haiku-5-5"  # the storm photo look (T30)
+ANTHROPIC_SECOND_LOOK_MODEL = "claude-sonnet-5-5"  # when the first look isn't sure (T30)
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # USD per million tokens (input, output), per model. A model that isn't listed has no price, so
 # the app won't call it: a wrong price would misreport spend against the daily cap.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
     NOVA_LITE: (0.06, 0.24),  # Nova Lite list price; check before any real spend
-    "claude-haiku-5-5": (0.10, 0.50),  # Anthropic list price, prompts up to 100K tokens
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),  # Anthropic list price, prompts up to 100K tokens
 }
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
 MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this
@@ -120,8 +122,9 @@ def check_at_boot(mode: str, model_id: str = DEFAULT_MODEL) -> list[str]:
                 problems.append(
                     f"LOSS_DESK_AI=anthropic but {name} is not set; storm photos go to a person"
                 )
-        if model_prices(ANTHROPIC_PHOTO_MODEL) is None:
-            problems.append(f"{ANTHROPIC_PHOTO_MODEL!r} has no price in MODEL_PRICES")
+        for photo_model in (ANTHROPIC_PHOTO_MODEL, ANTHROPIC_SECOND_LOOK_MODEL):
+            if model_prices(photo_model) is None:
+                problems.append(f"{photo_model!r} has no price in MODEL_PRICES")
     if mode == "bedrock" and not os.environ.get(KEY_ENV):
         problems.append(
             f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"

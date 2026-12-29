@@ -39,11 +39,17 @@ reason and drives a request for a clearer photo (T29, T37). RB-7811's STORM-11-P
   and damage to it, and plain code compares `stories` and `wall` with the report's own words
   ("two-story", "brick"), matched in our code; the report's words never go to the model (T31).
 
-**Anything unclear goes to a person.** A photo the model calls `unclear`, a reply outside the
-fixed labels, a timeout twice, or a label we don't trust yet: "not looked at by the AI; the
-adjuster looks". Which labels we trust is set on photos we labelled by hand, not by the model's
-own confidence: a label the model gets right on fewer than 9 in 10 of the known photos is treated
-as `unclear` until the prompt is fixed. The model never decides anything; the adjuster does.
+**Haiku, then Sonnet, then a person** (Charles's class, 29 Dec). Haiku also answers with a
+`confidence` (`high`, `medium`, `low`). A photo gets a second look on Claude Sonnet 5.5, the same
+masked copy and the same question, when Haiku is not `high`, says `unclear`, or gives a label we
+don't trust yet. Sonnet's answer counts only when it is `high` and not `unclear`. Otherwise, or if
+the second look fails, the photo goes to a person. The model's own confidence never makes a label
+trusted: which labels we trust is set on photos we labelled by hand, and a label Haiku gets right
+on fewer than 9 in 10 of the known photos always gets the second look.
+
+**Anything unclear goes to a person.** Both models unsure, a reply outside the fixed labels, or a
+timeout twice: "not looked at by the AI; the adjuster looks", or "both models were unsure". The
+model never decides anything; the adjuster does.
 
 **Before the first photo goes** (Bea and Nadia, 28 Dec): a second person checks each photo's box
 list, and a photo with no agreed list is refused. Nadia was told on 29 Dec. The originals stay
@@ -62,9 +68,13 @@ with the adjuster.
 are kept by masked SHA-256, so a rerun, a reply or a return job never pays twice. Retry only on
 slow, throttled or dropped calls (2 tries), each counted as spend. A photo is about 1,300 tokens
 in and 40 out: about $0.00015 a photo at Haiku 5.5's price ($0.10 and $0.50 per million tokens),
-so the 28 photos of the first 12 claims cost well under one cent. T34 shows the measured figure.
+so the 28 photos of the first 12 claims cost well under one cent. A second look on Sonnet 5.5
+($2 and $10 per million) is about $0.003. If 1 photo in 5 needs it, a photo averages about
+$0.00075, and the first 12 claims about 2 cents. The evaluation measures how many photos each
+model settles; T34 shows the measured figure.
 
-The report and the replay list, for every photo, who judged it: code, the model, or a person.
+The report and the replay list, for every photo, who judged it: code, the first model, the
+stronger model, or a person.
 
 ## Known answers (from the photos we looked at, 27 Dec)
 
@@ -115,6 +125,14 @@ them before the cutoff is set. The labels are ours, written down before any mode
       is written to the audit log, and no finding uses decision wording (Nadia).
 - [ ] An evaluation script runs the known-answer set against the real model once, by hand, with
       the cost printed, and the result is written to `docs/week4/photo-look-evaluation.md`.
+
+- [ ] Given Haiku answers with `confidence` below `high`, `unclear`, or an untrusted label, then
+      Sonnet looks once; a sure Sonnet answer is kept as "judged by the stronger model", and an
+      unsure one sends the photo to a person as "both models were unsure"
+      (`tests/test_storm_photo_cascade.py`).
+- [ ] Given a sure, trusted Haiku answer, then no Sonnet call is made.
+- [ ] Given the second look times out twice, then the photo goes to a person, and a rerun makes
+      neither call again.
 
 ## No case
 

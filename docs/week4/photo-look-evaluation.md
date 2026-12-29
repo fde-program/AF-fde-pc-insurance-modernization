@@ -1,6 +1,6 @@
 # Photo look evaluation (T30)
 
-Run 2026-12-28 with `known-answers (dry run)` (dry run: no model called).
+Run 2026-12-29 with `known-answers (dry run)` (dry run: no model called).
 Tokens in/out: 0/0; cost none (no model called) at known-answers (dry run) list prices.
 
 | Label | Right |
@@ -14,6 +14,8 @@ Tokens in/out: 0/0; cost none (no model called) at known-answers (dry run) list 
 | `view=too_dark_or_blurred` | 100% |
 | `wall=brick` | 100% |
 | `wall=siding` | 100% |
+
+Where each photo ended up: code 1, first model 5, person 3.
 
 Views under the 90% cutoff (treated as unclear): none in this dry run (the hand labels score themselves; not used).
 

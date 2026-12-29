@@ -394,7 +394,8 @@ def _look_finding(result: dict, part: str, version: str) -> dict:
     if result["view"] == "not_looked_at":
         text = f"{pid}: {photo_look.NOT_LOOKED} ({result['why_not']})."
     else:
-        text = f"{pid} {LOOK_TEXT[result['view']]} (reported part: {part}; AI look)."
+        look = "AI second look" if result.get("tier") == "strong" else "AI look"
+        text = f"{pid} {LOOK_TEXT[result['view']]} (reported part: {part}; {look})."
         if result["long_standing_signs"] == "yes":
             text += " It shows signs that look older than the storm (shown as a fact)."
     return photo_facts.finding(f"photo-look:{pid}", "evidence", "photo_look", text, pid, version)
@@ -479,18 +480,131 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
         # the trust file, the photo goes to a person with no call.
         return done(photo_look.result(sha, pid, None, "none", why_not=NOT_CHECKED))
     call = {"claim": claim, "job_id": task.get("job_id"), "step": "photo_look", "photo_id": pid}
+    untrusted = photo_look.untrusted_views(deps.trust_file)
+    second = deps.second_model
+
+    second_call = {**call, "step": "photo_look:second"}
+
+    def record(one_model, reply, charged, outcome: str, result: dict | None) -> None:
+        row = second_call if one_model is second and one_model is not model else call
+        tokens = {"tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out}
+        if result is None:  # the first look, not the last word: a call row, nothing cached
+            store.record_call(
+                **row, model=one_model.name, **tokens, outcome=outcome, charged=charged
+            )
+        else:
+            store.record_look(
+                part,
+                result,
+                **row,
+                model=one_model.name,
+                **tokens,
+                outcome=outcome,
+                charged=charged,
+            )
+
+    def first_reply(reply, charged):
+        labels = photo_look.parse_reply(reply.text)
+        if labels is None:
+            result = photo_look.result(
+                sha,
+                pid,
+                None,
+                "cheap",
+                reply.tokens_in,
+                reply.tokens_out,
+                why_not="reply discarded",
+            )
+            record(model, reply, charged, "discarded", result)  # cached: a crash doesn't repeat it
+            return result
+        if not photo_look.needs_second_look(labels, untrusted):
+            result = photo_look.result(sha, pid, labels, "cheap", reply.tokens_in, reply.tokens_out)
+            record(model, reply, charged, "ok", result)
+            return result
+        if second is None:  # not sure, and no second look: straight to a person
+            unsure = {**labels, "view": "unclear"}
+            result = photo_look.result(sha, pid, unsure, "cheap", reply.tokens_in, reply.tokens_out)
+            record(model, reply, charged, "ok", result)
+            return result
+        record(model, reply, charged, "ok", None)
+        return {"escalate": labels, "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out}
+
+    def second_reply(reply, charged):
+        labels = photo_look.parse_reply(reply.text)
+        if labels is None:
+            result = photo_look.result(
+                sha,
+                pid,
+                None,
+                "strong",
+                reply.tokens_in,
+                reply.tokens_out,
+                why_not="reply discarded",
+            )
+            record(second, reply, charged, "discarded", result)
+            return result
+        if not photo_look.settled_by_second_look(labels):
+            labels = {**labels, "view": "unclear"}  # both models unsure: a person looks
+        result = photo_look.result(sha, pid, labels, "strong", reply.tokens_in, reply.tokens_out)
+        record(second, reply, charged, "ok", result)
+        return result
+
+    first, why = _look_with_retry(store, deps, model, call, claim, pid, sha, part, out, first_reply)
+    if first is None:
+        tier = "cheap" if why == "timed out twice" else "none"
+        return done(photo_look.result(sha, pid, None, tier, None, None, why_not=why))
+    if "escalate" in first:
+        deps.hit("photo_look:second")
+        result, why = _look_with_retry(
+            store,
+            deps,
+            second,
+            second_call,
+            claim,
+            pid,
+            sha,
+            part,
+            out,
+            second_reply,
+        )
+        if result is None:  # the second look failed: the first wasn't sure, so a person looks
+            unsure = {**first["escalate"], "view": "unclear"}
+            result = photo_look.result(
+                sha,
+                pid,
+                unsure,
+                "cheap",
+                first["tokens_in"],
+                first["tokens_out"],
+                why_not=f"second look: {why}",
+            )
+            store.save_look(part, result)  # neither call is made again on a rerun
+        first = result
+    deps.hit("photo_look:recorded")
+    _report_to_runner(
+        store, deps, claim, pid, task.get("job_id"), getattr(model, "metered_by_runner", False)
+    )
+    return done(first)
+
+
+def _look_with_retry(store, deps, model, call, claim, pid, sha, part, out, on_reply):
+    """One model's look at one photo, with the graph's own retry (Limits.model_tries).
+
+    on_reply(reply, charged) records the call while its tokens are still reserved and returns
+    what the step keeps. Returns (that, "") or (None, the reason no answer came back).
+    """
     for _ in range(deps.limits.model_tries):
         reserved = store.reserve(
             claim, deps.limits.tokens_per_claim, deps.limits.tokens_per_look_estimate
         )
         if reserved is None:
-            return done(photo_look.result(sha, pid, None, "none", why_not="over budget"))
+            return None, "over budget"
         try:  # the reservation is held until the call is recorded, then always released
             try:
                 checked = photos.load_for_model(pid, deps.masked_dir, sha)
                 reply = model.look(photo_look.prompt_for(part), checked.data, checked.media_type)
             except photos.NotAllowedForAgent:
-                return done(photo_look.result(sha, pid, None, "none", why_not="not masked"))
+                return None, "not masked"
             except photo_look.TransientModelError:
                 out["model_calls"] += 1
                 # No reply and no token count: charged at the reservation, never as free.
@@ -501,56 +615,15 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
                 store.record_call(
                     **call, model=model.name, outcome=f"error:{type(error).__name__}", charged=0
                 )
-                return done(photo_look.result(sha, pid, None, "none", why_not="model error"))
+                return None, "model error"
             out["model_calls"] += 1
             known = reply.tokens_in is not None and reply.tokens_out is not None
             charged = reply.tokens_in + reply.tokens_out if known else reserved
             out["tokens_used"] += charged
-            labels = photo_look.parse_reply(reply.text)
-            if labels is None:
-                result = photo_look.result(
-                    sha,
-                    pid,
-                    None,
-                    "cheap",
-                    reply.tokens_in,
-                    reply.tokens_out,
-                    why_not="reply discarded",
-                )
-                store.record_look(  # cached too: a crash after it doesn't repeat the call
-                    part,
-                    result,
-                    **call,
-                    model=model.name,
-                    tokens_in=reply.tokens_in,
-                    tokens_out=reply.tokens_out,
-                    outcome="discarded",
-                    charged=charged,
-                )
-            else:
-                if labels["view"] in photo_look.untrusted_views(deps.trust_file):
-                    labels = {**labels, "view": "unclear"}
-                result = photo_look.result(
-                    sha, pid, labels, "cheap", reply.tokens_in, reply.tokens_out
-                )
-                store.record_look(
-                    part,
-                    result,
-                    **call,
-                    model=model.name,
-                    tokens_in=reply.tokens_in,
-                    tokens_out=reply.tokens_out,
-                    outcome="ok",
-                    charged=charged,
-                )
+            return on_reply(reply, charged), ""
         finally:
             store.release(claim, reserved)
-        deps.hit("photo_look:recorded")
-        _report_to_runner(
-            store, deps, claim, pid, task.get("job_id"), getattr(model, "metered_by_runner", False)
-        )
-        return done(result)
-    return done(photo_look.result(sha, pid, None, "cheap", None, None, why_not="timed out twice"))
+    return None, "timed out twice"
 
 
 def complete_node(state: StormReview, deps: Deps) -> dict:

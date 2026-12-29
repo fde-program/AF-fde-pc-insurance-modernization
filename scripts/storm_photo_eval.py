@@ -46,14 +46,23 @@ class KnownAnswers:
 
 def full_labels(known: dict) -> dict:
     base = {"view": "unclear", "long_standing_signs": "unclear", "stories": "unclear"}
-    return {**base, "wall": "unclear", **known}
+    return {**base, "wall": "unclear", "confidence": "high", **known}
 
 
-def evaluate(model, known: dict, masked_dir: Path) -> dict:
+def _cost(name: str, tokens: tuple[int, int]) -> float | None:
+    prices = model_prices(name)
+    return None if prices is None else (tokens[0] * prices[0] + tokens[1] * prices[1]) / 1e6
+
+
+def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
+    """Score the first model's labels, and count where each photo ends up: settled by code, by
+    the first model, by the second model (when the first wasn't sure), or with a person."""
     files = facts.storm_files(FIXTURES_DIR / "claims_set")
     owner = {p["photo"]: p["claim_submission"] for p in files["photos"]}
     right, total = defaultdict(int), defaultdict(int)
     tokens_in = tokens_out = 0
+    second_tokens = [0, 0]
+    routes: dict[str, int] = defaultdict(int)
     rows = []
     for pid, expected in known.items():
         if pid.startswith("_"):
@@ -63,20 +72,40 @@ def evaluate(model, known: dict, masked_dir: Path) -> dict:
         checked = photos.load_for_model(pid, masked_dir)
         if "view" in expected and expected["view"] == "too_dark_or_blurred":
             got = {"view": "too_dark_or_blurred"} if photo_look.too_dark(checked.data) else {}
+            routes["code"] += 1
         else:
             reply = model.look(photo_look.prompt_for(part), checked.data, checked.media_type)
             tokens_in += reply.tokens_in or 0
             tokens_out += reply.tokens_out or 0
             got = photo_look.parse_reply(reply.text) or {}
+            if got and not photo_look.needs_second_look(got, frozenset()):
+                routes["first model"] += 1
+            elif got and second is not None:
+                again = second.look(photo_look.prompt_for(part), checked.data, checked.media_type)
+                second_tokens[0] += again.tokens_in or 0
+                second_tokens[1] += again.tokens_out or 0
+                settled = photo_look.parse_reply(again.text)
+                ok = settled is not None and photo_look.settled_by_second_look(settled)
+                routes["second model" if ok else "person"] += 1
+            else:
+                routes["person"] += 1
         for key, value in expected.items():
             label = f"{key}={value}"
             total[label] += 1
             right[label] += got.get(key) == value
         rows.append((pid, part, expected, got))
-    prices = model_prices(model.name)  # priced by the model that made the calls
-    usd = None if prices is None else (tokens_in * prices[0] + tokens_out * prices[1]) / 1_000_000
+    usd = _cost(model.name, (tokens_in, tokens_out))  # priced by the model that made the calls
+    second_usd = _cost(second.name, tuple(second_tokens)) if second is not None else None
     scores = {label: right[label] / total[label] for label in total}
-    return {"rows": rows, "scores": scores, "tokens": (tokens_in, tokens_out), "usd": usd}
+    return {
+        "rows": rows,
+        "scores": scores,
+        "tokens": (tokens_in, tokens_out),
+        "usd": usd,
+        "second_tokens": tuple(second_tokens),
+        "second_usd": second_usd,
+        "routes": dict(routes),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,13 +121,14 @@ def main(argv: list[str] | None = None) -> int:
                 "in your environment, for --live."
             )
             return 1
-        model = deps.model
+        model, second = deps.model, deps.second_model
     else:
+        second = None
         listed = storage.load_agent_inputs(deps.masked_dir)
         model = KnownAnswers(
             {listed[p]: full_labels(v) for p, v in known.items() if not p.startswith("_")}
         )
-    result = evaluate(model, known, deps.masked_dir)
+    result = evaluate(model, known, deps.masked_dir, second)
     untrusted = sorted(
         {label.split("=")[1] for label, s in result["scores"].items() if s < CUTOFF}
         & set(photo_look.LABELS["view"])
@@ -115,6 +145,24 @@ def main(argv: list[str] | None = None) -> int:
         "| Label | Right |",
         "| --- | --- |",
         *[f"| `{label}` | {score:.0%} |" for label, score in sorted(result["scores"].items())],
+        "",
+        "Where each photo ended up: "
+        + ", ".join(f"{route} {n}" for route, n in sorted(result["routes"].items()))
+        + ".",
+        *(
+            [
+                f"Second look `{second.name}`: tokens in/out {result['second_tokens'][0]}/"
+                f"{result['second_tokens'][1]}; cost "
+                + (
+                    "unknown (no price)"
+                    if result["second_usd"] is None
+                    else f"${result['second_usd']:.5f}"
+                )
+                + "."
+            ]
+            if second is not None
+            else []
+        ),
         "",
         f"Views under the {CUTOFF:.0%} cutoff (treated as unclear): {untrusted or 'none'}"
         + ("." if args.live else " in this dry run (the hand labels score themselves; not used)."),

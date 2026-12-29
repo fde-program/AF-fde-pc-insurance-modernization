@@ -62,6 +62,8 @@ class Deps:
     store_path: Path = STORE_PATH
     report_db: Path = storage.STORM_DB  # report.py's and the runner's file
     model: Any = None  # PhotoModel for the cheap look; None = the no-model path
+    second_model: Any = None  # PhotoModel for the second look when the first isn't sure; None =
+    # a photo the first look isn't sure of goes straight to a person
     limits: Limits = field(default_factory=Limits)
     record_runner_usage: bool = True  # tell job_runner about calls it can't meter itself
     trust_file: Path = field(default_factory=lambda: _trust_file())  # labels set on known answers
@@ -85,19 +87,27 @@ def deps_from_env() -> Deps:
     """What the runner gets: the real files, the desk's database, and the model only if asked.
 
     LOSS_DESK_AI=anthropic turns the photo look on through the FDE gateway's Anthropic route
-    (Claude Haiku 5.5, FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY). LOSS_DESK_AI=bedrock turns it on,
+    (Claude Haiku 5.5, FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY), with Claude Sonnet 5.5 as the
+    second look when Haiku isn't sure. LOSS_DESK_AI=bedrock turns it on,
     with BEDROCK_MODEL_ID (default Nova Lite)
     through the desk's LLM client. A model with no price is refused: no model, code checks only.
     """
-    model = None
+    model = second = None
     mode = os.environ.get(AI_SETTING, "off").strip().lower()
     if mode == "anthropic":  # photos through the FDE gateway's Anthropic route (T30)
-        from app.storm_pipeline.photo_look import AnthropicPhotoModel, PhotoModelError
+        from app.storm_pipeline.photo_look import (
+            SECOND_LOOK_MODEL,
+            AnthropicPhotoModel,
+            PhotoModelError,
+        )
 
         try:
             model = AnthropicPhotoModel()
+            second = AnthropicPhotoModel(
+                model=SECOND_LOOK_MODEL
+            )  # Haiku, then Sonnet, then a person
         except PhotoModelError:
-            model = None
+            model = second = None
     elif mode == "bedrock":
         from app.storm_pipeline.photo_look import BedrockPhotoModel, PhotoModelError
 
@@ -105,4 +115,4 @@ def deps_from_env() -> Deps:
             model = BedrockPhotoModel()
         except PhotoModelError:
             model = None
-    return Deps(app_db=Settings.from_env().database_path, model=model)
+    return Deps(app_db=Settings.from_env().database_path, model=model, second_model=second)

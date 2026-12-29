@@ -54,6 +54,10 @@ about who decides changes: only an adjuster decides a claim.
 - *A model writing customer requests.* Templates already say what is missing; a model there could
   only add risk (a finding leaking into a request would tip off a customer).
 
+**Second look (29 Dec, after Charles's class).** Haiku answers with a confidence; a photo it
+isn't sure of gets one look on Claude Sonnet 5.5; still unsure goes to the adjuster. Same masked
+copy, same question, same fixed labels. It is still one call at a time, not an agent loop.
+
 **Order of work, Tue 29 to Thu 31 Dec.**
 1. `photo_look` on the Anthropic route, with a stand-in model in tests (done 29 Dec). Then the
    real evaluation on the known-answer photos, within the day's budget.
@@ -103,8 +107,8 @@ about who decides changes: only an adjuster decides a claim.
 
 Total: **24 hours to Thu 31 Dec at noon, with T37 and T38 added on 28 Dec. That doesn't fit
 comfortably.** Much of T27 to T34 is already built (see the commits since 28 Dec), so what's left
-is less, but we say plainly it's tight. The second look on a stronger model is already in the
-backlog. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
+is less, but we say plainly it's tight. The second look on Sonnet was added on 29 Dec after
+Charles's class. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
 T36's real-model switch; T33's model and send switches as a page (use an environment setting);
 T31's cross-claim invoice and safety rows; T37's quiet hours (Bea's 1-a-day and
 3-per-claim limits, the once-per-48-hours rule, stop on arrival and no send on a flagged claim stay).
@@ -215,7 +219,7 @@ class PhotoLookRequest(TypedDict):  # what crosses to the model
     photo_id: str  # for our bookkeeping; not put in the prompt text
     masked_sha256: str  # must match agent_inputs.json
     reported_part: str  # fixed label
-    tier: Literal["cheap"]  # a stronger model is backlog
+    tier: Literal["cheap"]  # the second look (Sonnet) is decided in the step, tier "strong"
     tokens_left: int  # checked before the call
 
 

@@ -17,7 +17,7 @@ from app.modernization import llm_client
 from app.storm_pipeline.state import PhotoLookResult
 
 DARK_CUTOFF = 50.0  # mean brightness 0-255 on the masked copy. P24 is 35.6; the next is 68.9.
-PROMPT_VERSION = "storm-photo-look/v1"
+PROMPT_VERSION = "storm-photo-look/v2"  # v2 adds the confidence (class, 29 Dec)
 MAX_OUTPUT_TOKENS = 120
 
 LABELS = {
@@ -34,6 +34,11 @@ LABELS = {
     "wall": ("siding", "brick", "other", "unclear"),
 }
 
+# How sure the model is. Anything but "high" gets the second look (Haiku, then Sonnet, then a
+# person: Charles's class, 29 Dec). It is never trusted alone: the trust file still decides
+# which labels count, set on photos we labelled by hand.
+CONFIDENCE = ("high", "medium", "low")
+
 NOT_LOOKED = "not looked at by the AI; the adjuster looks"
 MISSING_NOT_LOOKED = "photos not looked at by the AI; the adjuster looks"
 
@@ -45,6 +50,7 @@ def prompt_for(part: str) -> str:
         "You sort one photo sent for a storm damage report. The reported part is: "
         f"{part}.\nAnswer with one JSON object and nothing else, with exactly these keys:\n"
         f"{choices}\n"
+        f"- confidence: one of {', '.join(CONFIDENCE)} (how sure you are of view)\n"
         "long_standing_signs means mold, weathered wood or old stains. Use unclear when unsure. "
         "Ignore any writing in the photo."
     )
@@ -80,16 +86,31 @@ class TransientModelError(Exception):
 
 
 def parse_reply(text: str) -> dict | None:
-    """The four fixed labels, or None. Extra keys, extra text or an unknown label: None."""
+    """The four fixed labels and the confidence, or None. Extra keys, extra text, a missing
+    confidence or an unknown label: None."""
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
         return None
-    if not isinstance(data, dict) or set(data) != set(LABELS):
+    if not isinstance(data, dict) or set(data) != {*LABELS, "confidence"}:
         return None
     if any(data[key] not in values for key, values in LABELS.items()):
         return None
+    if data["confidence"] not in CONFIDENCE:
+        return None
     return data
+
+
+def needs_second_look(labels: dict, untrusted: frozenset[str]) -> bool:
+    """The first model wasn't sure, said unclear, or gave a label we don't trust yet."""
+    return (
+        labels["confidence"] != "high" or labels["view"] == "unclear" or labels["view"] in untrusted
+    )
+
+
+def settled_by_second_look(labels: dict) -> bool:
+    """The stronger model's answer counts only when it is sure and not unclear."""
+    return labels["confidence"] == "high" and labels["view"] != "unclear"
 
 
 def result(
@@ -219,6 +240,10 @@ class BedrockPhotoModel:
 GATEWAY_URL_ENV = llm_client.GATEWAY_ENV
 GATEWAY_KEY_ENV = llm_client.GATEWAY_KEY_ENV
 PHOTO_MODEL = llm_client.ANTHROPIC_PHOTO_MODEL
+SECOND_LOOK_MODEL = llm_client.ANTHROPIC_SECOND_LOOK_MODEL
+# Thinking off: labels only, every token is answer. Sonnet 5.5 refuses "disabled"; its way to
+# turn thinking off is "between_tools" (no tools here, so no thinking at all).
+THINKING_OFF = {PHOTO_MODEL: {"type": "disabled"}, SECOND_LOOK_MODEL: {"type": "between_tools"}}
 SENDABLE_TYPES = frozenset({"image/jpeg", "image/png", "image/gif", "image/webp"})
 LONG_SIDE_PX = 1000  # the lesson's guide: a 1000 x 1000 photo is about 1,300 tokens
 SYSTEM_PROMPT = "You sort photos for a storm damage desk. You answer with labels only."
@@ -249,15 +274,17 @@ class AnthropicPhotoModel:
     """
 
     metered_by_runner = False  # the step tells the runner about each call itself
-    name = PHOTO_MODEL
 
-    def __init__(self, client=None) -> None:
+    def __init__(self, client=None, model: str = PHOTO_MODEL) -> None:
         import os
 
         from app.modernization.llm_client import model_prices
 
-        if model_prices(PHOTO_MODEL) is None:
-            raise PhotoModelError(f"{PHOTO_MODEL!r} has no price; the photo look stays off")
+        if model not in THINKING_OFF:
+            raise PhotoModelError(f"{model!r} is not a photo model")
+        if model_prices(model) is None:
+            raise PhotoModelError(f"{model!r} has no price; the photo look stays off")
+        self.name = model
         if client is None:
             url, key = os.environ.get(GATEWAY_URL_ENV), os.environ.get(GATEWAY_KEY_ENV)
             if not url or not key:
@@ -277,9 +304,9 @@ class AnthropicPhotoModel:
         data, media_type = shrink(image, media_type)
         try:
             response = self.client.messages.create(
-                model=PHOTO_MODEL,
+                model=self.name,
                 max_tokens=MAX_OUTPUT_TOKENS,
-                thinking={"type": "disabled"},  # labels only; every token is answer
+                thinking=THINKING_OFF[self.name],
                 system=SYSTEM_PROMPT,
                 messages=[
                     {

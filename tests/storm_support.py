@@ -79,6 +79,7 @@ def answer_for(photo_id: str, default: str = "unclear") -> dict:
         "long_standing_signs": known.get("long_standing_signs", "unclear"),
         "stories": known.get("stories", "unclear"),
         "wall": known.get("wall", "unclear"),
+        "confidence": known.get("confidence", "high"),
     }
 
 

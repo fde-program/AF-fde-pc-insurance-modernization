@@ -60,9 +60,13 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
 - **Darkness by code first.** / RB-7811's P24 is too dark (mean brightness 35.6; the next
   darkest of 83 is 68.9). / Paying a model to say "too dark". / Pillow 13.0.0 added. / Cutoff
   50 on the masked copy, P24 caught with no call (test).
-- **Unclear goes to a person; no second look on a stronger model.** / Frank hasn't named that
-  model or its price (now backlog). / A second call. / $0. / "Needs a person" finding and no
-  second call (test).
+- **Haiku, then Sonnet, then a person.** / Charles's class, 29 Dec: low confidence goes to a
+  stronger model, still unsure goes to the adjuster; his ballpark at 1,000 claims a week is about
+  200 files for adjusters with Haiku alone, about 100 with Sonnet. / Sending every unsure photo
+  straight to a person (our first plan), or every photo to Sonnet (about 20 times the price). /
+  About $0.003 a second look, only for photos Haiku isn't sure of. / Sonnet's answer counts only
+  when sure; both unsure, a failed second look or a bad reply goes to a person; no call repeated
+  on a rerun (`tests/test_storm_photo_cascade.py`).
 - **The label cutoff is not yet set on known answers; until it is, no label is trusted.** / Day
   3: set the cutoff by testing on known answers. / Trusting every label before any test (the
   first build did that), and paying for calls whose answers are thrown away. / No photo call is

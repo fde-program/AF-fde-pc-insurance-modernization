@@ -164,7 +164,13 @@ def test_the_photo_look_sends_an_image_block_through_the_llm_client(caplog):
 
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(json.loads(request.content))
-        reply = {"view": "unclear", "long_standing_signs": "no", "stories": "one", "wall": "brick"}
+        reply = {
+            "view": "unclear",
+            "long_standing_signs": "no",
+            "stories": "one",
+            "wall": "brick",
+            "confidence": "low",
+        }
         return httpx.Response(
             200,
             json={

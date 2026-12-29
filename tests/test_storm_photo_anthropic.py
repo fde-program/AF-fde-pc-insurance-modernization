@@ -26,6 +26,7 @@ LABELS = {
     "long_standing_signs": "no",
     "stories": "two_or_more",
     "wall": "siding",
+    "confidence": "high",
 }
 
 
