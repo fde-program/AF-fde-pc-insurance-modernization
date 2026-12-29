@@ -450,8 +450,19 @@ def test_policy_on_the_loss_date_reads_through_coverage_view_and_cleans_the_word
     out = ReviewAssistant(addon_db, "RB-7912").policy_on_loss_date()
     limits = out["as_frozen_when_the_claim_opened"]["limits"]
     assert limits and all("line" in x for x in limits)
-    assert "Exclusions" in out["wording"]
-    assert "Named insured" not in out["wording"] and "JVM-HO-" not in out["wording"]
+    wording = json.dumps(out["wording"])
+    assert "Exclusions" in wording
+    assert "Named insured" not in wording and "JVM-HO-" not in wording
+
+
+def test_a_wording_section_can_be_cited_by_its_own_source(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7912")
+    sections = assistant.policy_on_loss_date()["wording"]
+    exclusions = next(w["source"] for w in sections if "Exclusions" in w["source"])
+    note = assistant.write_note(
+        True, [{"text": "The wording on wear and rot is in this section.", "sources": [exclusions]}]
+    )
+    assert note["points"][0]["sources"] == [exclusions]
 
 
 def test_one_second_look_per_claim_and_none_without_a_model(addon_db):

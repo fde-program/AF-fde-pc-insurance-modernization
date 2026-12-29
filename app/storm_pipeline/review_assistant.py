@@ -77,8 +77,9 @@ How to work:
 - Before flagging, read the later papers that could explain the worry (contractor reports,
   adjuster notes, repair records, replies). A question that no paper contradicts, and that
   you simply couldn't settle, goes in not_known with flag false.
-- Each point says what you found and names its sources (paper ids, claim numbers, work ids, or
-  "policy"). List what you couldn't establish in not_known.
+- Each point says what you found and names its sources (paper ids, claim numbers, work ids,
+  "policy" for limits, or a wording section's source such as "policy:Section I: Exclusions").
+  List what you couldn't establish in not_known.
 - State facts only. Never say what anyone intended. You do not contact anyone; the note goes to
   the adjuster only.
 - Words: """
@@ -221,9 +222,12 @@ class ReviewAssistant:
         return {
             "as_frozen_when_the_claim_opened": coverage,
             "wording": self._wording(),
+            "cite": 'Cite "policy" for the limits, or a section\'s source for its wording.',
         }
 
-    def _wording(self) -> str:
+    def _wording(self) -> list[dict] | str:
+        """The wording sections that matter, each with its own source key to cite, like
+        "policy:Section I: Exclusions"."""
         year = self.view.loss_date[:4]
         number = self.view.policy_number.removeprefix("JVM-")
         doc = POLICY_DOCS / f"JVM-DOC-{number}-{year}.md"
@@ -235,13 +239,15 @@ class ReviewAssistant:
             return (
                 "The policy wording couldn't be cleaned, so it isn't shown; the adjuster reads it."
             )
-        keep, on = [], False
+        sections = []
         for chunk in re.split(r"\n(?=### )", text):
             heading = chunk.splitlines()[0] if chunk else ""
-            on = heading.startswith("### ") and any(s in heading for s in WORDING_SECTIONS)
-            if on:
-                keep.append(chunk.strip())
-        return self.view.redactor.safe("\n\n".join(keep)) or "No wording sections found."
+            if heading.startswith("### ") and any(s in heading for s in WORDING_SECTIONS):
+                source = "policy:" + self.view.redactor.safe(heading[4:].strip())
+                body = self.view.redactor.safe("\n".join(chunk.splitlines()[1:]).strip())
+                sections.append({"source": source, "text": body})
+                self.seen.add(source)
+        return sections or "No wording sections found."
 
     def past_claims(self) -> list[dict]:
         return self.view.past_claims()
