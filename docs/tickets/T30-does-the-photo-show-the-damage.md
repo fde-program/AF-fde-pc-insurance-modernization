@@ -49,6 +49,15 @@ as `unclear` until the prompt is fixed. The model never decides anything; the ad
 list, and a photo with no agreed list is refused. Nadia was told on 29 Dec. The originals stay
 with the adjuster.
 
+**Nadia's three rules (29 Dec, 1:06 PM), each with a test** (`tests/test_storm_photo_nadia.py`):
+- **What the gateway receives:** the masked image and the fixed question, nothing else. No claim
+  number, photo id, name, address, legacy reference or narrative.
+- **What we keep:** only the parsed labels (the verdict), the record key and the token counts. The
+  model's reply is never stored or logged as free text, so it can't repeat a plate or a name. A
+  failure is recorded by its kind only (for example `error:RuntimeError`), never its message.
+- **What the model can do:** mark a photo clear or unclear for a person, with one of the fixed
+  labels. It never changes a claim's state, writes a decision or suggests one.
+
 **Limits and cost.** At most four photo looks a run and the claim's token budget (T33). Results
 are kept by masked SHA-256, so a rerun, a reply or a return job never pays twice. Retry only on
 slow, throttled or dropped calls (2 tries), each counted as spend. A photo is about 1,300 tokens
@@ -96,6 +105,14 @@ them before the cutoff is set. The labels are ours, written down before any mode
 - [ ] Given the report and the replay output, then every photo is listed with who judged it (code,
       model or person).
 - [ ] A timeout then a success counts as two calls in the claim's spend.
+- [ ] Given RB-7811 run through the gateway client (a stand-in that records every request), then
+      each request holds only the image and the fixed question: no claim number, photo id,
+      holder name, address, legacy reference or narrative (Nadia).
+- [ ] Given a model reply that repeats a plate and a name, and a failure whose message does too,
+      then neither appears in any stored record or log line; the failure is kept by its kind only
+      (Nadia).
+- [ ] Given every photo looked at, then no claim's status, decision or reason changes, no decision
+      is written to the audit log, and no finding uses decision wording (Nadia).
 - [ ] An evaluation script runs the known-answer set against the real model once, by hand, with
       the cost printed, and the result is written to `docs/week4/photo-look-evaluation.md`.
 
@@ -110,6 +127,10 @@ them before the cutoff is set. The labels are ours, written down before any mode
   marked complete on that photo's strength.
 
 ## Answered
+
+- Nadia, 29 Dec 1:06 PM: her T28 check stays closed if only the masked copy goes and nothing rides
+  along with it. Her check on the photo-to-model step stays open until the three rules above are
+  in the ticket with a test. They are now.
 
 - Bea, 28 Dec 4:07 PM: the gateway takes photos; check each masked photo against what the customer
   told us, anything unclear to a person, keep the second person checking what gets hidden, and
