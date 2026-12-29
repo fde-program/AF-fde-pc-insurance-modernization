@@ -14,6 +14,15 @@ Monday 28 December, after Frank's first pass. Bea approved T26 to T33, T35 and T
 sent back T34, T36 and T37. She approved the revised T34 and T36 the same day, and sent T37 back
 on its limits (1 request a day per claim, 3 per claim in all); the revised T37 went back to her.
 
+**Changed 29 Dec, after Bea's email "Changes to your storm tickets" (3:26 PM) and Dana's rule update
+(same minute).** Bea asks for two assistants on top of the fixed checks, which all stay: a file
+assistant that gets the file complete (T29, T37) and a review assistant that follows up what doesn't
+add up (T31), kept apart. The review assistant's look-ups from T35 move to Thursday; the adjuster's
+own questions stay on 5 Jan. T36's storm morning moves to 5 Jan. The AI may now read the made-up
+claims, notes and papers with personal details taken out. Design: [two assistants](../week4/assistants.md).
+Each changed ticket has a "Changed 29 Dec" section. T27, T29, T30, T31, T34, T35, T36 and T37 go to Bea
+again on the morning of Wed 30 Dec. T26, T28, T32, T33 and T38 are unchanged.
+
 | Ticket | What it is | Hours | Bea's verdict | Status (28 Dec) |
 | --- | --- | --- | --- | --- |
 | T26 | [Start from what works, and say what doesn't](T26-start-from-what-works.md) | 0.5 | Approved by Bea, 28 Dec | Draft |

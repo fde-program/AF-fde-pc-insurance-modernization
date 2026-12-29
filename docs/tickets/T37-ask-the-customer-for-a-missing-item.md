@@ -9,11 +9,34 @@ for an adjuster.
 
 ## Status
 
-Draft, 28 Dec. New from Dana's Week 4 email (28 Dec, 10:00 AM): "it may ask a customer for a
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** Draft, 28 Dec. New from Dana's Week 4 email (28 Dec, 10:00 AM): "it may ask a customer for a
 missing photo or paper on its own, within limits we set". To Bea for sign-off. Estimate:
 **2.5 hours**. Step 14 in the [step list](../week4/step-list.md). This changes Week 3's rule that
 the assistant sends nothing by itself, so Nadia Haddad (security) gets it to check before it
 ships.
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "your completeness rules and sending limits stay." Her rules 6 and 7 for everyone:
+a policyholder is asked at most once a day and three times in all, in fixed wording. Any other
+question, to them, a contractor or a partner, is drafted and the adjuster sends it. A flagged claim
+gets no requests until an adjuster has looked at it. Design: [two assistants](../week4/assistants.md).
+
+- The file assistant chooses who to ask and for what. Only a fixed-wording request to the
+  policyholder, within the limits, goes by itself. Anything else is a draft for the adjuster.
+- Claims already underway: the assistant reads `cs_storm_history` first (copied into our request
+  records once), so a request sent before the pack counts toward the limits. A claim on hold gets
+  nothing, and the assistant only learns "with the adjuster", never the reason.
+- Real sending and reminders wait for 5 Jan; this week requests go to the local outbox.
+
+New done-when:
+
+- [ ] Given RB-7920 (asked three times), then the policyholder is not asked again and a question to
+      whoever the last answer points to is drafted for the adjuster.
+- [ ] Given RB-7919 (a request out, no answer yet), then nothing is sent today and the result says
+      what it's waiting for, since when, and how many asks are left.
+- [ ] Given RB-7922 (on hold), then nothing is sent or drafted, and no tool of the file assistant
+      returns its `hold_reason`.
 
 ## What changes
 

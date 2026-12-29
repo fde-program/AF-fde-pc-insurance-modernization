@@ -7,10 +7,22 @@ which claims code handles and which go to a person, so that I can budget the nex
 
 ## Status
 
-Draft, 27 Dec. Sent back by Bea 28 Dec 12:42: "bring it in line with T30". Approved by Bea 28 Dec
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** Draft, 27 Dec. Sent back by Bea 28 Dec 12:42: "bring it in line with T30". Approved by Bea 28 Dec
 with no photos going to a model. Photo counts and costs updated 29 Dec after Bea's T30 correction
 (photos now go to the model; Bea: "T34 and T36 stay approved, just update their photo counts and
 costs to match"). Estimate: **1 hour**.
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "I can see what each assistant is for and what it costs a claim." Design: [two assistants](../week4/assistants.md).
+
+- The cost page splits each claim's cost four ways: Haiku photo looks, Sonnet second looks, the file
+  assistant and the review assistant, each with its calls, tokens and look-ups.
+- Measured, not estimated: one claim first (RB-7903), then one add-on folder, then the first 12
+  storm claims. The pack's own estimate is about one cent a claim for both assistants on Haiku; we
+  report what we measure next to it.
+- The three numbers for the readout: files settled by the fixed checks alone, files the assistants
+  finished, and files left for a person to think through.
 
 ## What changes
 

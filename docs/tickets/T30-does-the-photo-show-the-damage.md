@@ -8,12 +8,31 @@ nothing useful, too dark), so that I only chase the photos that need it.
 
 ## Status
 
-Approved by Bea on 28 Dec with no photos going to a model, then **sent back by Bea, 28 Dec 4:07
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** Approved by Bea on 28 Dec with no photos going to a model, then **sent back by Bea, 28 Dec 4:07
 PM**: the gateway does take photos (base64, up to five a request, through the Anthropic route),
 and the storm photos were given to be used. Revised 29 Dec. To Bea again. Estimate: **2 hours**.
 Steps 6, 7 and 8 in the [step list](../week4/step-list.md). The photo look is one of the few steps
 with real judgment, so it is one of the few places a model is used (Charles, 29 Dec: keep agents
 only where there is real judgment; see the [build plan](../week4/build-plan.md)).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Dana, 29 Dec 3:26 PM: the AI may "say what the photo shows and whether it matches the report, and
+leave the adjuster a short note with no personal details in it. Its raw replies stay out of the
+logs." Bea's rule 3: Haiku 5.5 and Sonnet 5.6 are both approved, photos included. Design: [two assistants](../week4/assistants.md).
+
+- The photo look keeps its fixed labels and adds one short note for the adjuster (what the photo
+  shows, and whether it matches the reported part), checked for personal details and decision words
+  before it is kept. Raw replies are still never logged.
+- Sonnet takes a second look when Haiku is unsure, **or when the photo and the papers disagree**
+  (Bea's rule 3). The review assistant may ask for that second look; it is still one look per photo.
+- Each photo is read once and the answer saved. Both assistants read the saved answer, never a new call.
+
+New done-when:
+
+- [ ] Given a photo whose Haiku label is sure but a paper on file says the opposite, then one Sonnet
+      look is made and both answers are kept with the reason for the second look.
+- [ ] Given any note, then it holds no name, street, phone or email, and no decision word.
 
 ## What changes
 

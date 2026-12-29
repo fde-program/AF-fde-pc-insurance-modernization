@@ -8,10 +8,36 @@ nothing.
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec, revised after review; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
 Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "keep every check. When a check leaves a question open, or the photos, papers and
+story don't match, the second assistant follows it up. The adjuster gets a short note on what it
+found, or what cleared it." Design: [two assistants](../week4/assistants.md).
+
+- Every fixed check stays and runs first, with its tests.
+- The **review assistant** takes the open questions. It reads the claim's papers and photos, the
+  policy as it stood that day (T38), older claims on the policy or home (one at a time, reason
+  written first, Bea's rule 2) and the repair records, then writes the adjuster's note: what doesn't
+  match or what cleared it, each point with its source, and what isn't known.
+- It never contacts anyone outside and has no tool to. Its note goes to the adjuster only. It never
+  says what anyone intended, never uses the word fraud, and never asks a model whether a photo is
+  made up.
+- Simpler version: the fixed checks alone. Falls short on RB-7904 and RB-7909 (see the design).
+
+New done-when:
+
+- [ ] Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
+      and the August 2024 repair record as what cleared the two worries.
+- [ ] Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
+      claim's estimate as the two papers that match, with the reason the older claim was opened.
+- [ ] Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
+      about the customer.
+- [ ] Given any note, then no request, draft or customer message is made from it (test).
 
 ## What changes
 

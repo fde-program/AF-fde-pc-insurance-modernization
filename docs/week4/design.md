@@ -8,7 +8,8 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
 
 ## Shape
 
-- **A fixed LangGraph graph, no agent overnight.** / Frank: each file complete and anything odd
+- **Changed 29 Dec (Bea): fixed checks first, then two assistants.** / Bea: "it leaves my people doing the thinking on the hard files"; every file misses something different and one paper says which to open next. / The fixed graph alone (Bea's 28 Dec approval), falls short on RB-7905, RB-7911, RB-7904, RB-7909. / About one cent a claim on Haiku (pack estimate, to be measured), at most 15 look-ups each. / The file assistant never sees doubts or older claims; the review assistant can't contact anyone. Details: [assistants.md](assistants.md).
+- **Before 29 Dec: a fixed LangGraph graph, no agent overnight.** / Frank: each file complete and anything odd
   flagged before an adjuster opens it; the steps and their order are known. / An agent choosing
   tools per claim (routes would live in a model's reply). / 16 nodes, all plain code but one. /
   Every route is an edge or conditional edge, printed to `storm-graph.md`; a test fails if the

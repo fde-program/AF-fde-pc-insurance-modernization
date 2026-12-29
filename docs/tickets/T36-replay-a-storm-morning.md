@@ -8,10 +8,16 @@ adjuster's page before anyone opens them.
 
 ## Status
 
-Draft, 27 Dec; Frank's answers folded in 28 Dec. Approved by Bea 28 Dec. Photo counts and costs
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** Draft, 27 Dec; Frank's answers folded in 28 Dec. Approved by Bea 28 Dec. Photo counts and costs
 updated 29 Dec after Bea's T30 correction (photos now go to the model). Estimate: **2 hours**. In the pull
 request due Thu 31 Dec at noon (Fri 1 Jan is a day off). Shown at the demo on Mon 4 Jan. Uses every step in the
 [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "T36's storm morning can wait." Moved to Tue 5 Jan with real sending, reminders,
+a full storm night and the side-by-side comparison of designs. For Thursday the run is the first 12
+storm claims start to finish, then the 28 practice files (see T27 and T34).
 
 ## What changes
 

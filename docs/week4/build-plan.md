@@ -5,6 +5,41 @@ auto-send within limits, T38 policy on the loss date), waiting on Bea's sign-off
 order, Mon 28 to Thu 31 Dec; the pull request to main is due Thu 31 Dec at noon. Steps and
 marks: [step list](step-list.md). Tickets: [T26 to T38](../tickets/README.md).
 
+## Bea's two assistants (29 Dec, 3:26 PM): what changes in the build
+
+Bea's email replaces "no agent in the overnight run": the fixed checks stay and run first, then two
+assistants take what they can't settle. Design and rules: [assistants.md](assistants.md). Dana's
+update the same minute lets the AI read claims, notes and papers once personal details are out.
+The client's add-on pack (26 claims in labelled folders, `fixtures/storm_addon/`) is loaded and is
+our test set; the folder names and pages never reach the assistants.
+
+**Order of work, Wed 30 to Thu 31 Dec noon.**
+
+| Order | What | Hours | Lands in |
+| --- | --- | --- | --- |
+| 1 | Changed tickets to Bea (morning) | done 29 Dec | this branch, email |
+| 2 | Personal details out of paper text, with the every-tool test | 1.5 | `app/storm_pipeline/redact.py` |
+| 3 | Read the add-on tables (`cs_storm_*`, `evidence`), copy `cs_storm_history` into our request records once | 1 | `app/storm_pipeline/addon.py` |
+| 4 | File assistant: tools, 15 look-up cap, stop reasons, saved-answer tests on folders 1, 2 and 7 | 3 | `app/storm_pipeline/file_assistant.py` |
+| 5 | Review assistant: tools incl. T35 look-ups, note, saved-answer tests on folders 3, 4 and 5 | 3.5 | `app/storm_pipeline/review_assistant.py` |
+| 6 | Graph: the two steps after the fixed checks, the printed diagram | 1 | `graph.py`, `storm-graph.md` |
+| 7 | Real runs: RB-7903 first, then one folder, then the first 12 claims and the 28 practice files | 1 | by hand |
+| 8 | T34 cost page from the real runs, four-way split | 0.5 | `storm-cost.md` |
+| 9 | Pull request Design part, readout, deck; review pass and Codex | 2 | PR #93 |
+
+Total about **13.5 hours** from Wednesday morning to Thursday noon. That is more than fits.
+
+**What I'd move to make Thursday noon (for Bea).**
+1. T36's storm morning, real sending, reminders, a full storm night and the side-by-side design
+   comparison: 5 Jan (Bea already allows this).
+2. T35's question box and reject-with-reason: 5 Jan (Bea allows this). Its look-ups come Thursday.
+3. Folder 6 (no labels) and the rest of the 26 add-on claims beyond folders 1 to 5 and 7: run if
+   there's time; the pack says all 26 aren't needed.
+4. T33's model and send switches as a page: an environment setting instead.
+5. If still behind on Wednesday evening: the review assistant ships with older claims and repair
+   records but without the Sonnet second look on photo-paper disagreements (Haiku's unsure cases
+   still go to Sonnet).
+
 ## Where a model is used (29 Dec, after Charles's answer)
 
 Charles's class on 29 Dec talked about a supervisor and several agents, each with its own tools.

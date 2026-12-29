@@ -80,7 +80,9 @@ test can see which steps ran, not only the final answer.
 | 18 | **A rejected finding goes back.** It returns to the step that wrote it with the reason, at most twice; the third time it stays with the adjuster. | code | `report.py` already queues it as a `return` job; the graph routes it by `payload["step"]`. |
 | 19 | **Adjuster questions a flagged claim** (due Tue 5 Jan, T35). The adjuster asks follow-ups about a flag; the assistant reads records to answer. | agent | Kept, see below. |
 
-There is **no agent in the overnight run.** Steps 1 to 18 are a fixed graph. When a route takes
+**Changed 29 Dec (Bea, 3:26 PM): two assistants now run after the fixed steps.** Bea approved "no agent in the overnight run" on 28 Dec and changed it on 29 Dec, because it left her people doing the thinking on the hard files. Steps 1 to 18 stay a fixed graph and run first. A file they can't settle goes to the file assistant (getting it complete) and the review assistant (what doesn't add up), kept apart; see [assistants.md](assistants.md). The text below is the 28 Dec version.
+
+Before 29 Dec: there was **no agent in the overnight run.** Steps 1 to 18 are a fixed graph. When a route takes
 images it makes one model call per photo; this week it makes none (0 photo calls, $0, T30 and T34). The only agent is step 19, and it only reads.
 
 ## The agent we kept, and the simpler versions we ruled out
