@@ -301,6 +301,8 @@ class AnthropicPhotoModel:
             anthropic.APITimeoutError,
             anthropic.APIConnectionError,
             anthropic.InternalServerError,
+            anthropic.OverloadedError,  # 529: busy, worth one more try
+            anthropic.ServiceUnavailableError,
         ) as error:
             raise TransientModelError(type(error).__name__) from None
         text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")

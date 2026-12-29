@@ -94,8 +94,13 @@ def test_a_small_photo_goes_as_it_is():
     [
         anthropic.APITimeoutError(request=httpx2.Request("POST", "https://gateway.test")),
         anthropic.APIConnectionError(request=httpx2.Request("POST", "https://gateway.test")),
+        anthropic.OverloadedError(
+            "overloaded",
+            response=httpx2.Response(529, request=httpx2.Request("POST", "https://gateway.test")),
+            body=None,
+        ),
     ],
-    ids=["timeout", "connection"],
+    ids=["timeout", "connection", "overloaded"],
 )
 def test_a_slow_or_dropped_call_is_worth_one_more_try(error):
     model, _ = _model(error=error)
