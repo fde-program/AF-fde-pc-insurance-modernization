@@ -1,0 +1,14 @@
+{
+ "untrusted_views": [],
+ "scores": {
+  "view=too_dark_or_blurred": 1.0,
+  "view=shows_reported_damage": 1.0,
+  "long_standing_signs=no": 1.0,
+  "wall=siding": 1.0,
+  "view=shows_other_damage": 1.0,
+  "view=shows_part_no_damage": 1.0,
+  "long_standing_signs=yes": 1.0,
+  "stories=one": 1.0,
+  "wall=brick": 1.0
+ }
+}

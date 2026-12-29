@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections import defaultdict
 from datetime import date
@@ -42,6 +43,17 @@ class KnownAnswers:
     def look(self, prompt, image, media_type):
         labels = self.by_sha[storage.sha256_bytes(image)]
         return photo_look.ModelReply(json.dumps(labels), 0, 0)
+
+
+def _load_dotenv(path: Path = PROJECT_ROOT / ".env") -> None:
+    """Live runs read the gateway settings from .env, as scripts/ask_claim.py does. Values are
+    never printed; a setting already in the environment wins."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip() and not key.startswith("#") and value.strip():
+            os.environ.setdefault(key.strip(), value.strip())
 
 
 def full_labels(known: dict) -> dict:
@@ -112,6 +124,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--live", action="store_true", help="use the real model (costs money)")
     args = parser.parse_args(argv)
+    if args.live:
+        _load_dotenv()
     deps = deps_from_env()
     known = json.loads(KNOWN.read_text(encoding="utf-8"))
     if args.live:

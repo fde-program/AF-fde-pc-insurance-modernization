@@ -53,6 +53,13 @@ costs to match"). Estimate: **1 hour**.
 - The one real run of the known-answer photos (T30's evaluation, by hand, within the day's
   budget) replaces these estimates with measured figures.
 
+## Measured (29 Dec, the real run on 9 hand-labelled photos)
+
+- Haiku 5.5: about 1,000 tokens in and 50 out a photo, about $0.00013.
+- Sonnet 5.6 (second look): about 1,000 in and 170 out, about $0.004 at the assumed price.
+- Of 9 photos: code 1, Haiku 5, Sonnet 1, a person 2. Whole run: about $0.012
+  ([evaluation](../week4/photo-look-evaluation.md)). The estimates above hold.
+
 ## Done when
 
 - [ ] Given a replay of the 12 claims with a stand-in model that reports token counts, when the

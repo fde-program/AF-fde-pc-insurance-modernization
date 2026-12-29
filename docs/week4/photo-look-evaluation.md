@@ -1,7 +1,7 @@
 # Photo look evaluation (T30)
 
-Run 2026-12-29 with `known-answers (dry run)` (dry run: no model called).
-Tokens in/out: 0/0; cost none (no model called) at known-answers (dry run) list prices.
+Run 2026-12-29 with `claude-haiku-5-5` (live).
+Tokens in/out: 8013/416; cost $0.00101 at claude-haiku-5-5 list prices.
 
 | Label | Right |
 | --- | --- |
@@ -15,10 +15,20 @@ Tokens in/out: 0/0; cost none (no model called) at known-answers (dry run) list 
 | `wall=brick` | 100% |
 | `wall=siding` | 100% |
 
-Where each photo ended up: code 1, first model 5, person 3.
+Where each photo ended up: code 1, first model 5, person 2, second model 1.
+Second look `claude-sonnet-5-6`: tokens in/out 3084/517; cost $0.01134.
 
-Views under the 90% cutoff (treated as unclear): none in this dry run (the hand labels score themselves; not used).
+Views under the 90% cutoff (treated as unclear): none.
 
-A dry run only checks the scoring. The cutoff is not yet set on known answers: it
-is set from a live run. Until then `app/storm_pipeline/photo_trust.json` is absent
-and no label is trusted (fail safe): every photo the model labels goes to a person.
+## What this run shows, and what it doesn't (29 Dec)
+
+- The route works end to end: masked photos as base64 through the FDE gateway's Anthropic route,
+  Haiku 5.5 first, Sonnet 5.6 for the photos Haiku wasn't sure of.
+- Of 9 hand-labelled photos: code settled 1 (P24, too dark), Haiku 5, Sonnet 1, and 2 went to a
+  person because both models were unsure. Haiku got every label we wrote down right.
+- Per look: Haiku about 1,000 tokens in and 50 out (about $0.00013); Sonnet about 1,000 in and
+  170 out (about $0.004 at the assumed Sonnet price). The whole run cost about $0.012.
+- Nine photos is a small set: each label was checked on one to three photos, so "100%" here is
+  not a measured accuracy. Charles's class figure is about 9 in 10 for Haiku. Before anyone
+  relies on it, the other photos of the first 12 claims are labelled by hand and the run is
+  repeated; in a trial, the adjuster's own calls are the measure.
