@@ -8,7 +8,8 @@ once personal details are taken out in code first. This module is that step.
   when there are several, numbered in name order so the same claim always reads the same).
 - The claim's street address, any other street address, phone numbers, email addresses and
   policy numbers become ``[address]``, ``[phone]``, ``[email]``, ``[policy]``.
-- AS400 case references are removed outright (``AS400-000000`` included: it means "unknown").
+- AS400 case references are removed outright (``AS400-000000`` included: it means "unknown"),
+  and the archive's "[AS400 DMS migration ...]" stamp reads "[from the old system]".
 
 ``Redactor.check`` fails closed: every tool calls it on what it returns, so a new paper format
 that slips past the cleaning stops the tool instead of reaching the model.
@@ -24,6 +25,9 @@ from dataclasses import dataclass
 
 from app.modernization.evidence_prompt import AS400_REF, EMAIL, PHONE
 
+# The archive's migration stamp ("[AS400 DMS migration 2026-01-15]") is not a case reference,
+# but it names the old system's id space, so it goes the same way.
+MIGRATION_TAG = re.compile(r"\[\s*AS\s*/?\s*400\b[^\]]*\]", re.IGNORECASE)
 POLICY = re.compile(r"\bJVM-HO-\d+\b", re.IGNORECASE)
 STREET_WORDS = (
     "Street|St|Road|Rd|Lane|Ln|Avenue|Ave|Drive|Dr|Court|Ct|Way|Boulevard|Blvd|Place|Pl"
@@ -94,6 +98,7 @@ class Redactor:
 
     def clean(self, text: str | None) -> str:
         text = text or ""
+        text = MIGRATION_TAG.sub("[from the old system]", text)
         text = AS400_REF.sub("", text)
         text = EMAIL.sub("[email]", text)
         text = PHONE.sub("[phone]", text)

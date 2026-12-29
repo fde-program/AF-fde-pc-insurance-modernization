@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.config import Settings
 from app.db import connect
-from app.seed import seed_database
 from app.storm_pipeline.redact import RedactionLeft, Redactor, redactor_for
-from scripts import claims_set, storm_addon
 
 
 def a_redactor() -> Redactor:
@@ -58,6 +55,11 @@ def test_address_phone_email_policy_and_as400_come_out():
     assert "[phone]" in text and "[email]" in text and text.count("[policy]") == 2
 
 
+def test_the_archive_migration_stamp_reads_as_the_old_system():
+    text = a_redactor().safe("[AS400 DMS migration 2026-01-15] Estimate from Tallgrass Roofing.")
+    assert text == "[from the old system] Estimate from Tallgrass Roofing."
+
+
 def test_lower_case_words_that_match_a_name_part_stay():
     holder = Redactor(
         holder_name="Avery Hill",
@@ -79,16 +81,6 @@ def test_restore_puts_business_names_back_but_never_the_policyholder():
     redactor = a_redactor()
     note = redactor.restore("[contractor 1] cleared it for [policyholder]; [partner] filed.")
     assert note == "Dorrin Haulage cleared it for [policyholder]; Saddle Creek Home Assist filed."
-
-
-@pytest.fixture(scope="module")
-def addon_db(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("redact")
-    settings = Settings(database_path=folder / "desk.db", outbox_ledger_path=folder / "ledger.log")
-    seed_database(settings.database_path)
-    claims_set.load(settings, claims_set.DEFAULT_SET)
-    storm_addon.load(settings)
-    return settings.database_path
 
 
 def test_every_addon_text_comes_out_clean(addon_db):

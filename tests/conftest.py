@@ -55,4 +55,5 @@ def csrf_from(response) -> str:
 
 
 # Week 4 storm tests: session fixtures with temp masked photos and a loaded desk database.
+from tests.addon_support import addon_db  # noqa: E402, F401
 from tests.storm_support import desk_db, masked12  # noqa: E402, F401
