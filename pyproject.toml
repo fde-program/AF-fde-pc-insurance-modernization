@@ -17,6 +17,7 @@ dependencies = [
   "langgraph-checkpoint-sqlite>=3,<4",
   "opentelemetry-api>=1.45",
   "pillow==13.0.0",
+  "anthropic>=1,<2",
 ]
 
 [dependency-groups]

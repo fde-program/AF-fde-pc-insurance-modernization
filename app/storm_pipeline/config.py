@@ -84,11 +84,21 @@ def _trust_file() -> Path:
 def deps_from_env() -> Deps:
     """What the runner gets: the real files, the desk's database, and the model only if asked.
 
-    LOSS_DESK_AI=bedrock turns the photo look on, with BEDROCK_MODEL_ID (default Nova Lite)
+    LOSS_DESK_AI=anthropic turns the photo look on through the FDE gateway's Anthropic route
+    (Claude Haiku 5.5, FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY). LOSS_DESK_AI=bedrock turns it on,
+    with BEDROCK_MODEL_ID (default Nova Lite)
     through the desk's LLM client. A model with no price is refused: no model, code checks only.
     """
     model = None
-    if os.environ.get(AI_SETTING, "off").strip().lower() == "bedrock":
+    mode = os.environ.get(AI_SETTING, "off").strip().lower()
+    if mode == "anthropic":  # photos through the FDE gateway's Anthropic route (T30)
+        from app.storm_pipeline.photo_look import AnthropicPhotoModel, PhotoModelError
+
+        try:
+            model = AnthropicPhotoModel()
+        except PhotoModelError:
+            model = None
+    elif mode == "bedrock":
         from app.storm_pipeline.photo_look import BedrockPhotoModel, PhotoModelError
 
         try:

@@ -43,6 +43,7 @@ DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # the app won't call it: a wrong price would misreport spend against the daily cap.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
     NOVA_LITE: (0.06, 0.24),  # Nova Lite list price; check before any real spend
+    "claude-haiku-5-5": (0.10, 0.50),  # Anthropic list price, prompts up to 100K tokens
 }
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
 MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this

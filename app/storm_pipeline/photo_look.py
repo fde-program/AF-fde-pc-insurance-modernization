@@ -212,3 +212,99 @@ class BedrockPhotoModel:
         except RejectedReply as error:  # billed but unusable: no text or no token counts
             return ModelReply("", error.input_tokens, error.output_tokens)
         return ModelReply(answer.text, answer.input_tokens, answer.output_tokens)
+
+
+GATEWAY_URL_ENV = "FDE_GATEWAY_BASE_URL"  # names only; the values are read at call time
+GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"
+PHOTO_MODEL = "claude-haiku-5-5"
+LONG_SIDE_PX = 1000  # the lesson's guide: a 1000 x 1000 photo is about 1,300 tokens
+SYSTEM_PROMPT = "You sort photos for a storm damage desk. You answer with labels only."
+
+
+def shrink(image: bytes, media_type: str, long_side: int = LONG_SIDE_PX) -> tuple[bytes, str]:
+    """The masked copy, at most `long_side` px on its longer side, as JPEG. Smaller is cheaper,
+    and the labels don't need more. A photo already small enough is sent as it is."""
+    from PIL import Image
+
+    with Image.open(io.BytesIO(image)) as photo:
+        if max(photo.size) <= long_side:
+            return image, media_type
+        photo.thumbnail((long_side, long_side))
+        out = io.BytesIO()
+        photo.convert("RGB").save(out, format="JPEG", quality=85)
+    return out.getvalue(), "image/jpeg"
+
+
+class AnthropicPhotoModel:
+    """The photo look through the FDE gateway's Anthropic route (Bea, 28 Dec: the gateway takes
+    photos as base64; the Bedrock Converse route takes text only).
+
+    Only the masked copy goes, shrunk, with the one fixed prompt from prompt_for(part): no name,
+    address, claim story or paper text. One try per call (max_retries=0): the graph's own loop
+    (Limits.model_tries) is the only retry. Never used in tests with a real key.
+    """
+
+    metered_by_runner = False  # the step tells the runner about each call itself
+    name = PHOTO_MODEL
+
+    def __init__(self, client=None) -> None:
+        import os
+
+        from app.modernization.llm_client import model_prices
+
+        if model_prices(PHOTO_MODEL) is None:
+            raise PhotoModelError(f"{PHOTO_MODEL!r} has no price; the photo look stays off")
+        if client is None:
+            url, key = os.environ.get(GATEWAY_URL_ENV), os.environ.get(GATEWAY_KEY_ENV)
+            if not url or not key:
+                raise PhotoModelError(f"{GATEWAY_URL_ENV} or {GATEWAY_KEY_ENV} is not set")
+            import anthropic
+
+            client = anthropic.Anthropic(
+                base_url=url.rstrip("/"), api_key=key, max_retries=0, timeout=30.0
+            )
+        self.client = client
+
+    def look(self, prompt: str, image: bytes, media_type: str) -> ModelReply:
+        import base64
+
+        import anthropic
+
+        data, media_type = shrink(image, media_type)
+        try:
+            response = self.client.messages.create(
+                model=PHOTO_MODEL,
+                max_tokens=MAX_OUTPUT_TOKENS,
+                thinking={"type": "disabled"},  # labels only; every token is answer
+                system=SYSTEM_PROMPT,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": media_type,
+                                    "data": base64.standard_b64encode(data).decode("ascii"),
+                                },
+                            },
+                            {"type": "text", "text": prompt},
+                        ],
+                    }
+                ],
+            )
+        except (
+            anthropic.RateLimitError,
+            anthropic.APITimeoutError,
+            anthropic.APIConnectionError,
+            anthropic.InternalServerError,
+        ) as error:
+            raise TransientModelError(type(error).__name__) from None
+        text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+        usage = getattr(response, "usage", None)
+        return ModelReply(
+            text.strip(),
+            getattr(usage, "input_tokens", None),
+            getattr(usage, "output_tokens", None),
+        )
