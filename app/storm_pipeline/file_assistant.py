@@ -53,8 +53,9 @@ How to work:
   file_papers, then read_papers (ask for the papers you need together, up to five at once).
 - A paper often says who has what. Ask the person who has it, for one named thing.
 - Never ask the policyholder for something they have said they no longer have.
-- If something only looks missing but a paper or picture already shows it, ask nobody, and
-  finish ready, naming those papers in found_in.
+- If something only looks missing but a paper or picture already shows it, ask nobody. Finish
+  ready, naming those papers in found_in; if missing_by_rule still lists it, finish to_adjuster
+  with those papers in found_in instead.
 - If a request is already out and not answered, finish waiting: say what and since when.
 - If the file is on hold, decided, or you can't tell, finish to_adjuster with the reason.
 - draft_request makes one request. To the policyholder use item, worded exactly like
@@ -232,10 +233,12 @@ class FileAssistant:
         found = list(found_in or [])
         if any(paper not in known for paper in found):
             raise ToolRefused("found_in may only name papers listed by file_papers.")
-        if outcome == "ready" and self.missing_by_rule()["missing"] and not found:
+        if outcome == "ready" and self.missing_by_rule()["missing"]:
+            # Strict: code can't tell whether a named paper really stands in for a missing item,
+            # so a file the rules still find short goes to the adjuster with the papers named.
             raise ToolRefused(
-                "The rules still find something missing. Name the papers that show it in"
-                " found_in, or finish waiting or to_adjuster."
+                "The rules still find something missing, so the file can't be ready. Finish"
+                " to_adjuster and name the papers you think show it in found_in, or waiting."
             )
         if outcome == "waiting" and not (waiting_for or self.drafts):
             raise ToolRefused("Say what you're waiting for, and since when, in waiting_for.")

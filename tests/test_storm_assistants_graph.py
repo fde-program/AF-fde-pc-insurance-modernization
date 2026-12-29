@@ -73,6 +73,7 @@ def test_both_assistants_run_side_by_side_and_their_calls_are_recorded(addon_db,
     state = run_claim(deps(addon_db, tmp_path, model), "RB-7909")
     assert {"file_assistant", "review_assistant"} <= set(state["steps_ran"])
     assert state["steps_ran"][-1] == "adjuster_page"
+    assert state["steps_ran"].count("adjuster_page") == 1  # one page write, after both
     calls = Store(tmp_path / "pipeline.sqlite").calls("RB-7909")
     assert {c["step"] for c in calls} == {"file_assistant", "review_assistant"}
     assert all(c["tokens_in"] and c["model"] == "claude-haiku-5-5" for c in calls)

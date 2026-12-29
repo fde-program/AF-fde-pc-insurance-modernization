@@ -499,3 +499,17 @@ def test_the_budget_is_checked_before_every_call_even_after_a_reminder():
     tools = [ToolSpec("finish", "", {"type": "object", "properties": {}}, lambda: {}, final=True)]
     run = assistant_loop.run_assistant(Hungry(), "s", "o", tools, token_budget=1000)
     assert run.stop == assistant_loop.OVER_BUDGET and Hungry.calls == 1
+
+
+def test_a_file_the_rules_find_short_is_never_ready(addon_db):
+    assistant = FileAssistant(addon_db, "RB-7922", held=False)
+    assert assistant.missing_by_rule()["missing"]
+    model = SavedAnswers(
+        [
+            [("file_papers", {})],
+            [("finish", {"outcome": "ready", "why": "It's there.", "found_in": ["JVM-EV-270044"]})],
+        ]
+    )
+    result = assistant.run(model)
+    assert any("can't be ready" in e for e in errors(model))
+    assert result.outcome == "to_adjuster"
