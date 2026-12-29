@@ -67,9 +67,13 @@ def _cost(name: str, tokens: tuple[int, int]) -> float | None:
     return None if prices is None else (tokens[0] * prices[0] + tokens[1] * prices[1]) / 1e6
 
 
-def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
+def evaluate(
+    model, known: dict, masked_dir: Path, second=None, untrusted: frozenset[str] | None = None
+) -> dict:
     """Score the first model's labels, and count where each photo ends up: settled by code, by
     the first model, by the second model (when the first wasn't sure), or with a person."""
+    # Routes follow the policy the graph runs with: the trust file as it stands before this run.
+    untrusted = photo_look.untrusted_views() if untrusted is None else untrusted
     files = facts.storm_files(FIXTURES_DIR / "claims_set")
     owner = {p["photo"]: p["claim_submission"] for p in files["photos"]}
     right, total = defaultdict(int), defaultdict(int)
@@ -91,14 +95,16 @@ def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
             tokens_in += reply.tokens_in or 0
             tokens_out += reply.tokens_out or 0
             got = photo_look.parse_reply(reply.text) or {}
-            if got and not photo_look.needs_second_look(got, frozenset()):
+            if got and not photo_look.needs_second_look(got, untrusted):
                 routes["first model"] += 1
             elif got and second is not None:
                 again = second.look(photo_look.prompt_for(part), checked.data, checked.media_type)
                 second_tokens[0] += again.tokens_in or 0
                 second_tokens[1] += again.tokens_out or 0
                 settled = photo_look.parse_reply(again.text)
-                ok = settled is not None and photo_look.settled_by_second_look(settled, got)
+                ok = settled is not None and photo_look.settled_by_second_look(
+                    settled, got, untrusted
+                )
                 routes["second model" if ok else "person"] += 1
             else:
                 routes["person"] += 1

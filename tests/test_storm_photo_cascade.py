@@ -175,3 +175,20 @@ def test_the_committed_trust_file_trusts_no_label_on_haiku_alone_yet():
 
     untrusted = photo_look.untrusted_views()
     assert untrusted == frozenset(v for v in photo_look.LABELS["view"] if v != "unclear")
+
+
+def test_the_evaluation_routes_photos_by_the_same_trust_rule_as_the_graph(masked12):
+    from scripts.storm_photo_eval import KNOWN, evaluate, full_labels
+
+    known = json.loads(KNOWN.read_text())
+    sure = FakeModel(
+        masked12[0],
+        answers={p: full_labels(v) for p, v in known.items() if not p.startswith("_")},
+    )
+    strong = FakeModel(masked12[0], name="fake-strong")
+    every_view = frozenset({"shows_reported_damage", "shows_other_damage", "shows_part_no_damage"})
+    trusting = evaluate(sure, known, masked12[0], strong, untrusted=frozenset())
+    wary = evaluate(sure, known, masked12[0], strong, untrusted=every_view)
+    assert trusting["routes"].get("second model", 0) + trusting["routes"].get("person", 0) < (
+        wary["routes"].get("second model", 0) + wary["routes"].get("person", 0)
+    )
