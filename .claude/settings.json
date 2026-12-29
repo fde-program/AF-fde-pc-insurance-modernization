@@ -9,10 +9,14 @@
     ],
     "deny": [
       "Read(.env)",
-      "Read(.env.*)",
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.env.production)",
       "Read(~/.aws/**)",
       "Edit(.env)",
-      "Edit(.env.*)"
+      "Edit(.env.local)",
+      "Edit(.env.*.local)",
+      "Edit(.env.production)"
     ],
     "ask": [
       "Bash(git push *)"
