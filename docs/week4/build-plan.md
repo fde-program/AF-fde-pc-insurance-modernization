@@ -5,6 +5,62 @@ auto-send within limits, T38 policy on the loss date), waiting on Bea's sign-off
 order, Mon 28 to Thu 31 Dec; the pull request to main is due Thu 31 Dec at noon. Steps and
 marks: [step list](step-list.md). Tickets: [T26 to T38](../tickets/README.md).
 
+## The agent split (29 Dec, after Charles's class)
+
+Charles, 29 Dec: this week has to be a real multi-agent system. Each agent has its own tools, and
+the work for the customer is kept apart from the internal review. Bea, 28 Dec 4:07 PM: the
+gateway does take photos (base64, up to five a request, through the Anthropic route), so T30
+checks each masked photo against what the customer reported. These two changes reshape the graph.
+Nothing about who decides changes: only an adjuster decides a claim.
+
+**The plain-code checks stay as they are. They become the agents' tools.** Every check Bea
+approved (T29 complete, T31 flags, T33 limits, T37 limits, T38 loss date) keeps its code and its
+tests. What changes is who calls it: an agent picks which tools to run for this claim and event,
+and plain code still owns every rule, limit and write.
+
+| Agent | Faces | Its tools, and only these | Returns | Tickets |
+| --- | --- | --- | --- | --- |
+| **Supervisor** | Nobody (plain code) | none: a LangGraph router on the event kind and the agents' typed results | which agent runs next; everything ends on the adjuster's page | T27, T32, T33 |
+| **Intake agent** | Internal | `load_claim_facts`, `policy_on_loss_date`, `photo_gate`, `list_missing` | `IntakeResult`: part, policy document id, masked photo ids, missing items | T29, T38, T28 |
+| **Consistency agent** | Internal only, never the customer | `paper_checks`, `history_checks`, `photo_facts` (dates, same picture), `photo_quality`, `look_at_photo` (the model, masked copy only), `compare_photo_to_report`, `instruction_like_text`, `safety_first` | `Findings`: each with its source id, never quoting customer or paper text | T30, T31 |
+| **Customer request agent** | The customer | `draft_from_template`, `check_request_limits` (1 a day, 3 per claim, 48 hours, quiet hours, no send on a decided, held or flagged claim), `send_once` | `RequestResult`: sent, held back (with the rule) or needs a check | T37 |
+
+**Separation, proved by tests.**
+- The three tool lists don't overlap (test).
+- The customer request agent sees only `RequestView` (submission id and missing items). It never sees a finding, a flag, a past claim, coverage or a hold.
+- The consistency agent has no tool that writes to a customer.
+- Paper and message text never reach any model. The consistency agent's prompt holds structured fields, ids and the masked photo only.
+
+**The model.**
+- Claude Haiku 5.5 through the FDE gateway's Anthropic route: `ChatAnthropic` with `base_url=FDE_GATEWAY_BASE_URL` and `api_key=FDE_GATEWAY_KEY`, as Wednesday's lesson shows.
+- Photos go as base64, at most five in a request, shrunk so the long side is at most 1000 px (about 1,300 tokens each).
+- With the model off, each agent runs its tools in a fixed order, the same as today's graph. So the tests, the replay and the demo still cost nothing and give the same result every time.
+
+**Limits on each agent.**
+- A step limit on each agent's tool loop (8 tool calls). Hitting it sends the claim to a person.
+- The claim's token budget (T33), and at most four photo looks a run.
+- Anything unclear goes to a person.
+
+**What this changes in the tickets.**
+- T27: the graph is a supervisor and three agents. "No agent overnight" no longer holds.
+- T30: photos go to the model.
+- T31: the checks are the consistency agent's tools.
+- T34 and T36: the photo counts and costs change.
+- Bea re-reads T27, T30, T31, T34 and T36.
+- Nadia hears before the first photo goes out (she asked, 28 Dec).
+
+**What we argued against (for the readout).**
+- *One agent with every tool.* About 15 tools in one loop. Worse, the tools that write to a customer would sit next to the fraud checks, so a flag could leak into a request and tip off a customer.
+- *All plain code, as we first planned.* It can't read a photo, and it can't choose which checks a claim needs. It also isn't the multi-agent system this week asks for.
+- *Agents that talk to each other freely.* The supervisor passes typed results only, so each agent sees just what it needs.
+
+**Order of work, Tue 29 to Thu 31 Dec.**
+1. `look_at_photo` on the Anthropic route, with a stand-in model in tests. Then the real eval on the 28 masked photos, within the $1 a day.
+2. The three agents as LangGraph subgraphs with their own tools. The supervisor routes between them.
+3. Tests: tool lists don't overlap; each agent's input view; the model-off path matches today's results; a step limit sends the claim to a person.
+4. Tickets T27, T30, T31, T34 and T36 to Bea; the design doc and the step list updated; a note to Nadia.
+5. Codex, push, and pull request #93 updated.
+
 ## Before anything else
 
 1. **Done: the suite was red after the Week 4 pack.** Nine tests in `tests/test_claims_set.py`
