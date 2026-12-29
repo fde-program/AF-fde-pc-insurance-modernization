@@ -24,3 +24,24 @@ try counted), and the runner's own per-claim spend is kept the same.
 - Total for these 12 claims: $0.00383; 12 of them made model calls.
 - Average per claim: $0.00032. A storm of 100 claims at that average: $0.03190.
 - Worst case per claim at the 20,000-token cap (all of it priced as output): $0.0048; 100 claims all at the cap: $0.48.
+
+## The two assistants on the add-on files (measured 29 Dec)
+
+Bea asked to see what each assistant costs a claim. Four ways, from the full run of the 26 add-on
+files ([assistant-runs.md](assistant-runs.md), [what it shows](assistant-results.md)):
+
+| Part | Model | Files it ran on | Cost for the 26 | Per file it ran on |
+| --- | --- | --- | --- | --- |
+| Photo look | Haiku 5.5 | 0 (add-on photos not masked by us yet; T36) | $0 | - |
+| Second look | Sonnet 5.6 | 0 | $0 | - |
+| File assistant | Haiku 5.5 | 23 (89 calls) | $0.034 | $0.0015 |
+| Review assistant | Haiku 5.5 | 16 (120 calls) | $0.092 | $0.0057 |
+
+- Total measured: $0.126 for 26 files (the pack's own estimate: 10 to 40 cents). One file needed no
+  model (RB-7923, a photo waiting for a person). The fixed checks alone settled the file side of
+  three files (on hold, decided, photo waiting).
+- Each model call resends the conversation, so cost follows calls, not pages: a clean short file
+  takes 3 or 4 calls ($0.0015), a long review file 10 to 14 (about $0.01).
+- The review assistant on Sonnet 5.6 (tried on folders 3 to 5): $0.04 to $0.32 a file. Not used.
+- Limits that cap it: 15 look-ups per assistant per claim, a token budget per assistant per claim,
+  and the day's call limit from T33.

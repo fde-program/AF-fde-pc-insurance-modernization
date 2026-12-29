@@ -1,0 +1,381 @@
+"""The file assistant (T29, T37; Bea, 29 Dec): gets a storm file complete.
+
+It runs after the fixed checks, on a file they couldn't settle. It works out what's missing,
+looks in the file before it asks, and either drafts one request for one named thing to the
+right person, says what it's waiting for, or tells the adjuster the file is ready.
+
+Its reach is ``FileView`` only: this claim's papers that ``desk_may_read`` allows, people by
+role, requests and replies so far. It never sees an older claim, a flag, the review assistant's
+note, a hold reason, coverage, or a paper marked ``no``. Rules the code enforces:
+
+- Rule 6: the policyholder is asked at most once a day and three times in all, only in a fixed
+  template. Any other question, or any question to someone else, is drafted for the adjuster.
+- Rule 7: a flagged claim gets no request until an adjuster has looked; the assistant is told
+  only that the adjuster must look first, never why.
+- On hold: nothing goes out and the assistant learns only "with the adjuster".
+- Decided: nothing goes out at all.
+- A photo waiting for a person's check is never asked for again and never opened.
+- Nothing is sent from here. Drafts go to the adjuster's page; T37's send step does the rest.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.storm_pipeline import assistant_loop
+from app.storm_pipeline.addon import TODAY, FileView
+from app.storm_pipeline.assistant_loop import AssistantModel, Run, ToolRefused, ToolSpec
+from app.storm_pipeline.lookup import open_read_only
+from app.storm_pipeline.request_draft import TEMPLATE
+from app.storm_pipeline.send_request import NEVER, template_id
+
+STEP = "file_assistant"
+PER_DAY = 1
+IN_ALL = 3
+PHOTO_KINDS = ("photo", "photo_record")
+REPAIR_KINDS = ("estimate", "invoice")
+OUTCOMES = ("ready", "waiting", "to_adjuster")
+DECISION_WORDS = re.compile(r"\b(approv\w*|den(y|ied|ial)|pay|payment|settle\w*)\b", re.I)
+NOT_NOW_HOLD = "With the adjuster. Nothing goes out until they lift this."
+NOT_NOW_FLAG = "The adjuster has to look at this file before anything goes out. Draft nothing."
+NOT_NOW_DECIDED = "This claim is decided. Nothing goes out from here."
+
+SYSTEM_PROMPT = """You complete storm damage files for Juniper Vale's claims desk.
+A file is complete when the desk has what it needs to decide: a picture (a photo, or a written
+record of a photo) that shows the reported damage, and a repair estimate or invoice for it.
+
+How to work:
+- Start with asked_so_far and missing_by_rule. Then look in the file before you ask anyone:
+  file_papers, then read_papers (ask for the papers you need together, up to five at once).
+- A paper often says who has what. Ask the person who has it, for one named thing.
+- Never ask the policyholder for something they have said they no longer have.
+- If something only looks missing but a paper or picture already shows it, ask nobody, and
+  finish ready, naming those papers in found_in.
+- If a request is already out and not answered, finish waiting: say what and since when.
+- If the file is on hold, decided, or you can't tell, finish to_adjuster with the reason.
+- draft_request makes one request. To the policyholder use item, worded exactly like
+  "a photo of the back porch door" or "an estimate or invoice for the repair". To anyone else
+  use question: one short, polite question. Never mention coverage, payment, decisions or doubts.
+- Use party keys like [partner] or [contractor 2] for people. Never guess a name.
+- End every file with finish. State facts only."""
+
+
+def _part(text: str) -> str:
+    return re.sub(r"[^a-z ]+", " ", text.lower()).strip()
+
+
+@dataclass
+class Draft:
+    to: str
+    text: str
+    status: str  # "ready to send" (policyholder template, within limits) or "for the adjuster"
+    item: str | None = None
+
+
+@dataclass
+class FileResult:
+    submission_id: str
+    outcome: str  # ready | waiting | to_adjuster
+    why: str
+    found_in: list[str] = field(default_factory=list)
+    waiting_for: str | None = None
+    drafts: list[Draft] = field(default_factory=list)
+    run: Run | None = None
+
+
+@dataclass
+class FileAssistant:
+    path: Path
+    submission_id: str
+    flagged: bool = False  # set by the graph from the fixed checks; the model never sees why
+    today: str = TODAY
+    held: bool | None = None  # None = read the pack's history; the graph passes our own holds
+    photo_notes: Callable[[str], list[dict]] | None = None
+    view: FileView = field(init=False)
+    drafts: list[Draft] = field(init=False, default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.view = FileView(self.path, self.submission_id, today=self.today)
+        with _closing(open_read_only(self.path)) as conn:
+            row = conn.execute(
+                "SELECT c.location, c.summary, c.status FROM claims c WHERE c.claim_number = ?",
+                (self.view.claim_number,),
+            ).fetchone()
+        self.part, self.reported, self.claim_status = row["location"], row["summary"], row["status"]
+
+    # -- what's happened so far
+
+    def history(self) -> list[dict]:
+        return self.view.asked_so_far()
+
+    def on_hold(self) -> bool:
+        if self.held is not None:
+            return self.held
+        return any(h["what"] == "on hold" for h in self.history())
+
+    def decided(self) -> bool:
+        return self.claim_status in ("APPROVED", "DENIED") or any(
+            h["what"] == "decided" for h in self.history()
+        )
+
+    def _policyholder_asks(self) -> list[dict]:
+        return [
+            h
+            for h in self.history()
+            if h["what"] == "request sent" and h["who"] == "[policyholder]"
+        ]
+
+    def asks_left(self) -> int:
+        return max(0, IN_ALL - len(self._policyholder_asks()))
+
+    def asked_today(self) -> bool:
+        return any(h["on"] == self.today for h in self._policyholder_asks())
+
+    # -- tools
+
+    def asked_so_far(self) -> dict:
+        return {
+            "history": self.history(),
+            "policyholder_asks_left": self.asks_left(),
+            "policyholder_asked_today": self.asked_today(),
+        }
+
+    def missing_by_rule(self) -> dict:
+        papers = self.view.file_papers()
+        kinds = {p["kind"] for p in papers}
+        history = self.history()
+        missing, notes = [], []
+        if self.decided():
+            notes.append(NOT_NOW_DECIDED)
+        if self.on_hold():
+            notes.append(NOT_NOW_HOLD)
+        waiting_photo = any(h["what"].startswith("photo waiting") for h in history)
+        if waiting_photo:
+            notes.append(
+                "A photo has arrived and is waiting for a person's check. Don't ask for one."
+            )
+        elif not kinds & set(PHOTO_KINDS):
+            missing.append(f"a photo of the {_part(self.part)}")
+        if not kinds & set(REPAIR_KINDS):
+            missing.append("an estimate or invoice for the repair")
+        open_asks = _unanswered(history)
+        return {"missing": missing, "requests_not_answered": open_asks, "notes": notes}
+
+    def photo_notes_tool(self) -> list[dict]:
+        if self.photo_notes is not None:
+            return self.photo_notes(self.submission_id)
+        return [
+            {"id": p["id"], "look": "no saved photo look; a written photo record is a paper"}
+            for p in self.view.file_papers()
+            if p["kind"] == "photo"
+        ]
+
+    def draft_request(self, to: str, item: str | None = None, question: str | None = None) -> dict:
+        if self.decided():
+            raise ToolRefused(NOT_NOW_DECIDED)
+        if self.on_hold():
+            raise ToolRefused(NOT_NOW_HOLD)
+        if self.flagged:
+            raise ToolRefused(NOT_NOW_FLAG)
+        parties = {p["party"] for p in self.view.people_on_claim()}
+        if to not in parties:
+            raise ToolRefused("Use a party key from people_on_claim, like [partner].")
+        if len(self.drafts) >= 1:
+            raise ToolRefused("One request per file per run. Finish now.")
+        if to == "[policyholder]":
+            if not item or template_id(item) is None:
+                raise ToolRefused(
+                    "To the policyholder, give item only, worded like 'a photo of the back porch"
+                    " door' or 'an estimate or invoice for the repair'."
+                )
+            text = TEMPLATE.format(submission_id=self.submission_id, item=item)
+            if self.asks_left() == 0:
+                raise ToolRefused(
+                    "The policyholder has been asked three times, the most allowed. Ask whoever"
+                    " the last answer points to, or finish to_adjuster."
+                )
+            if self.asked_today():
+                raise ToolRefused(
+                    "The policyholder was already asked today. Nothing more goes to them today;"
+                    " finish waiting."
+                )
+            draft = Draft(to, text, "ready to send", item)
+        else:
+            words = (question or "").strip()
+            if not 8 <= len(words) <= 400:
+                raise ToolRefused("Give one short question, under 400 characters.")
+            if NEVER.search(words):
+                raise ToolRefused(
+                    "Leave out coverage, payment, decisions and doubts; ask only for the thing."
+                )
+            self.view.redactor.check(words)  # no personal detail in what we'd send
+            draft = Draft(to, words, "for the adjuster")
+        self.drafts.append(draft)
+        return {"drafted": True, "to": draft.to, "status": draft.status}
+
+    def finish(
+        self,
+        outcome: str,
+        why: str,
+        found_in: list[str] | None = None,
+        waiting_for: str | None = None,
+    ) -> dict:
+        if outcome not in OUTCOMES:
+            raise ToolRefused(f"outcome is one of {', '.join(OUTCOMES)}")
+        if not why or len(why) > 600:
+            raise ToolRefused("Give the reason in one or two sentences.")
+        known = {p["id"] for p in self.view.file_papers()}
+        found = list(found_in or [])
+        if any(paper not in known for paper in found):
+            raise ToolRefused("found_in may only name papers listed by file_papers.")
+        if outcome == "ready" and self.missing_by_rule()["missing"] and not found:
+            raise ToolRefused(
+                "The rules still find something missing. Name the papers that show it in"
+                " found_in, or finish waiting or to_adjuster."
+            )
+        if outcome == "waiting" and not (waiting_for or self.drafts):
+            raise ToolRefused("Say what you're waiting for, and since when, in waiting_for.")
+        if DECISION_WORDS.search(why):
+            raise ToolRefused("State facts only; the adjuster decides.")
+        return {
+            "outcome": outcome,
+            "why": self.view.redactor.safe(why),
+            "found_in": found,
+            "waiting_for": self.view.redactor.safe(waiting_for) if waiting_for else None,
+        }
+
+    def tools(self) -> list[ToolSpec]:
+        v = self.view
+        ids = {"type": "array", "items": {"type": "string"}, "maxItems": 5}
+        empty = {"type": "object", "properties": {}}
+        return [
+            ToolSpec(
+                "asked_so_far",
+                "Requests already sent and replies received, with dates, how many asks of the"
+                " policyholder are left, and whether they were asked today.",
+                empty,
+                self.asked_so_far,
+            ),
+            ToolSpec(
+                "missing_by_rule",
+                "What the fixed completeness rules still find missing, requests not answered,"
+                " and notes (on hold, decided, photo waiting for a check).",
+                empty,
+                self.missing_by_rule,
+            ),
+            ToolSpec(
+                "file_papers",
+                "This claim's papers you may read: id, kind, title, who sent it, dates.",
+                empty,
+                v.file_papers,
+            ),
+            ToolSpec(
+                "read_papers",
+                "The text of up to five papers at once, by id. Personal details are taken out.",
+                {"type": "object", "properties": {"ids": ids}, "required": ["ids"]},
+                v.read_papers,
+            ),
+            ToolSpec(
+                "photo_notes",
+                "What the photo look already said about each cleared photo.",
+                empty,
+                self.photo_notes_tool,
+            ),
+            ToolSpec(
+                "people_on_claim",
+                "Who is on the claim, by role and party key. No contact details.",
+                empty,
+                v.people_on_claim,
+            ),
+            ToolSpec(
+                "draft_request",
+                "Draft one request for one named thing to one party. To [policyholder] give"
+                " item (a fixed wording); to anyone else give question. Nothing is sent here.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "to": {"type": "string"},
+                        "item": {"type": "string"},
+                        "question": {"type": "string"},
+                    },
+                    "required": ["to"],
+                },
+                self.draft_request,
+            ),
+            ToolSpec(
+                "finish",
+                "End the file: ready (with found_in when the rules thought something was"
+                " missing), waiting (with waiting_for), or to_adjuster (with why).",
+                {
+                    "type": "object",
+                    "properties": {
+                        "outcome": {"type": "string", "enum": list(OUTCOMES)},
+                        "why": {"type": "string"},
+                        "found_in": {"type": "array", "items": {"type": "string"}},
+                        "waiting_for": {"type": "string"},
+                    },
+                    "required": ["outcome", "why"],
+                },
+                self.finish,
+                final=True,
+            ),
+        ]
+
+    def opening(self) -> str:
+        return (
+            f"Storm report {self.submission_id}. Loss date {self.view.loss_date}. Today is"
+            f" {self.today}.\nReported part: {self.view.redactor.safe(self.part)}.\n"
+            f"What was reported: {self.view.redactor.safe(self.reported)}"
+        )
+
+    def run(self, model: AssistantModel | None, **limits) -> FileResult:
+        result = assistant_loop.run_assistant(
+            model, SYSTEM_PROMPT, self.opening(), self.tools(), **limits
+        )
+        if result.finished and result.outcome:
+            out = result.outcome
+            return FileResult(
+                self.submission_id,
+                out["outcome"],
+                out["why"],
+                out["found_in"],
+                out["waiting_for"],
+                self.drafts,
+                result,
+            )
+        return FileResult(
+            self.submission_id,
+            "to_adjuster",
+            f"The file assistant stopped: {result.stop}. The adjuster has what the checks found.",
+            drafts=self.drafts,
+            run=result,
+        )
+
+
+def _unanswered(history: list[dict]) -> list[dict]:
+    """Requests with no reply from the same person after them."""
+    out = []
+    for i, h in enumerate(history):
+        if h["what"] != "request sent":
+            continue
+        later = [x for x in history[i + 1 :] if x["who"] == h["who"]]
+        if not any(x["what"] == "reply received" for x in later) and not any(
+            x["what"] == "request sent" for x in later
+        ):
+            out.append({"to": h["who"], "asked": h["text"], "since": h["on"]})
+    return out
+
+
+class _closing:
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+
+    def __enter__(self) -> sqlite3.Connection:
+        return self.conn
+
+    def __exit__(self, *_exc) -> None:
+        self.conn.close()

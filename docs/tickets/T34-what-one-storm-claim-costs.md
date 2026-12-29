@@ -24,6 +24,9 @@ Bea, 29 Dec 3:26 PM: "I can see what each assistant is for and what it costs a c
 - The three numbers for the readout: files settled by the fixed checks alone, files the assistants
   finished, and files left for a person to think through.
 
+**Measured 29 Dec:** the four-way split is on the [cost page](../week4/storm-cost.md): $0.126 for all 26 add-on files on Haiku (file assistant $0.034, review assistant $0.092; no photo or Sonnet calls on these files yet).
+
+
 ## What changes
 
 - A plain-code cost report, `scripts/storm_cost.py`, that reads the runner's per-claim spend and

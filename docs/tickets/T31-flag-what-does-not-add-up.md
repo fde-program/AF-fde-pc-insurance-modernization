@@ -31,13 +31,16 @@ found, or what cleared it." Design: [two assistants](../week4/assistants.md).
 
 New done-when:
 
-- [ ] Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
+- [ ] *Met in the final real run; the flag varies between runs on Haiku (see results).* Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
       and the August 2024 repair record as what cleared the two worries.
 - [ ] Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
       claim's estimate as the two papers that match, with the reason the older claim was opened.
 - [ ] Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
       about the customer.
 - [ ] Given any note, then no request, draft or customer message is made from it (test).
+
+**Built 29 Dec:** `app/storm_pipeline/review_assistant.py` with the extra fixed checks it starts from; real runs in [results](../week4/assistant-results.md). The flag call isn't reliable yet; the fix (code sets the flag from worries with nothing clearing them) is next.
+
 
 ## What changes
 

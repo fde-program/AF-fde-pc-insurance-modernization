@@ -187,7 +187,8 @@ class ReviewView(_Base):
     reads_marked_no = True
 
     def past_claims(self) -> list[dict]:
-        """Older claims on this policy: number, date, cause, part. No status, reason or amount.
+        """Other claims on this policy up to the loss date (older ones and other reports of the
+        same storm): number, date, cause, part. No status, reason or amount.
 
         The legacy case reference is never selected (AS400-000000 means unknown; never matched).
         """
@@ -196,7 +197,7 @@ class ReviewView(_Base):
                 rows = conn.execute(
                     "SELECT c.claim_number, c.incident_date, c.loss_type, c.location"
                     " FROM claims c JOIN policies p ON p.id = c.policy_id"
-                    " WHERE p.policy_number = ? AND c.incident_date < ? AND c.claim_number != ?"
+                    " WHERE p.policy_number = ? AND c.incident_date <= ? AND c.claim_number != ?"
                     " ORDER BY c.incident_date",
                     (self.policy_number, self.loss_date, self.claim_number),
                 ).fetchall()
@@ -218,7 +219,7 @@ class ReviewView(_Base):
         if not reason or not reason.strip():
             raise ValueError("say why this older claim is worth opening before opening it")
         if claim_number not in {c["claim"] for c in self.past_claims()}:
-            raise NotInThisFile(f"{claim_number} is not an older claim on this policy")
+            raise NotInThisFile(f"{claim_number} is not another claim on this policy")
         with self._connect() as conn:
             try:
                 written = conn.execute(
@@ -230,7 +231,7 @@ class ReviewView(_Base):
             except sqlite3.OperationalError as error:
                 raise DeskUnavailable(UNREADABLE) from error
             photos = [r for r in self._paper_rows(conn, claim_number) if r["kind"] == "photo"]
-            older = redactor_for(conn, claim_number, prefix="older claim ")
+            older = redactor_for(conn, claim_number, prefix="other claim ")
 
         def clean(text: str) -> str:
             # This claim's names first (same tokens as its own papers), then the older claim's.

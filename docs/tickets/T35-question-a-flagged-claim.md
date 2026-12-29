@@ -25,6 +25,9 @@ Bea, 29 Dec 3:26 PM: "the second assistant can open older claims and papers by T
 - **Still due Tue 5 Jan:** the adjuster asking their own questions, and rejecting a flag with a
   reason (Part 1's reject and Part 2's question box).
 
+**Built 29 Dec:** `past_claims`, `open_past_claim` (reason first, one at a time, checked wording), `repair_records` and `policy_on_loss_date` (through `coverage_view`) are the review assistant's tools. The question box and reject-with-reason stay due 5 Jan.
+
+
 ## What changes
 
 Part 1, plain code (built first):

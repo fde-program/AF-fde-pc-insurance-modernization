@@ -27,10 +27,13 @@ Bea, 29 Dec 3:26 PM: "I can see what each assistant is for and what it costs a c
 
 New done-when:
 
-- [ ] Given RB-7903 (a clean, short file), when the run finishes, then neither assistant ran or each
+- [ ] *Partly: only the file assistant ran, ready, no ask, no flag, $0.0015; it made six look-ups in three or four calls, not three.* Given RB-7903 (a clean, short file), when the run finishes, then neither assistant ran or each
       stopped within three look-ups, and the file is ready with no ask and no flag.
-- [ ] Given any claim, then the run's record lists which steps ran, each assistant's look-ups in
+- [ ] *Partly: the steps that ran, each call's tokens and why it stopped are kept; the look-ups in order are kept in the run but not yet shown on the page.* Given any claim, then the run's record lists which steps ran, each assistant's look-ups in
       order, and why it stopped (answered, handed to the adjuster, or the 15 look-up cap).
+
+**Built 29 Dec:** the add-on files run through `app/storm_pipeline/assistants_graph.py` (fixed checks, then the two assistants as separate nodes, then the adjuster page); drawing and results in [results](../week4/assistant-results.md). Folding the pack into the main graph's load step: T36, 5 Jan.
+
 
 ## What changes
 

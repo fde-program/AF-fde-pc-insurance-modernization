@@ -1,0 +1,423 @@
+"""The review assistant (T31 with T35's look-ups; Bea, 29 Dec): follows up what doesn't add up.
+
+It runs after the fixed checks, apart from the file assistant, and ends with a note for the
+adjuster only: what doesn't match or what cleared it, each point with its source, and what
+isn't known. It has no tool to contact anyone, draft a customer message or change a claim.
+
+Rules the code enforces:
+
+- Every point in the note names at least one source it was shown (a paper, an older claim, a
+  repair record, the policy). A point with no source, or a source it never saw, is refused.
+- The note never uses decision words (approve, deny, pay), never "fraud", and never says what
+  anyone intended. Refused notes go back to the model to rewrite.
+- Older claims open one at a time, reason first; the reason is kept with the look-up.
+- Coverage is read only through ``coverage_view`` on the claim's frozen snapshot. A limit that
+  never came over reads "not migrated" with the client's exact sentence, never $0.
+- ``AS400-000000`` is never selected or matched (it never leaves ``addon.py``).
+- Business names come back into the note for the adjuster; the policyholder's name never does.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.legacy.coverage import UnknownCoverageShape, coverage_view
+from app.modernization.chunking import RedactionError, redact_policy_document
+from app.modernization.evidence_prompt import DECISION_WORDS, required_coverage_note
+from app.storm_pipeline import assistant_loop
+from app.storm_pipeline.addon import TODAY, ReviewView
+from app.storm_pipeline.assistant_loop import AssistantModel, Run, ToolRefused, ToolSpec
+from app.storm_pipeline.config import FIXTURES_DIR, STORM_DATE
+from app.storm_pipeline.lookup import open_read_only
+
+STEP = "review_assistant"
+POLICY_DOCS = FIXTURES_DIR / "storm_addon" / "data" / "policy_documents"
+WORDING_SECTIONS = ("Perils insured against", "Exclusions", "Conditions", "amendatory")
+MONEY_KINDS = ("estimate", "invoice")
+NOT_ALLOWED_WORDS = re.compile(
+    r"\b(fraud\w*|scam\w*|fake\w*|lie|lied|lying|liar|dishonest\w*|intend\w*|intention\w*"
+    r"|on purpose|deliberate\w*|approv\w*|den(y|ied|ial)|pay|paid out|payment|settle\w*"
+    r"|should be (paid|covered))\b",
+    re.IGNORECASE,
+)
+# "paid" alone is a fact older papers state ("the 2025 estimate was paid"); allowed.
+
+WORDS_TO_AVOID = (
+    "Don't use approve, deny, decline, reject, pay, paid, payment, owed, covered, excluded,"
+    " exclusion, settle, recommend, eligible, fraud, fake, intend or deliberate. Refer to policy"
+    " wording by its section and what it says (for example: the Section I wording on wear and"
+    " rot)."
+)
+
+SYSTEM_PROMPT = (
+    """You review storm damage files for Juniper Vale's claims desk, for the adjuster.
+Your job: follow up anything that doesn't add up, and either find what explains it or set out
+clearly what doesn't match. Most files are honest; a worry with a good explanation is cleared.
+
+How to work:
+- Start with open_checks and file_papers. Read the papers you need together (up to five).
+- Compare photos and papers with each other, with older claims on this home and with repair
+  records. Never judge whether a photo is made up; compare it with what else is on file.
+  Season, plants, light and blurred patches are not evidence.
+- Open an older claim only when there is a reason (same part of the house, same contractor,
+  same amount). Give the reason; one older claim at a time.
+- Check the policy as it stood on the loss date when wording matters (wear, rot, earlier damage).
+- End with write_note. Set flag to false when every worry you followed up was explained by
+  something on file (a corrected paper, a later paper, a repair record, the other report of the
+  same storm). Set flag to true only when something still doesn't match after you looked: the
+  same work billed before, a photo that differs from the home on file, damage dated before the
+  storm with nothing to explain it, work billed that the photos don't show. A wrong paper or a
+  loss reported twice is a mix-up to explain, not a flag: a paper with another job number,
+  another address or another claim's work is a wrong paper; say it doesn't belong and which
+  paper shows the right figure.
+- Before flagging, read the later papers that could explain the worry (contractor reports,
+  adjuster notes, repair records, replies). A question that no paper contradicts, and that
+  you simply couldn't settle, goes in not_known with flag false.
+- Each point says what you found and names its sources (paper ids, claim numbers, work ids, or
+  "policy"). List what you couldn't establish in not_known.
+- State facts only. Never say what anyone intended. You do not contact anyone; the note goes to
+  the adjuster only.
+- Words: """
+    + WORDS_TO_AVOID
+    + """
+- Use party keys like [contractor] for people. Never guess a name."""
+)
+
+
+@dataclass
+class ReviewNote:
+    submission_id: str
+    flag: bool
+    points: list[dict]  # {"text", "sources"}, business names restored for the adjuster
+    not_known: list[str]
+    opened: list[dict] = field(default_factory=list)  # {"claim", "reason"}
+    stopped: str | None = None
+    run: Run | None = None
+
+
+@dataclass
+class ReviewAssistant:
+    path: Path
+    submission_id: str
+    checks: list[dict] | None = None  # the fixed checks' findings; None = the plain ones below
+    today: str = TODAY
+    photo_notes: Callable[[str], list[dict]] | None = None
+    second_look: Callable[[str], dict] | None = None  # one Sonnet look per claim, if given
+    view: ReviewView = field(init=False)
+    seen: set[str] = field(init=False, default_factory=set)
+    opened: list[dict] = field(init=False, default_factory=list)
+    second_looks: int = field(init=False, default=0)
+
+    def __post_init__(self) -> None:
+        self.view = ReviewView(self.path, self.submission_id, today=self.today)
+        conn = open_read_only(self.path)
+        try:
+            row = conn.execute(
+                "SELECT location, summary, coverage_snapshot_json FROM claims"
+                " WHERE claim_number = ?",
+                (self.view.claim_number,),
+            ).fetchone()
+        finally:
+            conn.close()
+        self.part, self.reported = row["location"], row["summary"]
+        self._snapshot = row["coverage_snapshot_json"]
+
+    # -- tools
+
+    def open_checks(self) -> list[dict]:
+        if self.checks is not None:
+            return [{k: self.view.redactor.safe(str(v)) for k, v in c.items()} for c in self.checks]
+        found = []
+        for paper in self.view.file_papers():
+            if paper["kind"] in MONEY_KINDS and paper["dated"] < STORM_DATE:
+                found.append(
+                    {
+                        "rule": "paper dated before the storm",
+                        "source": paper["id"],
+                        "text": f"{paper['kind']} {paper['id']} is dated {paper['dated']},"
+                        f" before the storm on {STORM_DATE}.",
+                    }
+                )
+        money = [p for p in self.view.file_papers() if p["kind"] in MONEY_KINDS]
+        if len(money) >= 2:
+            found.append(
+                {
+                    "rule": "more than one estimate or invoice",
+                    "source": ", ".join(p["id"] for p in money),
+                    "text": f"{len(money)} estimates or invoices on file; check they agree.",
+                }
+            )
+        past = self.view.past_claims()
+        same_storm = [c for c in past if c["date"] == self.view.loss_date]
+        older = [c for c in past if c["date"] < self.view.loss_date]
+        if same_storm:
+            found.append(
+                {
+                    "rule": "another report of this storm on this home",
+                    "source": ", ".join(c["claim"] for c in same_storm),
+                    "text": "Another claim on this policy has the same loss date.",
+                }
+            )
+        if older:
+            found.append(
+                {
+                    "rule": "older claims on this home",
+                    "source": "past_claims",
+                    "text": f"{len(older)} older claim(s) on this policy; see past_claims.",
+                }
+            )
+        return found
+
+    def file_papers(self) -> list[dict]:
+        papers = self.view.file_papers()
+        self.seen.update(p["id"] for p in papers)
+        return papers
+
+    def read_papers(self, ids: list[str]) -> list[dict]:
+        out = self.view.read_papers(ids)
+        self.seen.update(p["id"] for p in out if "error" not in p)
+        return out
+
+    def photo_notes_tool(self, second_look_of: str | None = None) -> list[dict] | dict:
+        if second_look_of:
+            if self.second_look is None:
+                raise ToolRefused("No second look is available; say the photo needs a person.")
+            if self.second_looks >= 1:
+                raise ToolRefused("One second look per claim. Say what's still unclear.")
+            self.second_looks += 1
+            return self.second_look(second_look_of)
+        if self.photo_notes is not None:
+            return self.photo_notes(self.submission_id)
+        return [
+            {"id": p["id"], "look": "no saved photo look; a written photo record is a paper"}
+            for p in self.view.file_papers()
+            if p["kind"] == "photo"
+        ]
+
+    def policy_on_loss_date(self) -> dict:
+        self.seen.add("policy")
+        try:
+            view = coverage_view(json.loads(self._snapshot))
+        except (UnknownCoverageShape, ValueError, TypeError):
+            coverage: dict = {"readable": False}
+        else:
+
+            def line(item) -> dict:
+                if item.amount_usd is None:
+                    return {"line": item.label, "amount_usd": None, "migrated": False}
+                return {"line": item.label, "amount_usd": item.amount_usd}
+
+            coverage = {
+                "limits": [line(x) for x in view.lines],
+                "deductibles": [line(x) for x in view.deductibles],
+            }
+            note = required_coverage_note(json.loads(self._snapshot))
+            if note:
+                coverage["say_exactly"] = note
+        return {
+            "as_frozen_when_the_claim_opened": coverage,
+            "wording": self._wording(),
+        }
+
+    def _wording(self) -> str:
+        year = self.view.loss_date[:4]
+        number = self.view.policy_number.removeprefix("JVM-")
+        doc = POLICY_DOCS / f"JVM-DOC-{number}-{year}.md"
+        if not doc.exists():
+            return "No policy wording on file for this policy and year."
+        try:
+            text = redact_policy_document(doc.read_text(encoding="utf-8"))
+        except RedactionError:
+            return (
+                "The policy wording couldn't be cleaned, so it isn't shown; the adjuster reads it."
+            )
+        keep, on = [], False
+        for chunk in re.split(r"\n(?=### )", text):
+            heading = chunk.splitlines()[0] if chunk else ""
+            on = heading.startswith("### ") and any(s in heading for s in WORDING_SECTIONS)
+            if on:
+                keep.append(chunk.strip())
+        return self.view.redactor.safe("\n\n".join(keep)) or "No wording sections found."
+
+    def past_claims(self) -> list[dict]:
+        return self.view.past_claims()
+
+    def open_past_claim(self, claim: str, reason: str) -> dict:
+        if any(o["claim"] == claim for o in self.opened):
+            raise ToolRefused("Already opened; use what it returned.")
+        hit = NOT_ALLOWED_WORDS.search(reason or "") or DECISION_WORDS.search(reason or "")
+        if hit:
+            # The reason goes on the adjuster's page with the note, so it meets the same rule.
+            raise ToolRefused(
+                f"Give the reason without the word '{hit.group(0)}'. {WORDS_TO_AVOID}"
+            )
+        out = self.view.open_past_claim(claim, reason)
+        self.opened.append({"claim": claim, "reason": out["reason"]})
+        self.seen.add(claim)
+        self.seen.update(p["id"] for p in out["papers"])
+        return out
+
+    def repair_records(self) -> list[dict]:
+        records = self.view.repair_records()
+        self.seen.update(r["work"] for r in records)
+        return records
+
+    def write_note(
+        self, flag: bool, points: list[dict], not_known: list[str] | None = None
+    ) -> dict:
+        if not points:
+            raise ToolRefused(
+                "Give at least one point: what you wondered about and what you found."
+            )
+        clean_points = []
+        if not isinstance(points, list):
+            raise ToolRefused("points is a list of objects, each with text and sources.")
+        for point in points:
+            if not isinstance(point, dict):
+                raise ToolRefused("Each point is an object with text and sources.")
+            text = str(point.get("text", "")).strip()
+            sources = [str(s) for s in point.get("sources") or []]
+            if not text or not sources:
+                raise ToolRefused("Every point needs text and at least one source.")
+            unseen = [s for s in sources if s not in self.seen]
+            if unseen:
+                raise ToolRefused(
+                    "A point names a source you haven't opened. Use ids you were shown."
+                )
+            clean_points.append({"text": text, "sources": sources})
+        unknown = [str(u).strip() for u in (not_known or []) if str(u).strip()]
+        words = " ".join([p["text"] for p in clean_points] + unknown)
+        hit = NOT_ALLOWED_WORDS.search(words) or DECISION_WORDS.search(words)
+        if hit:
+            raise ToolRefused(
+                f"Rewrite without the word '{hit.group(0)}'. {WORDS_TO_AVOID} State what"
+                " matches and what doesn't."
+            )
+        for p in clean_points:
+            p["text"] = self.view.redactor.safe(p["text"])
+        unknown = [self.view.redactor.safe(u) for u in unknown]
+        return {"flag": bool(flag), "points": clean_points, "not_known": unknown}
+
+    def tools(self) -> list[ToolSpec]:
+        empty = {"type": "object", "properties": {}}
+        ids = {"type": "array", "items": {"type": "string"}, "maxItems": 5}
+        return [
+            ToolSpec(
+                "open_checks",
+                "The fixed checks' open questions on this claim, each with its rule and source.",
+                empty,
+                self.open_checks,
+            ),
+            ToolSpec(
+                "file_papers",
+                "All of this claim's papers: id, kind, title, who sent it, dates.",
+                empty,
+                self.file_papers,
+            ),
+            ToolSpec(
+                "read_papers",
+                "The text of up to five papers at once, by id. Personal details are taken out.",
+                {"type": "object", "properties": {"ids": ids}, "required": ["ids"]},
+                self.read_papers,
+            ),
+            ToolSpec(
+                "photo_notes",
+                "Saved photo looks. Give second_look_of a photo id for one stronger look, only"
+                " when the first look was unsure or the photo and papers disagree.",
+                {"type": "object", "properties": {"second_look_of": {"type": "string"}}},
+                self.photo_notes_tool,
+            ),
+            ToolSpec(
+                "policy_on_loss_date",
+                "Limits and deductibles frozen when the claim opened, and the policy wording"
+                " (perils, exclusions, conditions) for the loss year.",
+                empty,
+                self.policy_on_loss_date,
+            ),
+            ToolSpec(
+                "past_claims",
+                "Older claims on this policy, and other reports of this storm on it: number, date,"
+                " cause, part. No outcome or amount.",
+                empty,
+                self.past_claims,
+            ),
+            ToolSpec(
+                "open_past_claim",
+                "One older claim's papers. Give the reason first; it is kept with the look-up.",
+                {
+                    "type": "object",
+                    "properties": {"reason": {"type": "string"}, "claim": {"type": "string"}},
+                    "required": ["reason", "claim"],
+                },
+                self.open_past_claim,
+            ),
+            ToolSpec(
+                "repair_records",
+                "Work records on this home: id, date, kind of work, who did it.",
+                empty,
+                self.repair_records,
+            ),
+            ToolSpec(
+                "write_note",
+                "End with the adjuster's note: flag, points (text and sources) and not_known.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "flag": {"type": "boolean"},
+                        "points": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "text": {"type": "string"},
+                                    "sources": {"type": "array", "items": {"type": "string"}},
+                                },
+                                "required": ["text", "sources"],
+                            },
+                        },
+                        "not_known": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["flag", "points"],
+                },
+                self.write_note,
+                final=True,
+            ),
+        ]
+
+    def opening(self) -> str:
+        return (
+            f"Storm report {self.submission_id}, storm on {STORM_DATE}. Loss date"
+            f" {self.view.loss_date}. Today is {self.today}.\n"
+            f"Reported part: {self.view.redactor.safe(self.part)}.\n"
+            f"What was reported: {self.view.redactor.safe(self.reported)}"
+        )
+
+    def run(self, model: AssistantModel | None, **limits) -> ReviewNote:
+        result = assistant_loop.run_assistant(
+            model, SYSTEM_PROMPT, self.opening(), self.tools(), **limits
+        )
+        if result.finished and result.outcome:
+            out = result.outcome
+            restore = self.view.redactor.restore
+            points = [{"text": restore(p["text"]), "sources": p["sources"]} for p in out["points"]]
+            return ReviewNote(
+                self.submission_id,
+                out["flag"],
+                points,
+                [restore(u) for u in out["not_known"]],
+                self.opened,
+                run=result,
+            )
+        return ReviewNote(
+            self.submission_id,
+            False,
+            [],
+            [f"The review assistant stopped: {result.stop}. The adjuster reviews this file."],
+            self.opened,
+            stopped=result.stop,
+            run=result,
+        )

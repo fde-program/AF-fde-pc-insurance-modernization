@@ -34,14 +34,17 @@ person for one named thing." Design: [two assistants](../week4/assistants.md).
 
 New done-when:
 
-- [ ] Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
+- [ ] *Partly (2 of 3 real runs; the third handed it to the adjuster).* Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
       and the customer's message about the green stripe as what shows the back bedroom.
-- [ ] Given RB-7905, then the policyholder is not asked again, and a question to the partner is
+- [ ] *Not met in the final run (it took the photo record and estimate as complete; the first run drafted the partner question).* Given RB-7905, then the policyholder is not asked again, and a question to the partner is
       drafted for the adjuster to send.
-- [ ] Given RB-7923, then no photo is asked for or opened, and the adjuster is told a photo is
+- [x] Given RB-7923, then no photo is asked for or opened, and the adjuster is told a photo is
       waiting to be cleared.
-- [ ] Given any add-on claim, then no tool of the file assistant returns an older claim, a flag, a
+- [x] Given any add-on claim, then no tool of the file assistant returns an older claim, a flag, a
       `hold_reason` row or a `desk_may_read: no` paper or title (test calls every tool).
+
+**Built 29 Dec:** `app/storm_pipeline/file_assistant.py`, run by `assistants_graph.py` after the fixed checks; real runs in [results](../week4/assistant-results.md). Tests: `tests/test_storm_assistants.py`, `tests/test_storm_addon_views.py`.
+
 
 ## What changes
 

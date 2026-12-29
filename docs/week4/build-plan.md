@@ -29,6 +29,12 @@ our test set; the folder names and pages never reach the assistants.
 
 Total about **13.5 hours** from Wednesday morning to Thursday noon. That is more than fits.
 
+**Where it stands, 29 Dec evening:** steps 2 to 8 are built and run for real on all 26 add-on files
+(as a graph of their own, `assistants_graph.py`; the main graph's load step takes the pack on 5 Jan).
+What the runs show and what is still short: [assistant-results.md](assistant-results.md). Left:
+the flag fix (code sets the flag from the note's worries), RB-7905, then step 9 (PR Design part,
+readout, deck).
+
 **What I'd move to make Thursday noon (for Bea).**
 1. T36's storm morning, real sending, reminders, a full storm night and the side-by-side design
    comparison: 5 Jan (Bea already allows this).

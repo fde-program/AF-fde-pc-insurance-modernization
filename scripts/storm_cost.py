@@ -55,6 +55,32 @@ class FixedTokens:
         return ModelReply(json.dumps(labels), *self.tokens)
 
 
+# Measured on 29 Dec (real Haiku calls through the gateway); the per-file table and lines are in
+# assistant-runs.md, written by scripts.storm_assistants. Kept here so a re-run keeps the split.
+ASSISTANTS = """
+## The two assistants on the add-on files (measured 29 Dec)
+
+Bea asked to see what each assistant costs a claim. Four ways, from the full run of the 26 add-on
+files ([assistant-runs.md](assistant-runs.md), [what it shows](assistant-results.md)):
+
+| Part | Model | Files it ran on | Cost for the 26 | Per file it ran on |
+| --- | --- | --- | --- | --- |
+| Photo look | Haiku 5.5 | 0 (add-on photos not masked by us yet; T36) | $0 | - |
+| Second look | Sonnet 5.6 | 0 | $0 | - |
+| File assistant | Haiku 5.5 | 23 (89 calls) | $0.034 | $0.0015 |
+| Review assistant | Haiku 5.5 | 16 (120 calls) | $0.092 | $0.0057 |
+
+- Total measured: $0.126 for 26 files (the pack's own estimate: 10 to 40 cents). One file needed no
+  model (RB-7923, a photo waiting for a person). The fixed checks alone settled the file side of
+  three files (on hold, decided, photo waiting).
+- Each model call resends the conversation, so cost follows calls, not pages: a clean short file
+  takes 3 or 4 calls ($0.0015), a long review file 10 to 14 (about $0.01).
+- The review assistant on Sonnet 5.6 (tried on folders 3 to 5): $0.04 to $0.32 a file. Not used.
+- Limits that cap it: 15 look-ups per assistant per claim, a token budget per assistant per claim,
+  and the day's call limit from T33.
+"""
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--fake", action="store_true")
@@ -85,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         how = "read from the real stores in .local/storm/"
     costs = cost.claim_costs(deps.store_path, deps.report_db, replay.FIRST_12)
     text = HEAD + cost.render(costs, how, price_as=NOVA_LITE if args.fake else None)
+    text += ASSISTANTS
     OUT.write_text(text, encoding="utf-8")
     print(text)
     return 0

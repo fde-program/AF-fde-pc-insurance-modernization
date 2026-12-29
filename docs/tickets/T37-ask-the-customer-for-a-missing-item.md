@@ -31,12 +31,15 @@ gets no requests until an adjuster has looked at it. Design: [two assistants](..
 
 New done-when:
 
-- [ ] Given RB-7920 (asked three times), then the policyholder is not asked again and a question to
+- [x] Given RB-7920 (asked three times), then the policyholder is not asked again and a question to
       whoever the last answer points to is drafted for the adjuster.
-- [ ] Given RB-7919 (a request out, no answer yet), then nothing is sent today and the result says
+- [x] Given RB-7919 (a request out, no answer yet), then nothing is sent today and the result says
       what it's waiting for, since when, and how many asks are left.
 - [ ] Given RB-7922 (on hold), then nothing is sent or drafted, and no tool of the file assistant
       returns its `hold_reason`.
+
+**Built 29 Dec:** the limits are code in `file_assistant.py` (no fourth ask, nothing twice in a day, nothing on hold or decided, rule 7 on the fixed checks' flag); it reads `cs_storm_history` directly at each run. The add-on run sends nothing; copying the history into our request records for real sending is T36, 5 Jan.
+
 
 ## What changes
 
