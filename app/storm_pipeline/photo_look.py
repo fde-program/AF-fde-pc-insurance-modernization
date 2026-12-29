@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from app.modernization import llm_client
 from app.storm_pipeline.state import PhotoLookResult
 
 DARK_CUTOFF = 50.0  # mean brightness 0-255 on the masked copy. P24 is 35.6; the next is 68.9.
@@ -214,9 +215,10 @@ class BedrockPhotoModel:
         return ModelReply(answer.text, answer.input_tokens, answer.output_tokens)
 
 
-GATEWAY_URL_ENV = "FDE_GATEWAY_BASE_URL"  # names only; the values are read at call time
-GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"
-PHOTO_MODEL = "claude-haiku-5-5"
+# Names only, shared with the startup check; the values are read at call time.
+GATEWAY_URL_ENV = llm_client.GATEWAY_ENV
+GATEWAY_KEY_ENV = llm_client.GATEWAY_KEY_ENV
+PHOTO_MODEL = llm_client.ANTHROPIC_PHOTO_MODEL
 LONG_SIDE_PX = 1000  # the lesson's guide: a 1000 x 1000 photo is about 1,300 tokens
 SYSTEM_PROMPT = "You sort photos for a storm damage desk. You answer with labels only."
 

@@ -37,6 +37,8 @@ import httpx
 LOG = logging.getLogger("loss_desk.llm")
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
 GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
+GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"  # the gateway's Anthropic route (storm photos); name only
+ANTHROPIC_PHOTO_MODEL = "claude-haiku-5-5"  # the storm photo look (T30)
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # USD per million tokens (input, output), per model. A model that isn't listed has no price, so
@@ -109,9 +111,17 @@ def model_prices(model_id: str) -> tuple[float, float] | None:
 
 def check_at_boot(mode: str, model_id: str = DEFAULT_MODEL) -> list[str]:
     """Every problem with the AI setup, found at startup instead of on the first request."""
-    if mode not in ("off", "bedrock", "standin"):
-        return [f"LOSS_DESK_AI={mode!r} is not off, bedrock or standin; AI stays off"]
+    if mode not in ("off", "bedrock", "standin", "anthropic"):
+        return [f"LOSS_DESK_AI={mode!r} is not off, bedrock, standin or anthropic; AI stays off"]
     problems = []
+    if mode == "anthropic":  # storm photos only (T30); claim summaries stay off in this mode
+        for name in (GATEWAY_ENV, GATEWAY_KEY_ENV):
+            if not os.environ.get(name):
+                problems.append(
+                    f"LOSS_DESK_AI=anthropic but {name} is not set; storm photos go to a person"
+                )
+        if model_prices(ANTHROPIC_PHOTO_MODEL) is None:
+            problems.append(f"{ANTHROPIC_PHOTO_MODEL!r} has no price in MODEL_PRICES")
     if mode == "bedrock" and not os.environ.get(KEY_ENV):
         problems.append(
             f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"
