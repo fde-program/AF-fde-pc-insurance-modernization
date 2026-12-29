@@ -146,7 +146,7 @@ def test_a_question_about_payment_or_a_second_request_is_refused(addon_db):
     )
     result = FileAssistant(addon_db, "RB-7905").run(model)
     refused = errors(model)
-    assert any("payment" in e for e in refused) and any("One request" in e for e in refused)
+    assert any("'paid'" in e for e in refused) and any("One request" in e for e in refused)
     assert len(result.drafts) == 1
 
 
@@ -524,3 +524,27 @@ def test_a_file_the_rules_find_short_is_never_ready(addon_db):
     result = assistant.run(model)
     assert any("can't be ready" in e for e in errors(model))
     assert result.outcome == "to_adjuster"
+
+
+def test_the_file_assistant_meets_the_pages_word_rule_so_its_line_is_never_blanked(addon_db):
+    model = SavedAnswers(
+        [
+            [("finish", {"outcome": "to_adjuster", "why": "The roof is covered by the policy."})],
+            [("finish", {"outcome": "to_adjuster", "why": "Photo record and estimate are in."})],
+        ]
+    )
+    result = FileAssistant(addon_db, "RB-7903").run(model)
+    assert any("covered'" in e and "Rewrite without" in e for e in errors(model))
+    assert result.why == "Photo record and estimate are in."
+
+
+def test_a_tool_that_breaks_stops_that_file_safely():
+    def broken():
+        raise RuntimeError("database is locked")
+
+    tools = [
+        ToolSpec("broken", "", {"type": "object", "properties": {}}, broken),
+        ToolSpec("finish", "", {"type": "object", "properties": {}}, lambda: {}, final=True),
+    ]
+    run = assistant_loop.run_assistant(SavedAnswers([[("broken", {})]]), "s", "o", tools)
+    assert run.stop == assistant_loop.TOOL_FAILED

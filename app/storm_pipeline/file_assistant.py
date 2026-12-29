@@ -26,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.modernization.evidence_prompt import DECISION_WORDS
 from app.storm_pipeline import assistant_loop
 from app.storm_pipeline.addon import TODAY, FileView
 from app.storm_pipeline.assistant_loop import AssistantModel, Run, ToolRefused, ToolSpec
@@ -39,7 +40,9 @@ IN_ALL = 3
 PHOTO_KINDS = ("photo", "photo_record")
 REPAIR_KINDS = ("estimate", "invoice")
 OUTCOMES = ("ready", "waiting", "to_adjuster")
-DECISION_WORDS = re.compile(r"\b(approv\w*|den(y|ied|ial)|pay|payment|settle\w*)\b", re.I)
+# The page's own filter (write.safe_text) blanks a whole line with any of these, so the
+# assistant is refused first and rewrites, and the file's status is never lost.
+PAGE_BLOCKED = (DECISION_WORDS, re.compile(r"\bfraud\w*", re.I))
 NOT_NOW_HOLD = "With the adjuster. Nothing goes out until they lift this."
 NOT_NOW_FLAG = "The adjuster has to look at this file before anything goes out. Draft nothing."
 NOT_NOW_DECIDED = "This claim is decided. Nothing goes out from here."
@@ -209,6 +212,7 @@ class FileAssistant:
             words = (question or "").strip()
             if not 8 <= len(words) <= 400:
                 raise ToolRefused("Give one short question, under 400 characters.")
+            _page_safe(words)
             if NEVER.search(words):
                 raise ToolRefused(
                     "Leave out coverage, payment, decisions and doubts; ask only for the thing."
@@ -242,8 +246,7 @@ class FileAssistant:
             )
         if outcome == "waiting" and not (waiting_for or self.drafts):
             raise ToolRefused("Say what you're waiting for, and since when, in waiting_for.")
-        if DECISION_WORDS.search(why):
-            raise ToolRefused("State facts only; the adjuster decides.")
+        _page_safe(why, waiting_for)
         return {
             "outcome": outcome,
             "why": self.view.redactor.safe(why),
@@ -357,6 +360,17 @@ class FileAssistant:
             drafts=self.drafts,
             run=result,
         )
+
+
+def _page_safe(*texts: str | None) -> None:
+    for text in texts:
+        for pattern in PAGE_BLOCKED:
+            hit = pattern.search(text or "")
+            if hit:
+                raise ToolRefused(
+                    f"Rewrite without the word '{hit.group(0)}'. State facts only, without words"
+                    " like paid, covered, excluded, approve, deny or settle; the adjuster decides."
+                )
 
 
 def _unanswered(history: list[dict]) -> list[dict]:

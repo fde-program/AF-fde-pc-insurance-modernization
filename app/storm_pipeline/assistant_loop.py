@@ -36,6 +36,7 @@ NO_MODEL = "no model"
 MODEL_FAILED = "model unavailable"
 NO_TOOL = "stopped without finishing"
 PERSONAL_LEFT = "personal-details check stopped it"
+TOOL_FAILED = "a look-up failed"
 
 
 class ToolRefused(Exception):
@@ -165,6 +166,9 @@ def run_assistant(
         results = []
         for call in turn.calls:
             spec = by_name.get(call.name)
+            if not isinstance(call.args, dict):
+                results.append(_result_block(call, "Tool input must be an object.", True))
+                continue
             if spec is None:
                 results.append(_result_block(call, f"There is no tool called {call.name}.", True))
                 continue
@@ -181,6 +185,13 @@ def run_assistant(
                 if not spec.final:
                     run.lookups.append({"tool": call.name, "args": call.args, "refused": True})
                 continue
+            except Exception as error:  # noqa: BLE001 - one file stops; the run goes on
+                # The type only: a message could hold claim text. The file goes to the adjuster.
+                LOG.warning(
+                    "assistant_tool_failed tool=%s kind=%s", call.name, type(error).__name__
+                )
+                run.stop = TOOL_FAILED
+                return run
             if spec.final:
                 run.outcome = content
                 run.stop = FINISHED
