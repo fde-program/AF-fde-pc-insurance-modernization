@@ -67,11 +67,10 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
   3: set the cutoff by testing on known answers. / Trusting every label before any test (the
   first build did that), and paying for calls whose answers are thrown away. / No photo call is
   made until a live run of `scripts.storm_photo_eval --live` writes `photo_trust.json`; that run
-  needs a model route that takes images. The program's FDE gateway does not: on 28 Dec it
-  refused a photo with "takes text and your own tools only: no images" (text calls through it
-  work, and `llm_client` now uses it when `FDE_GATEWAY_BASE_URL` is set). Dana said yes to masked
-  photos going to the AI service on 28 Dec, so the live run waits only for a route that takes
-  images; no photo has been sent. / With no
+  runs Claude Haiku 5.5 through the FDE gateway's Anthropic route (`LOSS_DESK_AI=anthropic`).
+  The gateway's Bedrock Converse route refused a photo on 28 Dec ("no images"); Bea pointed out
+  on 28 Dec that the Anthropic route takes photos as base64, up to five a request. Dana said yes
+  to masked photos going to the AI service on 28 Dec, and Nadia was told on 29 Dec. / With no
   trust file the graph takes the no-model path: no call, and each photo goes to a person as
   "labels not checked on known answers yet" (test). A label right on fewer than 9 in 10 known
   photos is treated as unclear after the run.
@@ -159,9 +158,9 @@ Each line reads: **choice** / client fact / ruled out / cost / guard.
 
 ## Which photos got judged, and which went to a person (Frank, 28 Dec)
 
-The FDE gateway takes no images, so no model label is checked on known answers yet and no photo
-is "judged by the model" this week. Code still judges what it can on the masked copy (only the
-masked copy is read), and every other photo goes to a person with a plain reason. Each claim's
+Code judges what it can on the masked copy first (only the masked copy is read). Each photo that
+passes gets one look by Claude Haiku 5.5 through the gateway's Anthropic route; a trusted label
+counts as "judged by the model", and anything unclear goes to a person with a plain reason. Each claim's
 page has one `photo-route:<photo>` line per photo, and `scripts.storm_replay` prints the same.
 
 - **Photo quality by plain code, no model.** / Frank: "no photo gets trusted without a check, and

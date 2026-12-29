@@ -11,8 +11,9 @@ nothing useful, too dark), so that I only chase the photos that need it.
 Approved by Bea on 28 Dec with no photos going to a model, then **sent back by Bea, 28 Dec 4:07
 PM**: the gateway does take photos (base64, up to five a request, through the Anthropic route),
 and the storm photos were given to be used. Revised 29 Dec. To Bea again. Estimate: **2 hours**.
-Steps 6, 7 and 8 in the [step list](../week4/step-list.md); in the agent split (see the
-[build plan](../week4/build-plan.md)) these are the consistency agent's photo tools.
+Steps 6, 7 and 8 in the [step list](../week4/step-list.md). The photo look is one of the few steps
+with real judgment, so it is one of the few places a model is used (Charles, 29 Dec: keep agents
+only where there is real judgment; see the [build plan](../week4/build-plan.md)).
 
 ## What changes
 

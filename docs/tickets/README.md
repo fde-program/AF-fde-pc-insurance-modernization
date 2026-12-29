@@ -43,8 +43,8 @@ storm-morning demo is Monday 4 January. T25 (who opened which claim) lives on
 another branch.
 
 Frank's answers (28 Dec), in short. Working assumptions unless marked: a file is complete with
-an estimate or an invoice (T29, Frank holds to it); the gateway takes no images, so code checks
-photo quality and a person judges the damage (T30); a safety risk is first on the storm lead's
+an estimate or an invoice (T29, Frank holds to it); code checks photo quality first, then the
+model looks and anything unclear goes to a person (T30, revised after Bea's 28 Dec correction); a safety risk is first on the storm lead's
 morning list (T31); a hold waits for its setter, and the morning list says who (T33); limits,
 re-checks and request limits are our call (T27, T32, T33, T37); the live drop on 4 Jan is RB-7811's
 P25 (T36); the bridge stays as it is (T38). The coverage-change date is a working assumption: not in

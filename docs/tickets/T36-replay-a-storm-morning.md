@@ -8,7 +8,8 @@ adjuster's page before anyone opens them.
 
 ## Status
 
-Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **2 hours**. In the pull
+Draft, 27 Dec; Frank's answers folded in 28 Dec. Approved by Bea 28 Dec. Photo counts and costs
+updated 29 Dec after Bea's T30 correction (photos now go to the model). Estimate: **2 hours**. In the pull
 request due Thu 31 Dec at noon (Fri 1 Jan is a day off). Shown at the demo on Mon 4 Jan. Uses every step in the
 [step list](../week4/step-list.md).
 
@@ -26,23 +27,28 @@ request due Thu 31 Dec at noon (Fri 1 Jan is a day off). Shown at the demo on Mo
   on the storm lead's morning list (T31, T33).
 - Then it prints the storm lead's morning list and opens the adjuster's page (`report.py render`,
   read-only) for the claims touched.
-- The model is off: photos are judged by code (too dark, blurry, too small, same picture) or go
-  to a person, as T30 says, so the replay costs nothing and always gives the same result. This
-  week no photo reaches a model, because the FDE gateway takes text only. The `--model` switch is
-  for when a route takes images, and stays off for this week and the demo.
+- Photos are checked as T30 says: code first (too dark, blurry, too small, same picture), then
+  one look by Claude Haiku 5.5 through the gateway's Anthropic route for each photo that passed,
+  and anything unclear goes to a person.
+- Two ways to run it. With `--model off` (the default, and what the tests use) no photo goes to
+  a model: photos that pass the code checks go to a person, so the replay costs nothing and
+  always gives the same result. With `--model on` (the demo) the photos of the 12 claims get
+  real looks: at most 28 photos at about $0.00015 each, so well under one cent (T34). Looks are
+  kept by masked hash, so running the replay again pays nothing for photos already looked at.
 
 ## Done when
 
 - [ ] Given a fresh store and the 12 claims loaded, when the replay runs, then every job is `done`
       or `waiting`, and each job's `steps_ran` matches the step list's order for its event kind
-      (test with the model off).
+      (test with the model off, and again with a stand-in model).
 - [ ] Given the replay run twice, then the second run queues nothing new and writes no new findings.
 - [ ] Given the live drop of P25 on RB-7811, then one new job runs, its `steps_ran` shows
       `photo_gate` before `photo_look` for P25 only, and the "too dark" request is withdrawn.
 - [ ] Given the replay run with `--also RB-7832`, then the morning list puts RB-7832 first and
       names every held claim with who holds it, since when and why.
-- [ ] Given the replay report, then it shows 0 photo calls and $0 for photos, and each photo says
-      whether code or a person judged it.
+- [ ] Given the replay with the model off, then the report shows 0 photo calls and $0 for photos;
+      with a stand-in model, it shows one call per photo that passed the code checks, priced at
+      Haiku 5.5's rate. Either way each photo says whether code, the model or a person judged it.
 - [ ] Given the replay output, then it holds submission ids, node names, counts and tokens only:
       no name, address, narrative or message text.
 
