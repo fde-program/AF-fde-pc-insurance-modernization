@@ -30,9 +30,9 @@ request due Thu 31 Dec at noon (Fri 1 Jan is a day off). Shown at the demo on Mo
 - Photos are checked as T30 says: code first (too dark, blurry, too small, same picture), then
   one look by Claude Haiku 5.5 through the gateway's Anthropic route for each photo that passed,
   and anything unclear goes to a person.
-- Two ways to run it. With `--model off` (the default, and what the tests use) no photo goes to
+- Two ways to run it. Without `--model` (the default, and what the tests use) no photo goes to
   a model: photos that pass the code checks go to a person, so the replay costs nothing and
-  always gives the same result. With `--model on` (the demo) the photos of the 12 claims get
+  always gives the same result. With `--model` and `LOSS_DESK_AI=anthropic` (the demo) the photos of the 12 claims get
   real looks: at most 28 photos at about $0.00015 each, so well under one cent (T34). Looks are
   kept by masked hash, so running the replay again pays nothing for photos already looked at.
 

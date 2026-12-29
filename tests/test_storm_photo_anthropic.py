@@ -89,6 +89,14 @@ def test_a_small_photo_goes_as_it_is():
     assert shrink(original, "image/jpeg") == (original, "image/jpeg")
 
 
+def test_a_small_photo_in_a_format_the_model_does_not_take_becomes_jpeg():
+    out = io.BytesIO()
+    Image.new("RGB", (400, 300), (90, 90, 90)).save(out, format="TIFF")
+    data, media_type = shrink(out.getvalue(), "image/tiff")
+    assert media_type == "image/jpeg"
+    assert Image.open(io.BytesIO(data)).format == "JPEG"
+
+
 @pytest.mark.parametrize(
     "error",
     [

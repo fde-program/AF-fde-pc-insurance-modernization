@@ -219,17 +219,19 @@ class BedrockPhotoModel:
 GATEWAY_URL_ENV = llm_client.GATEWAY_ENV
 GATEWAY_KEY_ENV = llm_client.GATEWAY_KEY_ENV
 PHOTO_MODEL = llm_client.ANTHROPIC_PHOTO_MODEL
+SENDABLE_TYPES = frozenset({"image/jpeg", "image/png", "image/gif", "image/webp"})
 LONG_SIDE_PX = 1000  # the lesson's guide: a 1000 x 1000 photo is about 1,300 tokens
 SYSTEM_PROMPT = "You sort photos for a storm damage desk. You answer with labels only."
 
 
 def shrink(image: bytes, media_type: str, long_side: int = LONG_SIDE_PX) -> tuple[bytes, str]:
     """The masked copy, at most `long_side` px on its longer side, as JPEG. Smaller is cheaper,
-    and the labels don't need more. A photo already small enough is sent as it is."""
+    and the labels don't need more. A photo already small enough, in a format the model takes
+    (JPEG, PNG, GIF or WebP), is sent as it is; any other format is turned into JPEG."""
     from PIL import Image
 
     with Image.open(io.BytesIO(image)) as photo:
-        if max(photo.size) <= long_side:
+        if max(photo.size) <= long_side and media_type in SENDABLE_TYPES:
             return image, media_type
         photo.thumbnail((long_side, long_side))
         out = io.BytesIO()

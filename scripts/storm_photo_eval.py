@@ -2,7 +2,7 @@
 
     uv run python -m scripts.storm_photo_eval            # dry run: a stand-in that returns the
                                                          # known answers, to check the plumbing
-    LOSS_DESK_AI=bedrock uv run python -m scripts.storm_photo_eval --live   # real model, by hand
+    LOSS_DESK_AI=anthropic uv run python -m scripts.storm_photo_eval --live   # real model, by hand
 
 A label the model gets right on fewer than 9 in 10 of the known photos is written to
 app/storm_pipeline/photo_trust.json as untrusted (live runs only), so the graph treats it as
@@ -87,7 +87,10 @@ def main(argv: list[str] | None = None) -> int:
     known = json.loads(KNOWN.read_text(encoding="utf-8"))
     if args.live:
         if deps.model is None:
-            print("Set LOSS_DESK_AI=bedrock (and the key in your environment) for --live.")
+            print(
+                "Set LOSS_DESK_AI=anthropic, with FDE_GATEWAY_BASE_URL and FDE_GATEWAY_KEY "
+                "in your environment, for --live."
+            )
             return 1
         model = deps.model
     else:

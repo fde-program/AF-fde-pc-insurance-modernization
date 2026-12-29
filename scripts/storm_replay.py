@@ -2,7 +2,7 @@
 
     uv run python -m scripts.storm_replay              # model off: costs nothing, same every time
     uv run python -m scripts.storm_replay --no-wait    # don't pause before the live drop
-    uv run python -m scripts.storm_replay --model      # real photo look (LOSS_DESK_AI=bedrock)
+    uv run python -m scripts.storm_replay --model      # real photo look (LOSS_DESK_AI=anthropic)
     uv run python -m scripts.storm_replay --out /tmp/x # store, runner DB and pages go there
     uv run python -m scripts.storm_replay --also RB-7832  # add claims past the first 12
 
