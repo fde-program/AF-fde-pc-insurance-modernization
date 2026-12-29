@@ -20,7 +20,7 @@ on its limits (1 request a day per claim, 3 per claim in all); the revised T37 w
 | T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Approved by Bea, 28 Dec | Draft |
 | T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Approved by Bea, 28 Dec | Draft |
 | T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
-| T30 | [Does the photo show the reported damage? Code checks the photo, a person judges the damage](T30-does-the-photo-show-the-damage.md) | 2 | Approved by Bea, 28 Dec | Draft |
+| T30 | [Does the photo show what the customer reported? Code checks first, then the model looks, unclear to a person](T30-does-the-photo-show-the-damage.md) | 2 | Sent back 28 Dec (the gateway takes photos); revised 29 Dec, to Bea again | Draft |
 | T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Approved by Bea, 28 Dec | Draft |
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
 | T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Approved by Bea, 28 Dec | Draft |
