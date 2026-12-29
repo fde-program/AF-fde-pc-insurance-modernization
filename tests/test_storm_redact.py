@@ -60,6 +60,24 @@ def test_the_archive_migration_stamp_reads_as_the_old_system():
     assert text == "[from the old system] Estimate from Tallgrass Roofing."
 
 
+def test_a_titled_name_nobody_listed_still_comes_out():
+    text = a_redactor().safe("Mrs Pell next door and Dr. Ana Ruiz both saw it.")
+    assert text == "[person] next door and [person] both saw it."
+
+
+def test_another_claims_people_get_their_own_tokens():
+    older = Redactor(
+        holder_name="Merritt Oakshade",
+        property_address="15 Lark Quarry Road, Sorrel Flats, WA",
+        policy_number="JVM-HO-74371",
+        people=[("contractor", "Quillan Restoration", "floor")],
+        prefix="older claim ",
+    )
+    assert older.clean("Quillan Restoration, for Merritt Oakshade") == (
+        "[older claim contractor], for [older claim policyholder]"
+    )
+
+
 def test_lower_case_words_that_match_a_name_part_stay():
     holder = Redactor(
         holder_name="Avery Hill",

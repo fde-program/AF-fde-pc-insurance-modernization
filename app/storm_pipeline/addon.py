@@ -230,13 +230,19 @@ class ReviewView(_Base):
             except sqlite3.OperationalError as error:
                 raise DeskUnavailable(UNREADABLE) from error
             photos = [r for r in self._paper_rows(conn, claim_number) if r["kind"] == "photo"]
+            older = redactor_for(conn, claim_number, prefix="older claim ")
+
+        def clean(text: str) -> str:
+            # This claim's names first (same tokens as its own papers), then the older claim's.
+            return self.redactor.safe(older.safe(self.redactor.clean(text)))
+
         papers = [
             {
                 "id": r["evidence_number"],
                 "kind": r["category"],
-                "from": self.redactor.safe(r["source"]),
+                "from": clean(r["source"]),
                 "dated": r["created_at"][:10],
-                "text": self.redactor.safe(r["body"]),
+                "text": clean(r["body"]),
             }
             for r in written
         ]

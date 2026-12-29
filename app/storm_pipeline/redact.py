@@ -54,22 +54,35 @@ class Party:
     about: str
 
 
-def _token(role: str, number: int | None) -> str:
-    word = ROLE_WORDS.get(role, role.replace("_", " "))
+# A courtesy title and the name after it ("Mrs Pell", "Dr. Ana Ruiz"): a person the people list
+# doesn't name. Caught by shape, so a name nobody listed still doesn't reach a model.
+TITLED_NAME = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.?\s+(?:[A-Z][\w'-]+)(?:\s+[A-Z][\w'-]+)?")
+
+
+def _token(role: str, number: int | None, prefix: str = "") -> str:
+    word = prefix + ROLE_WORDS.get(role, role.replace("_", " "))
     return f"[{word}]" if number is None else f"[{word} {number}]"
 
 
-def _parties(holder_name: str, people: list[tuple[str, str, str]]) -> list[Party]:
+def _parties(holder_name: str, people: list[tuple[str, str, str]], prefix: str = "") -> list[Party]:
     by_role: dict[str, list[tuple[str, str]]] = {}
     for role, name, about in people:
         if role == "policyholder":
             continue
         by_role.setdefault(role, []).append((name.strip(), about))
-    found = [Party("[policyholder]", "policyholder", holder_name.strip(), "the customer")]
+    found = [
+        Party(
+            _token("policyholder", None, prefix),
+            "policyholder",
+            holder_name.strip(),
+            "the customer",
+        )
+    ]
     for role in sorted(by_role):
         named = sorted(by_role[role])
         for number, (name, about) in enumerate(named, start=1):
-            found.append(Party(_token(role, number if len(named) > 1 else None), role, name, about))
+            number_or_none = number if len(named) > 1 else None
+            found.append(Party(_token(role, number_or_none, prefix), role, name, about))
     return found
 
 
@@ -81,8 +94,11 @@ class Redactor:
         property_address: str,
         policy_number: str,
         people: list[tuple[str, str, str]] = (),
+        prefix: str = "",
     ) -> None:
-        self.parties = _parties(holder_name, list(people))
+        """``prefix`` marks tokens from another claim ("older claim " gives
+        "[older claim contractor]"), so they never read as this claim's people."""
+        self.parties = _parties(holder_name, list(people), prefix)
         self._street = property_address.split(",")[0].strip()
         self._address = property_address.strip()
         self._policy = policy_number.strip()
@@ -109,7 +125,8 @@ class Redactor:
         for pattern, key in self._names:
             text = pattern.sub(key, text)
         for pattern in self._holder_parts:
-            text = pattern.sub("[policyholder]", text)
+            text = pattern.sub(self.parties[0].key, text)
+        text = TITLED_NAME.sub("[person]", text)
         if self._policy:
             text = re.sub(re.escape(self._policy), "[policy]", text, flags=re.IGNORECASE)
         text = POLICY.sub("[policy]", text)
@@ -124,6 +141,8 @@ class Redactor:
                 found.append(f"{party.role} name")
         if any(p.search(text) for p in self._holder_parts):
             found.append("policyholder name")
+        if TITLED_NAME.search(text):
+            found.append("person's name")
         if self._street and self._street.lower() in lowered:
             found.append("street address")
         if STREET.search(text):
@@ -157,32 +176,36 @@ class Redactor:
         return text
 
 
-def redactor_for(connection: sqlite3.Connection, submission_id: str) -> Redactor:
+def redactor_for(connection: sqlite3.Connection, submission_id: str, prefix: str = "") -> Redactor:
     """The redactor for one storm report (RB-...) or an older claim (JVM-CL-...).
 
-    Built from the claim's policy and the report's people list; an older claim has no people
-    list, so its papers use the policy alone.
+    Built from the claim's policy and its report's people list. An older claim uses the people
+    list of any storm report filed for it; with none, the policy alone (its papers then still go
+    through the current claim's redactor and the courtesy-title catch).
     """
     if submission_id.upper().startswith("JVM-CL-"):
         query = (
-            "SELECT p.holder_name, p.property_address, p.policy_number FROM claims c "
+            "SELECT p.holder_name, p.property_address, p.policy_number, c.id FROM claims c "
             "JOIN policies p ON p.id = c.policy_id WHERE c.claim_number = ?"
         )
     else:
         query = (
-            "SELECT p.holder_name, p.property_address, p.policy_number FROM fnol_submissions s "
-            "JOIN claims c ON c.id = s.claim_id JOIN policies p ON p.id = c.policy_id "
-            "WHERE s.submission_id = ?"
+            "SELECT p.holder_name, p.property_address, p.policy_number, c.id"
+            " FROM fnol_submissions s JOIN claims c ON c.id = s.claim_id"
+            " JOIN policies p ON p.id = c.policy_id WHERE s.submission_id = ?"
         )
     row = connection.execute(query, (submission_id,)).fetchone()
     if row is None:
         raise LookupError(f"no claim for report {submission_id}")
     people = connection.execute(
-        "SELECT role, name, about FROM cs_storm_people WHERE submission_id = ?", (submission_id,)
+        "SELECT sp.role, sp.name, sp.about FROM cs_storm_people sp"
+        " JOIN fnol_submissions s ON s.submission_id = sp.submission_id WHERE s.claim_id = ?",
+        (row[3],),
     ).fetchall()
     return Redactor(
         holder_name=row[0],
         property_address=row[1],
         policy_number=row[2],
         people=[(r[0], r[1], r[2]) for r in people],
+        prefix=prefix,
     )
