@@ -142,3 +142,36 @@ def test_each_model_is_asked_in_its_own_way():
         ("claude-haiku-5-5", {"type": "disabled"}, 120),
         ("claude-sonnet-5-6", None, 1024),  # the gateway key reaches Sonnet 5.6, not 5.5
     ]
+
+
+def test_a_sure_first_look_on_an_untrusted_label_needs_the_second_to_agree(tmp_path, masked12):
+    trust = tmp_path / "trust.json"
+    trust.write_text(json.dumps({"untrusted_views": ["shows_reported_damage"]}))
+    first = FakeModel(masked12[0], answers={PHOTO: _answer("high")})
+    second = FakeModel(
+        masked12[0], name="fake-strong", answers={PHOTO: _answer("high", "shows_part_no_damage")}
+    )
+    deps, state = _run(tmp_path, masked12, first, second, trust_file=trust)
+    (look,) = state["photo_looks"]
+    assert (look["view"], look["tier"]) == ("unclear", "strong")  # they disagree: a person looks
+    assert [n["id"] for n in state["needs_person"]] == [f"unclear:{PHOTO}"]
+
+
+def test_a_label_checked_on_too_few_photos_is_not_trusted_alone():
+    from scripts.storm_photo_eval import MIN_EXAMPLES, untrusted_views
+
+    scores = {"view=shows_reported_damage": 1.0, "view=nothing_useful": 0.8}
+    few = {"view=shows_reported_damage": 3, "view=nothing_useful": 20}
+    enough = {"view=shows_reported_damage": MIN_EXAMPLES, "view=nothing_useful": 20}
+    assert "shows_reported_damage" in untrusted_views(scores, few)  # right, but on 3 photos
+    assert "shows_reported_damage" not in untrusted_views(scores, enough)
+    assert "nothing_useful" in untrusted_views(scores, enough)  # 80%: under the cutoff
+    assert "shows_other_damage" in untrusted_views(scores, enough)  # never checked at all
+    assert "unclear" not in untrusted_views(scores, enough)
+
+
+def test_the_committed_trust_file_trusts_no_label_on_haiku_alone_yet():
+    from app.storm_pipeline import photo_look
+
+    untrusted = photo_look.untrusted_views()
+    assert untrusted == frozenset(v for v in photo_look.LABELS["view"] if v != "unclear")

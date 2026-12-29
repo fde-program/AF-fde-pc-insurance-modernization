@@ -29,6 +29,7 @@ from app.storm_pipeline.tools import storage
 KNOWN = PROJECT_ROOT / "tests" / "fixtures" / "storm" / "known_answers.json"
 OUT = PROJECT_ROOT / "docs" / "week4" / "photo-look-evaluation.md"
 CUTOFF = 0.9
+MIN_EXAMPLES = 10  # a label checked on fewer hand-labelled photos than this isn't trusted alone
 
 
 class KnownAnswers:
@@ -97,7 +98,7 @@ def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
                 second_tokens[0] += again.tokens_in or 0
                 second_tokens[1] += again.tokens_out or 0
                 settled = photo_look.parse_reply(again.text)
-                ok = settled is not None and photo_look.settled_by_second_look(settled)
+                ok = settled is not None and photo_look.settled_by_second_look(settled, got)
                 routes["second model" if ok else "person"] += 1
             else:
                 routes["person"] += 1
@@ -110,6 +111,7 @@ def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
     second_usd = _cost(second.name, tuple(second_tokens)) if second is not None else None
     scores = {label: right[label] / total[label] for label in total}
     return {
+        "examples": dict(total),
         "rows": rows,
         "scores": scores,
         "tokens": (tokens_in, tokens_out),
@@ -118,6 +120,17 @@ def evaluate(model, known: dict, masked_dir: Path, second=None) -> dict:
         "second_usd": second_usd,
         "routes": dict(routes),
     }
+
+
+def untrusted_views(scores: dict[str, float], examples: dict[str, int]) -> list[str]:
+    """Views Haiku can't be trusted on alone: under the cutoff, or checked on too few photos.
+    A view never checked at all is untrusted too. They get the second look, never a free pass."""
+    trusted = {
+        label.split("=")[1]
+        for label, score in scores.items()
+        if score >= CUTOFF and examples.get(label, 0) >= MIN_EXAMPLES
+    }
+    return sorted(v for v in photo_look.LABELS["view"] if v != "unclear" and v not in trusted)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,10 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             {listed[p]: full_labels(v) for p, v in known.items() if not p.startswith("_")}
         )
     result = evaluate(model, known, deps.masked_dir, second)
-    untrusted = sorted(
-        {label.split("=")[1] for label, s in result["scores"].items() if s < CUTOFF}
-        & set(photo_look.LABELS["view"])
-    )
+    untrusted = untrusted_views(result["scores"], result["examples"])
     lines = [
         "# Photo look evaluation (T30)",
         "",
@@ -178,7 +188,8 @@ def main(argv: list[str] | None = None) -> int:
             else []
         ),
         "",
-        f"Views under the {CUTOFF:.0%} cutoff (treated as unclear): {untrusted or 'none'}"
+        f"Views not trusted on Haiku alone (under {CUTOFF:.0%}, or fewer than {MIN_EXAMPLES}"
+        f" hand-labelled photos; they get the second look): {untrusted or 'none'}"
         + ("." if args.live else " in this dry run (the hand labels score themselves; not used)."),
     ]
     if not args.live:
@@ -190,7 +201,11 @@ def main(argv: list[str] | None = None) -> int:
         ]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     if args.live:
-        trust = {"untrusted_views": untrusted, "scores": result["scores"]}
+        trust = {
+            "untrusted_views": untrusted,
+            "scores": result["scores"],
+            "examples": result["examples"],
+        }
         photo_look.TRUST_FILE.write_text(json.dumps(trust, indent=1), encoding="utf-8")
     print("\n".join(lines))
     return 0

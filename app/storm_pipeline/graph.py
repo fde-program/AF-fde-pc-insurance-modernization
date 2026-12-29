@@ -484,6 +484,7 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
     second = deps.second_model
 
     second_call = {**call, "step": "photo_look:second"}
+    escalated: dict = {}  # the first model's labels, for the second look to agree with
 
     def record(one_model, reply, charged, outcome: str, result: dict | None) -> None:
         row = second_call if one_model is second and one_model is not model else call
@@ -543,7 +544,7 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
             )
             record(second, reply, charged, "discarded", result)
             return result
-        if not photo_look.settled_by_second_look(labels):
+        if not photo_look.settled_by_second_look(labels, escalated["labels"], untrusted):
             labels = {**labels, "view": "unclear"}  # both models unsure: a person looks
         result = photo_look.result(sha, pid, labels, "strong", reply.tokens_in, reply.tokens_out)
         record(second, reply, charged, "ok", result)
@@ -554,6 +555,7 @@ def photo_look_node(task: PhotoLookTask, deps: Deps) -> dict:
         tier = "cheap" if why == "timed out twice" else "none"
         return done(photo_look.result(sha, pid, None, tier, None, None, why_not=why))
     if "escalate" in first:
+        escalated["labels"] = first["escalate"]
         deps.hit("photo_look:second")
         result, why = _look_with_retry(
             store,

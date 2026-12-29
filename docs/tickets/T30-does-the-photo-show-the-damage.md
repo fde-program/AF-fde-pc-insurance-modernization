@@ -44,8 +44,11 @@ reason and drives a request for a clearer photo (T29, T37). RB-7811's STORM-11-P
 masked copy and the same question, when Haiku is not `high`, says `unclear`, or gives a label we
 don't trust yet. Sonnet's answer counts only when it is `high` and not `unclear`. Otherwise, or if
 the second look fails, the photo goes to a person. The model's own confidence never makes a label
-trusted: which labels we trust is set on photos we labelled by hand, and a label Haiku gets right
-on fewer than 9 in 10 of the known photos always gets the second look.
+trusted: which labels we trust is set on photos we labelled by hand. A label Haiku gets right on
+fewer than 9 in 10 of the known photos, or checked on fewer than 10 of them, always gets the
+second look, and when Haiku was sure of such a label Sonnet must agree with it; if they disagree,
+a person looks. After the first real run (9 photos, 29 Dec) that is every label, so for now every
+photo Haiku labels gets Sonnet's look too.
 
 **Anything unclear goes to a person.** Both models unsure, a reply outside the fixed labels, or a
 timeout twice: "not looked at by the AI; the adjuster looks", or "both models were unsure". The

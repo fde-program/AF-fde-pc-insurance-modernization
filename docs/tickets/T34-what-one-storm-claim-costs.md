@@ -58,7 +58,11 @@ costs to match"). Estimate: **1 hour**.
 - Haiku 5.5: about 1,000 tokens in and 50 out a photo, about $0.00013.
 - Sonnet 5.6 (second look): about 1,000 in and 170 out, about $0.004 at the assumed price.
 - Of 9 photos: code 1, Haiku 5, Sonnet 1, a person 2. Whole run: about $0.012
-  ([evaluation](../week4/photo-look-evaluation.md)). The estimates above hold.
+  ([evaluation](../week4/photo-look-evaluation.md)).
+- Until each label is checked on at least 10 hand-labelled photos, no Haiku label is trusted
+  alone, so every photo Haiku labels also gets Sonnet's look: about $0.004 a photo, about $0.11
+  for the first 12 claims and about $0.40 for the storm. Once labels are trusted, the 1-in-5
+  figures above apply.
 
 ## Done when
 

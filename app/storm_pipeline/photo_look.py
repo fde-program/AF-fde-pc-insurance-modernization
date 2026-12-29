@@ -108,9 +108,18 @@ def needs_second_look(labels: dict, untrusted: frozenset[str]) -> bool:
     )
 
 
-def settled_by_second_look(labels: dict) -> bool:
-    """The stronger model's answer counts only when it is sure and not unclear."""
-    return labels["confidence"] == "high" and labels["view"] != "unclear"
+def settled_by_second_look(
+    labels: dict, first: dict | None = None, untrusted: frozenset[str] = frozenset()
+) -> bool:
+    """The stronger model's answer counts only when it is sure and not unclear. When the first
+    model was sure but its label isn't trusted yet, the two must also agree; if they don't, a
+    person looks."""
+    if labels["confidence"] != "high" or labels["view"] == "unclear":
+        return False
+    first_was_sure = first is not None and first["confidence"] == "high"
+    if first_was_sure and first["view"] != "unclear" and first["view"] in untrusted:
+        return labels["view"] == first["view"]
+    return True
 
 
 def result(

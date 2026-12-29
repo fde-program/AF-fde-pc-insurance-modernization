@@ -18,7 +18,9 @@ Tokens in/out: 8013/416; cost $0.00101 at claude-haiku-5-5 list prices.
 Where each photo ended up: code 1, first model 5, person 2, second model 1.
 Second look `claude-sonnet-5-6`: tokens in/out 3084/517; cost $0.01134.
 
-Views under the 90% cutoff (treated as unclear): none.
+Views not trusted on Haiku alone (under 90%, or fewer than 10 hand-labelled photos; they get the
+second look): all of them, since no label was checked on 10 photos yet (trust file rebuilt from
+this run's scores on 29 Dec after the Codex review).
 
 ## What this run shows, and what it doesn't (29 Dec)
 
