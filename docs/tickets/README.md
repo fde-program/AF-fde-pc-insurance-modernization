@@ -47,7 +47,8 @@ an estimate or an invoice (T29, Frank holds to it); the gateway takes no images,
 photo quality and a person judges the damage (T30); a safety risk is first on the storm lead's
 morning list (T31); a hold waits for its setter, and the morning list says who (T33); limits,
 re-checks and request limits are our call (T27, T32, T33, T37); the live drop on 4 Jan is RB-7811's
-P25 (T36); the bridge stays as it is (T38). Still open: the coverage-change date (Theo, T31), the
+P25 (T36); the bridge stays as it is (T38). The coverage-change date is a working assumption: not in
+the data, the adjuster's timeline notes stay the source (Frank, 28 Dec; Theo can't be reached, T31). Still open: the
 request channel and signer (T37). Nadia, 28 Dec: a second person checking each box list is the
 minimum before any photo goes out, and her T28 check is closed; for T37 she asked for a test that
 the send records hold no names, addresses or message text (added).
@@ -70,7 +71,7 @@ storm files use submission ids.
 | A real customer channel for T37's requests (email, text or portal) | This week requests go to a local outbox; the channel waits on Frank | Who can stop the work; a record of who did what; personal data (the channel needs contact details the pipeline never holds) |
 | The v1 bridge checking the policy on the loss date, not today's mirror (RB-7804) | Frank, 28 Dec: the bridge stays as it is; RB-7804 goes to a person (T38) | |
 | Someone other than the setter lifting a hold (cover when the adjuster is away) | Frank, 28 Dec: the claim waits for the setter; the morning list says who | Who can stop the work; a record of who did what |
-| Coverage raised just before the storm (RB-7813, RB-7819) | The files don't hold when coverage changed; Frank says ask Theo; not built until he answers | |
+| Coverage raised just before the storm (RB-7813, RB-7819) | Working assumption: the date isn't in the mirror data (Frank, 28 Dec); the adjuster's timeline notes stay the source; built if Theo says the mirror holds it | |
 | More than one runner process at a time | One runner is enough for 100 claims; two need a per-claim lock | Spend limits (two runners could pass one claim's cap together) |
 | A daily spend limit across all claims, on top of the per-claim cap | Per-claim cap and the day's 1,000-call limit hold for this week | Spend limits |
 | LangSmith tracing (Day 4) | Not needed for this week's pull request; a key never goes in code | Personal data in logs (traces hold ids only) |

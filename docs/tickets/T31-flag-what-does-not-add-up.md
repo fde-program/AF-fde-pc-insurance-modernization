@@ -106,11 +106,14 @@ Rules for the history and notice checks:
 - Frank, 28 Dec: a safety risk can't sit quietly: top of the adjuster's file, first on the storm
   lead's morning list. Neither decides the claim.
 - Frank, 28 Dec: RB-7804's JVM-CL-260016 is a note for the adjuster.
+- Frank, 28 Dec (2:58 PM): Theo, the technical lead, can't be reached this week. **Working
+  assumption: the date coverage changed is not in the mirror data.** RB-7813 and RB-7819 had
+  coverage raised just before the storm; the adjuster notes say when (RB-7819: "Coverage A went up
+  on October 19"; RB-7813: Coverage B raised three days before, and its $58,200 estimate is above
+  the old limit and under the new one). Those timeline notes stay the source, shown to the
+  adjuster as they are. No check is built on a coverage-change date.
 
 ## Open
 
-- Q for Theo (Frank, 28 Dec, said to ask him): RB-7813 and RB-7819 had coverage raised just before
-  the storm. The adjuster notes say when (RB-7819: "Coverage A went up on October 19"; RB-7813:
-  Coverage B raised three days before, and its $58,200 estimate is above the old limit and under
-  the new one). Can we get the change date as data from the mirror? The check is not built until
-  Theo answers; the notes are on the timeline.
+- For Theo when he can be reached: does the mirror hold the date coverage changed? If it does, a
+  check can compare it with the loss date.
