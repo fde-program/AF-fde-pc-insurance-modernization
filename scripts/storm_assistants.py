@@ -142,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             body.append(f"### {r['claim']}")
             body += [f"- {line['kind']}: {line['text']}" for line in r["lines"]]
             body.append("")
-        args.out.write_text("\n".join(body) + "\n", encoding="utf-8")
+        args.out.write_text("\n".join(body).rstrip() + "\n", encoding="utf-8")
     return 0
 
 

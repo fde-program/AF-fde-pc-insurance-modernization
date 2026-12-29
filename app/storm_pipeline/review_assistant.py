@@ -133,13 +133,13 @@ class ReviewAssistant:
             return [{k: self.view.redactor.safe(str(v)) for k, v in c.items()} for c in self.checks]
         found = []
         for paper in self.view.file_papers():
-            if paper["kind"] in MONEY_KINDS and paper["dated"] < STORM_DATE:
+            if paper["kind"] in MONEY_KINDS and paper["dated"] < self.view.loss_date:
                 found.append(
                     {
                         "rule": "paper dated before the storm",
                         "source": paper["id"],
                         "text": f"{paper['kind']} {paper['id']} is dated {paper['dated']},"
-                        f" before the storm on {STORM_DATE}.",
+                        f" before the loss on {self.view.loss_date}.",
                     }
                 )
         money = [p for p in self.view.file_papers() if p["kind"] in MONEY_KINDS]

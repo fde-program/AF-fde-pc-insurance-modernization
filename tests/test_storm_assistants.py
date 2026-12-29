@@ -485,3 +485,17 @@ def test_the_reason_for_opening_an_older_claim_meets_the_word_rule_too(addon_db)
     note = ReviewAssistant(addon_db, "RB-7922").run(model)
     assert any("without the word 'paid'" in e for e in errors(model))
     assert note.opened == []
+
+
+def test_the_budget_is_checked_before_every_call_even_after_a_reminder():
+    class Hungry:
+        name = "hungry"
+        calls = 0
+
+        def turn(self, system, messages, tools):
+            Hungry.calls += 1
+            return assistant_loop.Turn(calls=[], tokens_in=1000, tokens_out=0)
+
+    tools = [ToolSpec("finish", "", {"type": "object", "properties": {}}, lambda: {}, final=True)]
+    run = assistant_loop.run_assistant(Hungry(), "s", "o", tools, token_budget=1000)
+    assert run.stop == assistant_loop.OVER_BUDGET and Hungry.calls == 1

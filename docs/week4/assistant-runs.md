@@ -140,4 +140,3 @@ Total: $0.1260 for 26 files.
 ### RB-7926
 - evidence: File assistant: to_adjuster. The file assistant stopped: model unavailable. The adjuster has what the checks found.
 - evidence: Fixed checks: The fixed checks found nothing to follow up.
-

@@ -127,6 +127,10 @@ def run_assistant(
     api_tools = [t.as_api() for t in tools]
     messages: list[dict] = [{"role": "user", "content": opening}]
     while True:
+        # Before every call, so no path (a reminder included) can spend past the budget.
+        if run.tokens_in + run.tokens_out >= token_budget:
+            run.stop = OVER_BUDGET
+            return run
         try:
             turn = model.turn(system, messages, api_tools)
         except AssistantModelError as error:
@@ -184,9 +188,6 @@ def run_assistant(
             run.lookups.append({"tool": call.name, "args": call.args})
             results.append(_result_block(call, content))
         messages.append({"role": "user", "content": results})
-        if run.tokens_in + run.tokens_out >= token_budget:
-            run.stop = OVER_BUDGET
-            return run
 
 
 def _safe_error(error: Exception) -> str:
