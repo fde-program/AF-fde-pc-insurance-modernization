@@ -44,7 +44,7 @@ DECISION_WORDS = re.compile(
     f"{HARD_DECISION_WORDS.pattern}|{SOFT_DECISION_WORDS.pattern}", re.IGNORECASE
 )
 # Legacy case references in any spelling: AS400-123456, as400 12345, AS/400-123456.
-AS400_REF = re.compile(r"AS\s*/?\s*400[\s\-_:#]*\d{4,}", re.IGNORECASE)
+AS400_REF = re.compile(r"AS\s*(?:/\s*)?400[\s\-_:#]*\d{4,}", re.IGNORECASE)
 PHONE = re.compile(r"\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b")
 EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 DOLLAR_AMOUNT = re.compile(r"\$\s*([\d,]+(?:\.\d+)?)")
