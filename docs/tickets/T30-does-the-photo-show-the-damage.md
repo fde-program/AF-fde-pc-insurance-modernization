@@ -30,9 +30,9 @@ logs." Bea's rule 3: Haiku 5.5 and Sonnet 5.6 are both approved, photos included
 
 New done-when:
 
-- [ ] Given a photo whose Haiku label is sure but a paper on file says the opposite, then one Sonnet
+- [ ] *Partly: the review assistant has a one-per-claim second-look tool (test_one_second_look_per_claim_and_none_without_a_model), but the graph never wires it to Sonnet and no test keeps both answers with the reason.* Given a photo whose Haiku label is sure but a paper on file says the opposite, then one Sonnet
       look is made and both answers are kept with the reason for the second look.
-- [ ] Given any note, then it holds no name, street, phone or email, and no decision word.
+- [ ] *Partly: review notes are cleaned of personal details and word-checked (test_the_note_never_says_fraud_or_what_anyone_intended, test_the_word_rule_covers_the_worries_too), but the photo look's own short note isn't built; any note text in its reply is dropped.* Given any note, then it holds no name, street, phone or email, and no decision word.
 
 ## What changes
 
@@ -119,42 +119,42 @@ them before the cutoff is set. The labels are ours, written down before any mode
 
 ## Done when
 
-- [ ] Given RB-7811 with all three photos on file (a test fixture; in the replay P25 and P26
+- [x] Given RB-7811 with all three photos on file (a test fixture; in the replay P25 and P26
       arrive with replies), when the claim runs with a stand-in model, then `photo_facts` marks
       P24 "too dark" by code with no call, P25 and P26 each get one `photo_look` call, and the
-      missing list asks for the daylight siding photo.
-- [ ] Given a blurry photo, a too-small photo and the same picture twice on one claim (test
-      fixtures), then each gets its own plain reason, worked out on the masked copy, with no call.
-- [ ] Given the request sent, then it holds the shrunk masked photo as base64 and the fixed
+      missing list asks for the daylight siding photo. *Built: tests/test_storm_photo_look.py::test_rb7811_dark_photo_by_code_then_two_calls_with_the_known_answers, tests/test_storm_photo_quality.py::test_rb7811s_dark_photo_is_judged_by_code_and_asks_for_a_daylight_photo.*
+- [x] Given a blurry photo, a too-small photo and the same picture twice on one claim (test
+      fixtures), then each gets its own plain reason, worked out on the masked copy, with no call. *Built: tests/test_storm_photo_quality.py::test_blurry_and_too_small_are_caught_by_code, ::test_the_same_picture_twice_on_a_claim_is_judged_by_code, ::test_only_the_masked_copy_is_read_for_the_checks.*
+- [x] Given the request sent, then it holds the shrunk masked photo as base64 and the fixed
       question with the part label only: no submission id, narrative or paper text (test inspects
-      the stand-in client's input).
-- [ ] Given a stand-in model that answers `unclear` for P26, then the report has a "needs a person"
-      finding for P26, `steps_ran` shows `photo_look` once for P26, and no second call is made.
-- [ ] Given P25 already looked at, when RB-7811's reply job runs, then no model call is made for
+      the stand-in client's input). *Built: tests/test_storm_photo_look.py::test_the_prompt_holds_the_bytes_and_the_part_label_only, tests/test_storm_photo_nadia.py::test_the_gateway_receives_the_masked_image_and_the_fixed_question_only, tests/test_storm_photo_anthropic.py::test_a_big_photo_is_shrunk_to_1000px_on_its_long_side_before_it_goes.*
+- [x] Given a stand-in model that answers `unclear` for P26, then the report has a "needs a person"
+      finding for P26, `steps_ran` shows `photo_look` once for P26, and no second call is made. *Built: tests/test_storm_photo_look.py::test_unclear_goes_to_a_person_with_no_second_call.*
+- [ ] *Partly: the cache by masked hash is proven with call counts (test_a_photo_already_looked_at_makes_no_call, test_two_photos_with_identical_masked_bytes_get_two_results_and_one_call), but on RB-7802's rerun; no test runs RB-7811's reply job with P25 already looked at.* Given P25 already looked at, when RB-7811's reply job runs, then no model call is made for
       P25 (cache by masked hash; test counts calls).
-- [ ] Given a model reply outside the fixed labels, or with extra text, then it is discarded, the
-      photo goes to a person, nothing from the reply reaches the report, and the run continues.
-- [ ] Given the report and the replay output, then every photo is listed with who judged it (code,
-      model or person).
-- [ ] A timeout then a success counts as two calls in the claim's spend.
-- [ ] Given RB-7811 run through the gateway client (a stand-in that records every request), then
+- [x] Given a model reply outside the fixed labels, or with extra text, then it is discarded, the
+      photo goes to a person, nothing from the reply reaches the report, and the run continues. *Built: tests/test_storm_photo_look.py::test_a_reply_outside_the_labels_is_discarded, tests/test_storm_fix_round2.py::test_a_discarded_reply_is_not_asked_again_after_a_crash.*
+- [x] Given the report and the replay output, then every photo is listed with who judged it (code,
+      model or person). *Built: tests/test_storm_photo_quality.py::test_the_replay_lists_each_photo_plainly, ::test_with_checked_labels_the_model_judges_and_it_says_so.*
+- [x] A timeout then a success counts as two calls in the claim's spend. *Built: tests/test_storm_photo_look.py::test_a_timeout_then_a_success_counts_two_calls, tests/test_storm_cost.py::test_a_claims_total_is_the_sum_of_its_calls_reruns_and_retries_included.*
+- [x] Given RB-7811 run through the gateway client (a stand-in that records every request), then
       each request holds only the image and the fixed question: no claim number, photo id,
-      holder name, address, legacy reference or narrative (Nadia).
-- [ ] Given a model reply that repeats a plate and a name, and a failure whose message does too,
+      holder name, address, legacy reference or narrative (Nadia). *Built: tests/test_storm_photo_nadia.py::test_the_gateway_receives_the_masked_image_and_the_fixed_question_only.*
+- [x] Given a model reply that repeats a plate and a name, and a failure whose message does too,
       then neither appears in any stored record or log line; the failure is kept by its kind only
-      (Nadia).
-- [ ] Given every photo looked at, then no claim's status, decision or reason changes, no decision
-      is written to the audit log, and no finding uses decision wording (Nadia).
-- [ ] An evaluation script runs the known-answer set against the real model once, by hand, with
-      the cost printed, and the result is written to `docs/week4/photo-look-evaluation.md`.
+      (Nadia). *Built: tests/test_storm_photo_nadia.py::test_a_reply_and_a_failure_are_never_kept_as_free_text.*
+- [x] Given every photo looked at, then no claim's status, decision or reason changes, no decision
+      is written to the audit log, and no finding uses decision wording (Nadia). *Built: tests/test_storm_photo_nadia.py::test_the_model_marks_photos_for_a_person_and_never_touches_the_claim.*
+- [x] An evaluation script runs the known-answer set against the real model once, by hand, with
+      the cost printed, and the result is written to `docs/week4/photo-look-evaluation.md`. *Built: scripts/storm_photo_eval.py, docs/week4/photo-look-evaluation.md (live run 29 Dec, cost printed).*
 
-- [ ] Given Haiku answers with `confidence` below `high`, `unclear`, or an untrusted label, then
+- [x] Given Haiku answers with `confidence` below `high`, `unclear`, or an untrusted label, then
       Sonnet looks once; a sure Sonnet answer is kept as "judged by the stronger model", and an
       unsure one sends the photo to a person as "both models were unsure"
-      (`tests/test_storm_photo_cascade.py`).
-- [ ] Given a sure, trusted Haiku answer, then no Sonnet call is made.
-- [ ] Given the second look times out twice, then the photo goes to a person, and a rerun makes
-      neither call again.
+      (`tests/test_storm_photo_cascade.py`). *Built: tests/test_storm_photo_cascade.py::test_an_unsure_first_look_is_settled_by_the_second, ::test_both_unsure_goes_to_a_person, ::test_a_label_we_do_not_trust_yet_gets_the_second_look.*
+- [x] Given a sure, trusted Haiku answer, then no Sonnet call is made. *Built: tests/test_storm_photo_cascade.py::test_a_sure_first_look_needs_no_second.*
+- [x] Given the second look times out twice, then the photo goes to a person, and a rerun makes
+      neither call again. *Built: tests/test_storm_photo_cascade.py::test_a_failed_second_look_sends_the_photo_to_a_person_and_is_not_repeated.*
 
 ## No case
 

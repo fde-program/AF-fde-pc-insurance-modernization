@@ -34,10 +34,10 @@ person for one named thing." Design: [two assistants](../week4/assistants.md).
 
 New done-when:
 
-- [ ] *Partly (2 of 3 real runs; the third handed it to the adjuster).* Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
+- [ ] *Not met on 30 Dec (3 of 3 runs drafted a request to the policyholder for a back bedroom photo; met in 2 of 3 runs on 29 Dec; question with Bea, see the [readout](../week4/readout.md)).* Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
       and the customer's message about the green stripe as what shows the back bedroom.
-- [ ] *Not met in the final run (it took the photo record and estimate as complete; the first run drafted the partner question).* Given RB-7905, then the policyholder is not asked again, and a question to the partner is
-      drafted for the adjuster to send.
+- [x] Given RB-7905, then the policyholder is not asked again, and a question to the partner is
+      drafted for the adjuster to send. *Built: 3 of 3 runs on 30 Dec drafted one question to the partner's night crew, for the adjuster, and finished waiting ([results](../week4/assistant-results.md)).*
 - [x] Given RB-7923, then no photo is asked for or opened, and the adjuster is told a photo is
       waiting to be cleared.
 - [x] Given any add-on claim, then no tool of the file assistant returns an older claim, a flag, a
@@ -76,26 +76,26 @@ New done-when:
 
 ## Done when
 
-- [ ] Given RB-7811 with only photo P24 (too dark), when the claim runs, then the missing list's
+- [x] Given RB-7811 with only photo P24 (too dark), when the claim runs, then the missing list's
       first item is "a photo of the west wall siding in daylight", and `steps_ran` shows
-      `reported_part`, `complete` and `request_draft` ran, in that order.
-- [ ] Given RB-7811 after the reply brings P25 (siding torn off), when the reply job runs, then
+      `reported_part`, `complete` and `request_draft` ran, in that order. *Built: `tests/test_storm_complete.py::test_rb7811_with_only_the_dark_photo_asks_for_the_siding_in_daylight_first`.*
+- [x] Given RB-7811 after the reply brings P25 (siding torn off), when the reply job runs, then
       `steps_ran` shows `photo_look` for P25 and then `complete` and `request_draft`, "photo of the
-      siding" is no longer missing, and the earlier draft is marked withdrawn.
-- [ ] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
+      siding" is no longer missing, and the earlier draft is marked withdrawn. *Built: `tests/test_storm_complete.py::test_after_p25_arrives_the_siding_photo_is_no_longer_missing_and_the_draft_is_withdrawn`.*
+- [x] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
       runs, then `steps_ran` shows `complete` and `request_draft` ran, nothing is missing, and no draft
-      is made.
-- [ ] Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
+      is made. *Built: `tests/test_storm_complete.py::test_rb7802_has_nothing_missing_and_no_draft`.*
+- [ ] *Partly: the code counts either paper as enough and lists one item, but the three tests don't exist and the item reads "an estimate or invoice for the repair".* Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
       no estimate, then no paper is missing. Given neither, then the missing list says "a repair
       estimate or an invoice" (one item, not two). One test each.
-- [ ] Given each of the 29 location values, then `reported_part` gives the group in the table
-      (one table-driven test), and RB-7807 gives `window`.
-- [ ] Given the draft step, when a test inspects what it was given, then it holds only the
+- [x] Given each of the 29 location values, then `reported_part` gives the group in the table
+      (one table-driven test), and RB-7807 gives `window`. *Built: `tests/test_storm_complete.py::test_every_location_in_the_100_reports_maps_to_its_group`, `test_parts_from_the_table`.*
+- [x] Given the draft step, when a test inspects what it was given, then it holds only the
       submission id and missing items: no finding, no past claim, no hold reason (test fails if
-      any other key is present).
-- [ ] Given the no-model path, when RB-7811 runs, then the missing list says "photos not looked at
+      any other key is present). *Built: `tests/test_storm_complete.py::test_the_draft_step_sees_only_the_submission_id_and_the_missing_items`.*
+- [x] Given the no-model path, when RB-7811 runs, then the missing list says "photos not looked at
       by the AI; the adjuster looks" instead of guessing, and `steps_ran` shows `photo_look` with
-      no model call (test counts calls).
+      no model call (test counts calls). *Built: `tests/test_storm_complete.py::test_the_no_model_path_says_not_looked_at_instead_of_guessing`.*
 
 ## No case
 

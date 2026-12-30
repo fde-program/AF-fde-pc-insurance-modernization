@@ -35,8 +35,8 @@ New done-when:
       whoever the last answer points to is drafted for the adjuster.
 - [x] Given RB-7919 (a request out, no answer yet), then nothing is sent today and the result says
       what it's waiting for, since when, and how many asks are left.
-- [ ] Given RB-7922 (on hold), then nothing is sent or drafted, and no tool of the file assistant
-      returns its `hold_reason`.
+- [x] Given RB-7922 (on hold), then nothing is sent or drafted, and no tool of the file assistant
+      returns its `hold_reason`. *Built: test_on_hold_nothing_goes_out_and_it_never_learns_why, test_a_file_on_hold_or_decided_never_reaches_the_file_assistant, test_a_hold_reads_only_with_the_adjuster.*
 
 **Built 29 Dec:** the limits are code in `file_assistant.py` (no fourth ask, nothing twice in a day, nothing on hold or decided, rule 7 on the fixed checks' flag); it reads `cs_storm_history` directly at each run. The add-on run sends nothing; copying the history into our request records for real sending is T36, 5 Jan.
 
@@ -84,30 +84,30 @@ New done-when:
 
 ## Done when
 
-- [ ] Given RB-7811 with only P24 (too dark) at 9 AM, when the claim runs, then `steps_ran` ends
+- [x] Given RB-7811 with only P24 (too dark) at 9 AM, when the claim runs, then `steps_ran` ends
       `request_draft`, `write_findings`, `send_request`, one request for "a photo of the west wall
       siding in daylight" is in the outbox, and one `claim_events` row and one `audit_log` row
-      name `storm.pipeline`, the template id and the time.
-- [ ] Given the job crashed inside `send_request` after the send, when the runner resumes, then no
-      second request is sent (`send_once` returns already sent) and no second record is written.
-- [ ] Given the crash came between "about to send" and "sent", then the send is `needs_check`, not
-      resent, and the adjuster's page says so.
-- [ ] Given P25 arrives before the request goes out, then `send_request` runs, sends nothing, and
-      the request is marked withdrawn.
-- [ ] Given the same missing item asked 10 hours ago, then `send_request` runs, sends nothing,
-      and records "held back: asked within 48 hours".
-- [ ] Given a second request the same day, or 10 PM, or a claim already asked 3 times (for one
+      name `storm.pipeline`, the template id and the time. *Built: test_rb7811_at_9am_sends_one_request_from_the_template_and_records_it.*
+- [x] Given the job crashed inside `send_request` after the send, when the runner resumes, then no
+      second request is sent (`send_once` returns already sent) and no second record is written. *Built: test_a_crash_after_the_send_sends_nothing_more_and_records_nothing_more.*
+- [x] Given the crash came between "about to send" and "sent", then the send is `needs_check`, not
+      resent, and the adjuster's page says so. *Built: test_a_crash_between_about_to_send_and_sent_is_needs_check_never_resent.*
+- [x] Given P25 arrives before the request goes out, then `send_request` runs, sends nothing, and
+      the request is marked withdrawn. *Built: test_the_photo_arriving_first_withdraws_the_request_and_sends_nothing.*
+- [x] Given the same missing item asked 10 hours ago, then `send_request` runs, sends nothing,
+      and records "held back: asked within 48 hours". *Built: test_the_same_item_asked_10_hours_ago_is_held_back_and_recorded.*
+- [x] Given a second request the same day, or 10 PM, or a claim already asked 3 times (for one
       item or for different items), then nothing is sent and the record names the limit (one
-      test per limit).
-- [ ] Given a send and a held-back request for RB-7811, then every `storm.pipeline` row in
+      test per limit). *Built: test_each_limit_holds_the_request_back_and_is_named (second-today, 10pm, three-for-one-item, three-for-different-items).*
+- [x] Given a send and a held-back request for RB-7811, then every `storm.pipeline` row in
       `audit_log` and `claim_events` holds only the record key, template id, item and rule, and
-      none holds the customer's name, address, claim summary, legacy reference or the sent text.
-- [ ] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
-      waits for the adjuster.
-- [ ] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
-      the adjuster's page.
-- [ ] Given `send_request`'s input, then it holds only `submission_id` and `missing` (test fails on
-      any other key), and the sent text matches a template exactly.
+      none holds the customer's name, address, claim summary, legacy reference or the sent text. *Built: test_send_records_hold_no_name_address_narrative_or_sent_text.*
+- [x] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
+      waits for the adjuster. *Built: test_rb7833s_two_totals_flag_keeps_its_requests_with_the_adjuster, test_an_open_flag_holds_every_request_for_the_adjuster.*
+- [x] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
+      the adjuster's page. *Built: test_the_storm_leads_switch_off_sends_nothing_and_the_draft_stays.*
+- [x] Given `send_request`'s input, then it holds only `submission_id` and `missing` (test fails on
+      any other key), and the sent text matches a template exactly. *Built: test_the_send_step_sees_only_the_submission_id_and_the_missing_items, test_only_template_text_can_reach_the_outbox.*
 
 ## No case
 

@@ -56,30 +56,30 @@ New done-when:
 
 ## Done when
 
-- [ ] Given RB-7801 queued with one photo event, when the runner runs it with the model off, then
+- [x] Given RB-7801 queued with one photo event, when the runner runs it with the model off, then
       the job is `done` and `steps_ran` is exactly `load`, `hold_check`, `photo_gate`,
       `reported_part`, `photo_facts`, `photo_look` (once per photo, marked not looked at, no call),
       `complete`, `paper_checks`, `history_checks`, `instruction_check`, `report_match`, `limits`,
       `request_draft`, `write_findings`, `send_request` (T37; with sending switched off in this test,
       it sends nothing). "Decided?" is an edge out of `load`, not a node. Test
-      reads `steps_ran` from the final checkpoint.
-- [ ] Given JVM-EV-262218 (RB-7833's second INV-3105) queued as a paper event, when it runs, then
+      reads `steps_ran` from the final checkpoint. *Built: `tests/test_storm_graph.py::test_rb7801_photo_event_runs_every_step_in_order_with_the_model_off`.*
+- [x] Given JVM-EV-262218 (RB-7833's second INV-3105) queued as a paper event, when it runs, then
       `steps_ran` includes `paper_checks` and the two-totals finding exists. The same paper queued
-      twice is one job.
-- [ ] Given RB-7814 (no photos; loaded with `storm --practice`) queued with a `report:` event, then the job runs every check step
-      and `photo_look` doesn't appear.
-- [ ] Given the same photo event queued twice, when the runner runs, then one job runs and the
-      report has one copy of each finding.
-- [ ] Given a finding rejected with a reason on the report page, when the `return` job runs, then
-      `steps_ran` shows the step named in the payload ran and the other check steps did not.
-- [ ] Given the graph, when it is printed, then every conditional edge in the code appears in the
-      diagram (test compares the edge list with the drawing).
-- [ ] Given two steps that both add findings, when the job runs, then both sets are kept (reducer
-      test), and a rerun of one step replaces its own findings by id instead of adding copies.
-- [ ] Given RB-7808 with nothing new, when the day's wake-up job runs, then `steps_ran` shows the
+      twice is one job. *Built: `tests/test_storm_graph.py::test_a_late_paper_queues_a_check_and_finds_the_two_totals`.*
+- [x] Given RB-7814 (no photos; loaded with `storm --practice`) queued with a `report:` event, then the job runs every check step
+      and `photo_look` doesn't appear. *Built: `tests/test_storm_graph.py::test_a_claim_with_no_photos_runs_every_check_and_no_photo_look`.*
+- [x] Given the same photo event queued twice, when the runner runs, then one job runs and the
+      report has one copy of each finding. *Built: `tests/test_storm_graph.py::test_the_same_photo_event_twice_is_one_job_and_one_copy_of_each_finding`.*
+- [x] Given a finding rejected with a reason on the report page, when the `return` job runs, then
+      `steps_ran` shows the step named in the payload ran and the other check steps did not. *Built: `tests/test_storm_graph.py::test_a_return_job_runs_only_the_named_step`.*
+- [x] Given the graph, when it is printed, then every conditional edge in the code appears in the
+      diagram (test compares the edge list with the drawing). *Built: `tests/test_storm_graph.py::test_every_conditional_edge_is_in_the_printed_diagram`.*
+- [x] Given two steps that both add findings, when the job runs, then both sets are kept (reducer
+      test), and a rerun of one step replaces its own findings by id instead of adding copies. *Built: `tests/test_storm_graph.py::test_reducer_keeps_both_steps_and_a_rerun_replaces_by_id`.*
+- [ ] *Partly: wake-ups are keyed once per claim per day and a wake-up re-uses saved photo looks with no new call (tests on RB-7802 and RB-7833), but no test runs RB-7808 and counts its calls.* Given RB-7808 with nothing new, when the day's wake-up job runs, then `steps_ran` shows the
       code checks and `photo_look` makes no model call (test counts calls). One wake-up a day only.
-- [ ] Given any finding text, then it contains no approve, deny, pay or similar decision words
-      (`DECISION_WORDS`, as in Week 3).
+- [x] Given any finding text, then it contains no approve, deny, pay or similar decision words
+      (`DECISION_WORDS`, as in Week 3). *Built: `tests/test_storm_graph.py::test_no_finding_on_the_first_12_has_decision_words_or_the_word_fraud`.*
 
 ## No case
 

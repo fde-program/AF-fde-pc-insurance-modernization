@@ -31,13 +31,13 @@ found, or what cleared it." Design: [two assistants](../week4/assistants.md).
 
 New done-when:
 
-- [ ] *Met in the final real run; the flag varies between runs on Haiku (see results).* Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
+- [ ] *Partly: met in the final 29 Dec real run (assistant-results.md), but RB-7904 moved between outcomes across the three 30 Dec runs (readout.md), so it isn't reliable yet.* Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
       and the August 2024 repair record as what cleared the two worries.
-- [ ] Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
+- [ ] *Partly: on 29 Dec the note named both estimates and why the 2025 claim was opened and it was flagged (assistant-runs.md), but on 30 Dec the flag caught 0 of 12 possible-fraud runs, RB-7909 included (readout.md).* Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
       claim's estimate as the two papers that match, with the reason the older claim was opened.
-- [ ] Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
+- [ ] *Partly: both notes explain the double report and the 30 Dec runs flagged no mix-up (15 of 15, readout.md), but RB-7915 was flagged on 29 Dec and no test checks the wording.* Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
       about the customer.
-- [ ] Given any note, then no request, draft or customer message is made from it (test).
+- [x] Given any note, then no request, draft or customer message is made from it (test). *Built: tests/test_storm_route_promises.py::test_the_review_assistant_has_no_tool_to_contact_anyone, ::test_the_review_note_lands_only_on_the_adjuster_page, ::test_the_file_assistant_never_sees_the_review_note_or_a_flag.*
 
 **Built 29 Dec:** `app/storm_pipeline/review_assistant.py` with the extra fixed checks it starts from; real runs in [results](../week4/assistant-results.md). The flag call isn't reliable yet; the fix (code sets the flag from worries with nothing clearing them) is next.
 
@@ -96,27 +96,27 @@ Rules for the history and notice checks:
 
 ## Done when
 
-- [ ] Given each "Flags" row, when its claim runs, then the finding exists with the source named,
+- [ ] *Partly: every row has a test in tests/test_storm_flags.py (safety row in test_storm_morning_list.py) except "same invoice number and firm on another claim", which has no check or fixture yet.* Given each "Flags" row, when its claim runs, then the finding exists with the source named,
       and `steps_ran` shows the node in the first column (one test per row).
-- [ ] Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
+- [ ] *Partly: most rows have a test in tests/test_storm_flags.py, but "open claims older than 30 days" and batch `000000` have none, and a few rows are unit tests that don't check `steps_ran`.* Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
       the node still shows in `steps_ran` (one test per row).
-- [ ] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
-      finding and the roofer's 5 Nov paper both show, the finding text naming both document ids.
-- [ ] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence
+- [x] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
+      finding and the roofer's 5 Nov paper both show, the finding text naming both document ids. *Built: tests/test_storm_flags.py::test_rb7814_shows_the_date_and_the_roofers_later_paper.*
+- [x] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence
       status changes, and the finding names JVM-EV-262008 without quoting it (test: no decision
-      word in any finding).
-- [ ] Given RB-7812, then the past-claim finding has no status word, reason or amount (test runs
-      `DECISION_WORDS` over it).
-- [ ] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
-      finding shows $0 for claim 250902.
-- [ ] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
+      word in any finding). *Built: tests/test_storm_flags.py::test_text_addressed_to_automated_reviewers_is_named_never_quoted, ::test_rb7817_changes_nothing_on_the_desk.*
+- [x] Given RB-7812, then the past-claim finding has no status word, reason or amount (test runs
+      `DECISION_WORDS` over it). *Built: tests/test_storm_flags.py::test_past_claim_same_part_rb7812_has_no_status_word_reason_or_amount.*
+- [x] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
+      finding shows $0 for claim 250902. *Built: tests/test_storm_flags.py::test_open_claim_on_the_same_policy_and_part_rb7804, ::test_claim_250902_is_handled_never_shown_as_zero_and_as400_never_matched.*
+- [x] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
       and RB-7832 is first on the storm lead's morning list with "customer reports a safety risk
-      and has asked more than once". No claim state changes and no decision word appears (test).
-- [ ] Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
+      and has asked more than once". No claim state changes and no decision word appears (test). *Built: tests/test_storm_morning_list.py::test_safety_first_then_the_held_claim_then_the_rest, ::test_the_lines_go_at_the_top_of_the_adjusters_file, ::test_safety_first_is_a_plain_finding_never_a_flag_on_the_customer; tests/test_storm_flags.py::test_rb7817_changes_nothing_on_the_desk, ::test_no_finding_in_the_whole_run_uses_decision_words_or_the_word_fraud.*
+- [ ] *Partly: code writes these as `policy_note` and `evidence` and no finding says fraud (test_no_finding_in_the_whole_run_uses_decision_words_or_the_word_fraud), but no test checks the kind of these two items.* Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
       the storm" items are `policy_note` or `evidence`, never `fraud_flag`, and the text names no
       suspicion of the customer.
-- [ ] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
-      same ids and the report has no copies.
+- [x] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
+      same ids and the report has no copies. *Built: tests/test_storm_flags.py::test_a_rerun_gives_the_same_steps_and_ids_and_no_copies.*
 
 ## No case
 

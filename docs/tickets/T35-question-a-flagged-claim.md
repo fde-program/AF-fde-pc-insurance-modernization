@@ -51,19 +51,19 @@ Part 2, the one agent (built on Week 3's claim agent):
 
 ## Done when
 
-- [ ] Given RB-7833's invoice flag, when the adjuster opens it, then the page shows both copies of
+- [ ] *Partly: the flag names both INV-3105 totals (test_same_invoice_number_two_totals) with no model call, but there is no flag panel with both copies and their arrival dates, and no test counts calls for it.* Given RB-7833's invoice flag, when the adjuster opens it, then the page shows both copies of
       INV-3105, both totals and the dates they arrived, and no model call is made for the panel
       (test counts calls).
-- [ ] Given the adjuster rejects the flag with "Glazier confirmed the second total by phone", then
+- [ ] *Partly: report.reject keeps who, when and the reason, and the return job runs only paper_checks among the checks (test_a_return_job_runs_only_the_named_step), but the reject on the desk with who from the sign-in is due Tue 5 Jan.* Given the adjuster rejects the flag with "Glazier confirmed the second total by phone", then
       who, when and the reason are stored, and a `return` job's `steps_ran` shows `paper_checks` and `write_findings` only.
-- [ ] Given a fake model that asks for the past claims tool, when the adjuster asks "any past claim
+- [ ] *Not built: the adjuster's question box is due Tue 5 Jan (Bea, 29 Dec); `past_claims` exists only as a review assistant tool.* Given a fake model that asks for the past claims tool, when the adjuster asks "any past claim
       on this roof?" for RB-7812, then the tool-call list shows `past_claims` ran once and the answer
       names JVM-CL-260630 with its date, and no status word.
-- [ ] Given a fake model that asks for a tool that doesn't exist or for another claim, then it is
+- [ ] *Partly: the review assistant can't open another policy's claim (test_an_older_claim_opens_only_with_a_reason_and_only_on_this_policy), but no test covers an unknown tool, and the question box is due Tue 5 Jan.* Given a fake model that asks for a tool that doesn't exist or for another claim, then it is
       refused and nothing is read (like Week 3's T17 test).
-- [ ] Given any answer, then `DECISION_WORDS` finds nothing in it and it has no policyholder detail
+- [ ] *Partly: tests check what the assistants saw has no personal details (test_no_assistant_sees_personal_details_folder_names_or_replies) and notes pass the word rule, but adjuster answers wait for the question box, due Tue 5 Jan.* Given any answer, then `DECISION_WORDS` finds nothing in it and it has no policyholder detail
       (test checks the tool results the model saw, too).
-- [ ] Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
+- [ ] *Partly: test_claim_250902_is_handled_never_shown_as_zero_and_as400_never_matched proves no $0 and no `AS400` reference, but no test checks the client's exact sentence.* Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
       not migrated with the client's sentence, never $0, and no `AS400-000000` reference.
 
 ## No case
