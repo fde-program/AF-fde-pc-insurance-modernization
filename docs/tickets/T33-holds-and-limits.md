@@ -33,6 +33,10 @@ the [step list](../week4/step-list.md).
 - Before every model call (and before a retry) the graph checks the claim's tokens: if tokens used
   plus the largest call so far (2,000 before the first call) would pass 20,000, the call is not
   made. Over budget: no more calls, a "needs a person" finding.
+- The add-on files' two assistants (Bea, 29 Dec) came after these limits. They share one cap per
+  claim, checked the same way before every call (both assistants and the worry step together):
+  260,000 tokens, 120,000 each plus 20,000, a working assumption to agree with Frank and Bea. One
+  review alone has used about 119,000, so 20,000 would stop almost every note before it's written.
 
 ## Done when
 
@@ -45,7 +49,7 @@ the [step list](../week4/step-list.md).
 - [x] Given the setter lifts it, then the next job runs in full and the log has the lift. *Built: tests/test_storm_holds_limits.py::test_the_setter_lifts_it_and_the_next_job_runs_in_full.*
 - [x] Given a claim with 5 photos (test fixture), then `steps_ran` shows `photo_look` 4 times and
       `limits`, and the fifth is listed for a person with no call made. *Built: tests/test_storm_holds_limits.py::test_five_photos_give_four_looks_and_the_fifth_goes_to_a_person.*
-- [ ] *Partly: the first call is made, the second photo isn't sent, `limits` then `needs_person` and the over-budget finding are tested (test_over_budget_the_second_photo_is_not_sent), but the claim-level "over the limit, needs a person" mark isn't built.* Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
+- [ ] *Partly: the first call is made, the second photo isn't sent, `limits` then `needs_person` and the over-budget finding are tested (test_over_budget_the_second_photo_is_not_sent). For the assistants, the shared cap and the claim-level "over the limit, needs a person" line are built (tests/test_storm_claim_token_cap.py); the photo graph's claim-level mark isn't.* Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
       the first call is made (2,000 estimated is under the cap), the second photo is not sent
       (15,000 + 15,000 would pass 20,000), `steps_ran` shows `limits` then `needs_person`, and the claim has
       a "needs a person: over budget" finding, and the claim is marked "over the limit, needs a

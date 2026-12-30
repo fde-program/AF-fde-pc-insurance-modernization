@@ -38,6 +38,15 @@ CREATE TABLE IF NOT EXISTS model_calls (
     charged    INTEGER,
     runner_reported INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS second_looks (
+    claim       TEXT NOT NULL,
+    photo_id    TEXT NOT NULL,
+    reason      TEXT NOT NULL,
+    first_json  TEXT NOT NULL,
+    second_json TEXT NOT NULL,
+    at          TEXT NOT NULL,
+    PRIMARY KEY (claim, photo_id)
+);
 CREATE TABLE IF NOT EXISTS model_switch (
     id      INTEGER PRIMARY KEY,
     action  TEXT NOT NULL,
@@ -284,6 +293,44 @@ class Store:
     def in_flight(claim: str) -> int:
         with _LOCK:
             return _IN_FLIGHT.get(claim, 0)
+
+    # -- T30: the review assistant's one stronger look, both answers and the reason
+
+    def saved_second_look(self, claim: str, photo_id: str) -> dict | None:
+        with self.connect() as c:
+            row = c.execute(
+                "SELECT * FROM second_looks WHERE claim = ? AND photo_id = ?", (claim, photo_id)
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "reason": row["reason"],
+            "first": json.loads(row["first_json"]),
+            "second": json.loads(row["second_json"]),
+            "at": row["at"],
+        }
+
+    def second_look_photos(self, claim: str) -> list[str]:
+        with self.connect() as c:
+            rows = c.execute("SELECT photo_id FROM second_looks WHERE claim = ?", (claim,))
+            return [r["photo_id"] for r in rows.fetchall()]
+
+    def save_second_look(
+        self, claim: str, photo_id: str, reason: str, first: dict, second: dict
+    ) -> None:
+        with self.connect() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO second_looks"
+                " (claim, photo_id, reason, first_json, second_json, at) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    claim,
+                    photo_id,
+                    reason,
+                    json.dumps(first, sort_keys=True),
+                    json.dumps(second, sort_keys=True),
+                    now(),
+                ),
+            )
 
     # -- the storm lead's model switch (its own log, apart from holds)
 

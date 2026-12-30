@@ -24,10 +24,14 @@ from app.modernization.llm_client import ANTHROPIC_SECOND_LOOK_MODEL, model_pric
 from app.storm_pipeline.assistant_loop import AnthropicAssistantModel, AssistantModelError
 from app.storm_pipeline.assistants_graph import AssistantDeps, page_findings, run_claim
 from app.storm_pipeline.config import STORE_PATH
+from app.storm_pipeline.photo_look import AnthropicPhotoModel, PhotoModelError
 from app.storm_pipeline.store import Store
+from app.storm_pipeline.tools import storage
 from scripts.storm_addon import ADDON
 
 FOLDERS = ADDON / "folders.json"
+MASKED_DIR = storage.MASKED_DIR  # only masked copies a person has checked (T28)
+REPORT_DB = storage.STORM_DB
 
 
 def _load_dotenv(path: Path = PROJECT_ROOT / ".env") -> None:
@@ -104,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         "--review-sonnet", action="store_true", help="review assistant on Claude Sonnet 5.6"
     )
     args = parser.parse_args(argv)
-    model = review_model = None
+    model = review_model = second_look_model = None
     if args.live:
         _load_dotenv()
         try:
@@ -114,15 +118,21 @@ def main(argv: list[str] | None = None) -> int:
                 if args.review_sonnet
                 else None
             )
-        except AssistantModelError as error:
+            # T30: the review assistant's one stronger photo look, on Sonnet 5.6. Only a masked
+            # copy a person has checked, with a first look on file, is ever sent.
+            second_look_model = AnthropicPhotoModel(model=ANTHROPIC_SECOND_LOOK_MODEL)
+        except (AssistantModelError, PhotoModelError) as error:
             print(f"No model: {error}")
             return 1
     store_path = STORE_PATH
     deps = AssistantDeps(
         app_db=Settings.from_env().database_path,
+        report_db=REPORT_DB,
         store_path=store_path,
         model=model,
         review_model=review_model,
+        second_look_model=second_look_model,
+        masked_dir=MASKED_DIR,
     )
     rows = []
     for claim in claims_for(args):

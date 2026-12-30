@@ -158,7 +158,7 @@ class ReviewAssistant:
     checks: list[dict] | None = None  # the fixed checks' findings; None = the plain ones below
     today: str = TODAY
     photo_notes: Callable[[str], list[dict]] | None = None
-    second_look: Callable[[str], dict] | None = None  # one Sonnet look per claim, if given
+    second_look: Callable[[str, str], dict] | None = None  # (photo id, reason): one a claim
     view: ReviewView = field(init=False)
     seen: set[str] = field(init=False, default_factory=set)
     opened: list[dict] = field(init=False, default_factory=list)
@@ -234,14 +234,18 @@ class ReviewAssistant:
         self.seen.update(p["id"] for p in out if "error" not in p)
         return out
 
-    def photo_notes_tool(self, second_look_of: str | None = None) -> list[dict] | dict:
+    def photo_notes_tool(
+        self, second_look_of: str | None = None, reason: str | None = None
+    ) -> list[dict] | dict:
         if second_look_of:
             if self.second_look is None:
                 raise ToolRefused("No second look is available; say the photo needs a person.")
+            if not (reason or "").strip():
+                raise ToolRefused("Say why the second look is needed, in reason.")
             if self.second_looks >= 1:
                 raise ToolRefused("One second look per claim. Say what's still unclear.")
             self.second_looks += 1
-            return self.second_look(second_look_of)
+            return self.second_look(second_look_of, self.view.redactor.safe(reason.strip()))
         if self.photo_notes is not None:
             return self.photo_notes(self.submission_id)
         return [
@@ -440,9 +444,15 @@ class ReviewAssistant:
             ),
             ToolSpec(
                 "photo_notes",
-                "Saved photo looks. Give second_look_of a photo id for one stronger look, only"
-                " when the first look was unsure or the photo and papers disagree.",
-                {"type": "object", "properties": {"second_look_of": {"type": "string"}}},
+                "Saved photo looks. Give second_look_of a photo id, and reason, for one stronger"
+                " look, only when the first look was unsure or the photo and papers disagree.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "second_look_of": {"type": "string"},
+                        "reason": {"type": "string"},
+                    },
+                },
                 self.photo_notes_tool,
             ),
             ToolSpec(
@@ -517,7 +527,9 @@ class ReviewAssistant:
         )
         if result.finished and result.outcome:
             out = result.outcome
-            out, worry_stop = self._worry_step(model, out, limits.get("on_call"))
+            out, worry_stop = self._worry_step(
+                model, out, limits.get("on_call"), limits.get("claim_budget")
+            )
             restore = self.view.redactor.restore
             points = [{"text": restore(p["text"]), "sources": p["sources"]} for p in out["points"]]
             worries = [
@@ -545,7 +557,7 @@ class ReviewAssistant:
             run=result,
         )
 
-    def _worry_step(self, model, out: dict, on_call) -> tuple[dict, str]:
+    def _worry_step(self, model, out: dict, on_call, claim_budget=None) -> tuple[dict, str]:
         """List the worries from the finished note alone, in a fresh context (30 Dec).
 
         The note's text is already cleaned of personal details. The step sees nothing else: no
@@ -592,6 +604,7 @@ class ReviewAssistant:
             max_lookups=0,
             token_budget=WORRY_TOKEN_BUDGET,
             on_call=on_call,
+            claim_budget=claim_budget,
         )
         if not (step.finished and step.outcome):
             line = (
