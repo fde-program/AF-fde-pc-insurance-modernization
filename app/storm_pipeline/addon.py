@@ -20,10 +20,12 @@ Folder names, folder pages and the pack's ``replies/`` are never read: only the 
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.modernization.evidence_prompt import required_coverage_note
 from app.storm_pipeline.lookup import UNREADABLE, DeskUnavailable, open_read_only
 from app.storm_pipeline.redact import Redactor, redactor_for
 
@@ -191,27 +193,33 @@ class ReviewView(_Base):
         same storm): number, date, cause, part. No status, reason or amount.
 
         The legacy case reference is never selected (AS400-000000 means unknown; never matched).
+        A limit that never came over from the old system gets the client's exact sentence (claim
+        250902), read through ``coverage_view``; no amount is ever shown, so never $0.
         """
         with self._connect() as conn:
             try:
                 rows = conn.execute(
-                    "SELECT c.claim_number, c.incident_date, c.loss_type, c.location"
-                    " FROM claims c JOIN policies p ON p.id = c.policy_id"
+                    "SELECT c.claim_number, c.incident_date, c.loss_type, c.location,"
+                    " c.coverage_snapshot_json FROM claims c JOIN policies p ON p.id = c.policy_id"
                     " WHERE p.policy_number = ? AND c.incident_date <= ? AND c.claim_number != ?"
                     " ORDER BY c.incident_date",
                     (self.policy_number, self.loss_date, self.claim_number),
                 ).fetchall()
             except sqlite3.OperationalError as error:
                 raise DeskUnavailable(UNREADABLE) from error
-        return [
-            {
+        out = []
+        for r in rows:
+            claim = {
                 "claim": r["claim_number"],
                 "date": r["incident_date"],
                 "cause": r["loss_type"],
                 "part": self.redactor.safe(r["location"]),
             }
-            for r in rows
-        ]
+            note = _not_migrated(r["coverage_snapshot_json"])
+            if note:
+                claim["coverage"] = note
+            out.append(claim)
+        return out
 
     def open_past_claim(self, claim_number: str, reason: str) -> dict:
         """One older claim's papers, cleaned. The reason must come first and is returned with
@@ -290,3 +298,11 @@ class _Closing:
 
     def __exit__(self, *_exc) -> None:
         self.conn.close()
+
+
+def _not_migrated(snapshot: str | None) -> str | None:
+    """The client's sentences for limits that never came over, or None. Never an amount."""
+    try:
+        return required_coverage_note(json.loads(snapshot)) if snapshot else None
+    except (ValueError, TypeError):
+        return None

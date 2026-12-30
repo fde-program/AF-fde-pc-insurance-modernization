@@ -163,6 +163,36 @@ def papers_on_file(files: dict, submission_id: str, as_of: str | None) -> list[P
     return [paper_facts(d) for d in docs]
 
 
+MONEY_KINDS = ("estimate", "invoice", "receipt")
+
+
+def money_elsewhere(files: dict, submission_id: str, as_of: str | None) -> list[dict]:
+    """Numbered money papers on the other loaded claims (T31): number, firm and ids only.
+
+    No text, total or name leaves here; the paper check compares number and firm.
+    """
+    out = []
+    for d in files["documents"]:
+        fields = d.get("fields") or {}
+        if (
+            d["submission_id"] == submission_id
+            or d.get("kind") not in MONEY_KINDS
+            or not fields.get("number")
+            or not fields.get("issued_by")
+            or (as_of and (d.get("arrives_on") or "") > as_of)
+        ):
+            continue
+        out.append(
+            {
+                "document_id": d["document_id"],
+                "submission_id": d["submission_id"],
+                "number": fields["number"],
+                "issued_by": fields["issued_by"],
+            }
+        )
+    return out
+
+
 def photo_refs(
     files: dict, photo_ids: list[str], facts: dict, listed: dict[str, str]
 ) -> list[PhotoRef]:

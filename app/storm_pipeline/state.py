@@ -79,6 +79,7 @@ class StormReview(JobInput, total=False):
     report_asks: int  # load only (T31): times the report's text says it has asked
     policy_started: str | None  # load only
     papers: list[PaperFacts]  # load only
+    money_elsewhere: list[dict]  # load only (T31): number, firm and ids on other claims
     photos: list[PhotoRef]  # load only
     past_claims: list[PastClaim]  # load only
     work: list[WorkFact]  # load only

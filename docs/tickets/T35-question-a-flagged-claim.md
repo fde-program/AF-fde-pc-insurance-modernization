@@ -63,8 +63,8 @@ Part 2, the one agent (built on Week 3's claim agent):
       refused and nothing is read (like Week 3's T17 test).
 - [ ] *Partly: tests check what the assistants saw has no personal details (test_no_assistant_sees_personal_details_folder_names_or_replies) and notes pass the word rule, but adjuster answers wait for the question box, due Tue 5 Jan.* Given any answer, then `DECISION_WORDS` finds nothing in it and it has no policyholder detail
       (test checks the tool results the model saw, too).
-- [ ] *Partly: the past-claims tools list and open claim 250902 with no limit at all, no $0 and no `AS400` reference (tests/test_storm_box_tests_b.py::test_past_claims_tool_lists_250902_with_no_limit_no_zero_and_no_as400), and the policy tool gives the client's exact sentence for 250902's frozen snapshot (::test_policy_tool_on_250902s_frozen_snapshot_says_the_clients_exact_sentence); but the past-claims tool never shows an older claim's limit, so the sentence doesn't appear on that path.* Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
-      not migrated with the client's sentence, never $0, and no `AS400-000000` reference.
+- [x] Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
+      not migrated with the client's sentence, never $0, and no `AS400-000000` reference. *Built: tests/test_storm_box_tests_b.py::test_past_claims_tool_says_250902s_limit_never_came_over_never_0_and_no_as400 (and the policy tool: ::test_policy_tool_on_250902s_frozen_snapshot_says_the_clients_exact_sentence).*
 
 ## No case
 
