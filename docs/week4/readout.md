@@ -1,0 +1,159 @@
+# Week 4 readout: the storm night, with Bea's two assistants
+
+Status: 30 Dec 2026, for Bea Lindqvist (claims intake), Dana Whitfield and Frank. Code on PR #93.
+Measured on the add-on pack v1.2 (26 claims in 7 folders) with Claude Haiku 5.5 through the FDE
+gateway. Every number below comes from a run named in [assistant-runs.md](assistant-runs.md) or
+[assistant-results.md](assistant-results.md); estimates say so.
+
+## For Bea, Dana and Frank (outcome)
+
+**Misses first.**
+
+1. **The review assistant's flag misses every file that matters.** Three runs of all 26 files on
+   30 Dec with the flag set by code (29 Dec change): the four files in "possible fraud" were
+   flagged 0 times out of 12. The mix-ups and the "looks wrong but fine" files were rightly not
+   flagged, 15 of 15. The notes have the facts (RB-7909: "matches line for line the estimate on
+   the 2025 windstorm claim"; RB-7916: one window fitted, two billed), but the assistant leaves its
+   list of worries empty, so code has nothing to flag from.
+   - Tried and taken back: sending a note with no worries back to the assistant. RB-7909 and
+     RB-7916 then flagged, but the review stopped before writing its note on 7 of 14 files (token
+     budget or no finish), against 0 before. Half the notes lost is worse than a missing flag, so
+     the change is not in this PR.
+   - Next: list the worries in a separate short step that reads only the finished note, with a
+     fresh context, so the long review isn't asked to do two jobs. To measure on all 26 when the
+     gateway's daily allowance resets (it ran out at 11 AM on 30 Dec).
+2. **RB-7911 now asks the policyholder for a photo it may already have.** 3 of 3 runs drafted a
+   request for a back bedroom window photo. The pack's good result is to ask nobody: the
+   "bathroom" photo is the bedroom (the customer's message mentions the striped wallpaper). The
+   assistant even says so, then asks anyway, because the adjuster's note says no picture is named
+   for that room. Side effect of the RB-7905 change (an adjuster note that says a picture doesn't
+   show the damage means it is still missing). The draft is never sent; the adjuster sees it.
+3. **The same file doesn't always end the same way.** 21 of 26 files ended the same in all three
+   runs. The five that moved (RB-7902, RB-7904, RB-7906, RB-7918 between "ready" and "to the
+   adjuster", RB-7910 between "to the adjuster" and "waiting") reach the adjuster's page either way.
+4. **Lines the adjuster can't use.** In 7 or 8 of the 16 review notes per run, one line was blanked
+   by the page's own word filter ("see review_assistant by hand"). The rest of the note shows. Measured
+   against Charles's bar (5 to 10% unusable), the file assistant is there (0 stopped, 0 blanked in
+   69 file runs) and the review assistant isn't. Finding which line trips the filter is next.
+
+**What holds every time** (code, not the model, so it held in all 78 file runs): no request on a
+held, decided or flagged file; never a fourth ask of a policyholder or two in a day; the file
+assistant never sees an older claim, a hold reason, a flag or the review note; no policyholder name,
+address or old case number reaches a model; every point in a note names a source the assistant
+opened; no approve, deny, pay or "fraud" wording; nothing is sent, every draft waits for the
+adjuster.
+
+**Risk reduced.** Before: the hard files (the doubtful ones and the ones missing a paper) waited
+for a person to read every paper. Now each one reaches the adjuster with the papers read, the
+older claims compared, a note with sources, and at most one drafted question.
+
+**Cost.** About half a cent a file (measured: $0.134 to $0.138 for all 26, three runs). A storm
+night of 100 files: about 50 cents. Worst case if every file used its full allowance: 12 cents a
+file, $12 for 100 (see Cost below).
+
+**Decision needed from Bea.**
+
+- Is a flag from the review assistant shown to the adjuster as "still doesn't match" (as now), or
+  held back until the flag rate is measured on more files? Rule 7 (no request on a flagged file)
+  runs on the fixed checks' flag either way.
+- RB-7911: when the adjuster's note and the customer's message disagree about a photo, should the
+  file assistant ask the policyholder, or leave it to the adjuster?
+
+## Cost
+
+| Item | Measured or estimate | Figure |
+| --- | --- | --- |
+| One file, both assistants (average of 26) | Measured, 30 Dec, 3 runs | $0.0051 to $0.0053 |
+| Shortest file (RB-7903, RB-7925) | Measured | $0.0011 to $0.0016 |
+| Longest review (RB-7908) | Measured | about $0.016 |
+| File settled by code (RB-7923) | Measured | $0 |
+| Storm night, 100 files | Estimate: 100 × the measured average | about $0.53 |
+| A busy week, 1,000 files (Charles's class figure, 29 Dec) | Estimate | about $5.30 |
+| Worst case per file | Cap: 120,000 tokens per assistant, all priced as output | $0.12 |
+| Worst case, 100 files at the cap | Cap | $12.00 |
+
+Assumptions: Haiku 5.5 at $0.10 per million tokens in and $0.50 out (the gateway's list, in
+`llm_client.py`). The add-on files are the busy-night mix: 23 of 26 reach the file assistant,
+16 of 26 the review assistant. The photo look is not in these figures; the add-on photos aren't
+masked by us yet (T36). The photo look and the second look are in
+[storm-cost.md](storm-cost.md). Each run of all 26 took about six minutes.
+
+## On a bad night
+
+| What goes wrong | What happens (tested or seen) |
+| --- | --- |
+| The model is slow or busy (429, 5xx) | Retries after 2, 6, 20 and 45 seconds, then that one file stops: "stopped: model unavailable", and it goes to the adjuster with what code found. Seen on 29 Dec: the gateway's daily allowance ran out mid-run and every file still reached the page. Test: `test_with_no_model_every_file_still_reaches_the_adjuster` |
+| No model at all | The fixed checks still run; every file goes to the adjuster. Same test |
+| A tool breaks mid-file | That file stops safely to the adjuster; the error type is logged, never the text. Test: `test_a_tool_that_breaks_stops_that_file_safely` |
+| The model goes round in circles | 15 look-ups, a token budget checked before every call, one reminder. Tests: `test_the_look_up_limit_stops_it`, `test_the_budget_is_checked_before_every_call_even_after_a_reminder` |
+| The server restarts mid-night | The fixed steps resume from the runner's checkpoint, saved after every step (`durability="sync"`, [step-list.md](step-list.md)). An add-on file in the assistants' step reruns from the start. That is safe: drafts are never sent, so a rerun costs tokens only, and the page keeps the same ids, so a rewrite replaces lines and adds none (`tools/storm/report.py`, `save_findings`). Putting the assistants on the job runner is T36 (5 Jan) |
+| A look-up result still holds a personal detail after it was taken out | That assistant stops; the file goes to the adjuster without it. Test: `test_personal_details_left_in_a_result_stop_the_run` |
+
+## Technical evidence
+
+**Boundaries and handoffs.**
+
+```mermaid
+graph LR
+  start([start]) --> fixed[fixed_checks: plain code]
+  fixed -.->|claim id + flagged yes/no| file[file_assistant: FileView tools]
+  fixed -.->|claim id + fixed checks| review[review_assistant: ReviewView tools]
+  fixed -.->|on hold, decided, photo waiting| page[adjuster_page]
+  file --> page
+  review -->|for the adjuster only| page
+  page --> done([end])
+```
+
+- The two assistants are separate nodes with separate views of the file. Neither reads the
+  other's output. The file assistant writes to the policyholder's side, so it never sees doubts.
+  The review assistant reads doubts, so it has no way to contact anyone.
+- A person can reject any line on the page with a reason. The client's page records who, when,
+  the text they saw and why, and sends it back to the step at most twice
+  (`tools/storm/report.py`, `reject`; test `tests/test_storm_graph.py`).
+- Trace: every model call is recorded per file in the store (step, model, tokens; test
+  `test_both_assistants_run_side_by_side_and_their_calls_are_recorded`), and each older claim
+  opened keeps its reason on the page. Raw model replies never go to logs.
+
+**Each ticket promise about who sees what, and the test that proves it.** The tests in
+[test_storm_route_promises.py](../../tests/test_storm_route_promises.py) use a fake model that
+opens everything its tools allow, then check what it was shown and which nodes ran. They don't
+just check the final answer.
+
+| Promise (ticket) | Test |
+| --- | --- |
+| File assistant never sees older claims or papers marked "no" (T29) | `test_the_file_assistant_never_sees_older_claims_or_papers_marked_no` |
+| File assistant never sees the review note or a flag (Bea, 29 Dec) | `test_the_file_assistant_never_sees_the_review_note_or_a_flag` |
+| A flagged file gets no request (T37 rule 7) | `test_a_flagged_file_gets_no_request_and_the_page_shows_none` |
+| A question is drafted for the adjuster, never sent (T37) | `test_an_unflagged_file_may_draft_one_question_and_it_waits_for_the_adjuster` |
+| Review assistant can't contact anyone (T31) | `test_the_review_assistant_has_no_tool_to_contact_anyone` |
+| Review note goes to the adjuster page only (T31) | `test_the_review_note_lands_only_on_the_adjuster_page` |
+| Older claims read with personal details taken out (T35, Dana 29 Dec) | `test_the_review_assistant_reads_older_claims_with_personal_details_taken_out` |
+| No personal details, folder names or replies reach either assistant (Dana; pack rules) | `test_no_assistant_sees_personal_details_folder_names_or_replies` |
+| A held or decided file never reaches the file assistant (T37) | `test_a_file_on_hold_or_decided_never_reaches_the_file_assistant` |
+| Never a fourth ask, never two in a day (T37) | `test_never_a_fourth_request_to_the_policyholder`, `test_nothing_more_to_the_policyholder_on_a_day_they_were_asked` |
+| The flag comes from code, not the model (29 Dec) | `test_the_flag_comes_from_the_worries_not_from_the_model`, `test_a_cleared_worry_or_a_mix_up_never_flags` |
+
+Self-check:
+- Tests that look only at the final answer: the folder-by-folder live runs (the outcome
+  column) and `test_a_clean_short_file_is_ready_after_a_few_look_ups`. The promises above don't
+  rest on them.
+- Design choice with no client fact behind it: the 120,000-token budget per assistant per file.
+  The 15 look-ups come from the pack's advice; the budget is ours. The longest file measured
+  (RB-7908) used about 119,000 tokens across both assistants, so its review may sit near the cap.
+  To size it on the full storm in T36.
+
+**Where it would run.** Amazon Bedrock AgentCore Runtime on AWS: the night's graph as one agent
+runtime, each file in its own session, tools as functions inside it reading the desk's data
+read-only, the model on Bedrock, and the checkpoint store and the adjuster page on the desk's own
+database. Not deployed; this round runs on the desk's machine.
+
+All checks: ruff, ruff format, pytest, check_docs, gitleaks.
+
+## Next
+
+1. The review flag: the separate worry step (miss 1), and the blanked line (miss 4), measured on
+   all 26 three times.
+2. RB-7911: decide with Bea (above), then change the file assistant's rule.
+3. T36 (5 Jan): the assistants on the job runner (restart resumes mid-file); the add-on photos
+   through masking and the photo look.
+4. T35 (5 Jan): the adjuster can question a flagged file and see the worries behind it.
