@@ -13,6 +13,7 @@ so the box says the AI isn't available until one is set. Asking writes nothing.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 
 from fastapi import APIRouter, Form, Request
@@ -27,6 +28,7 @@ from app.storm_pipeline.config import STORE_PATH, Deps
 from app.storm_pipeline.lookup import DeskUnavailable, claim_for_submission
 from app.storm_pipeline.tools import report, storage
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/storm")
 ADJUSTERS_ONLY = "Only an adjuster can open, question or reject a flag."
 DESK_BUSY = "The desk's database is busy; nothing was changed. Try again in a moment."
@@ -122,7 +124,20 @@ def reject_flag(
         return _no(DESK_BUSY, 503)
     sent = report.reject(submission, finding, reason, by=actor.id, db=places.report_db)
     details = {"finding": finding, "status": sent["status"], "returned": sent["returned"]}
-    _audit(request, actor, "storm.flag_rejected", submission, details)
+    if not _audit(request, actor, "storm.flag_rejected", submission, details):
+        # The rejection is saved, with who, when and why, in the page's own log; only the desk's
+        # second audit line is missing. Say so plainly instead of a bare success (Codex, 30 Dec).
+        logger.warning("storm_flag_reject_audit_missing claim=%s finding=%s", submission, finding)
+        return JSONResponse(
+            {
+                "ok": True,
+                **sent,
+                "desk_audit": "missing",
+                "message": "The rejection is saved with who, when and why. The desk's audit line"
+                " for it couldn't be written; ask the desk team to add it.",
+            },
+            status_code=202,
+        )
     return JSONResponse({"ok": True, **sent})
 
 

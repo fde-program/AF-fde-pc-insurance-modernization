@@ -354,3 +354,30 @@ def test_past_claims_on_rb7804s_policy_give_250902_the_clients_sentence_never_0(
     shown = json.dumps(past)
     assert "$0" not in shown and "AS400" not in shown and "status" not in shown
     assert set(past["JVM-CL-250902"]) == {"claim", "date", "cause", "location_group", "coverage"}
+
+
+def test_a_reject_whose_second_audit_line_fails_says_so_instead_of_a_bare_success(
+    app, tmp_path, masked12, monkeypatch
+):
+    # Codex, 30 Dec: the report's rejection and the desk's audit are separate writes.
+    from app.routes import storm_flags
+
+    deps = _storm(tmp_path, masked12)
+    real = storm_flags._audit
+    monkeypatch.setattr(
+        storm_flags,
+        "_audit",
+        lambda request, actor, action, claim, details: (
+            False
+            if action == "storm.flag_rejected"
+            else real(request, actor, action, claim, details)
+        ),
+    )
+    with _client(app, deps) as client:
+        url = "/storm/claims/RB-7833/reject"
+        response = _post(client, app, "eli.brooks", url, finding=FLAG, reason=REASON)
+    assert response.status_code == 202
+    body = response.json()
+    assert body["desk_audit"] == "missing" and body["status"] == "returned"
+    flag = {f["id"]: f for f in report.claim_view("RB-7833", db=deps.report_db)["findings"]}[FLAG]
+    assert flag["history"][0]["decided_by"] == "eli.brooks"  # who, when and why still kept
