@@ -44,9 +44,9 @@ storm claims start to finish, then the 28 practice files (see T27 and T34).
 
 ## Done when
 
-- [ ] *Partly: test_every_job_finishes_and_takes_the_route_for_its_event_kind proves this with the model off, but no test runs the same route check with a stand-in model.* Given a fresh store and the 12 claims loaded, when the replay runs, then every job is `done`
+- [x] Given a fresh store and the 12 claims loaded, when the replay runs, then every job is `done`
       or `waiting`, and each job's `steps_ran` matches the step list's order for its event kind
-      (test with the model off, and again with a stand-in model).
+      (test with the model off, and again with a stand-in model). *Built: test_every_job_finishes_and_takes_the_route_for_its_event_kind, test_t36_every_job_takes_the_route_for_its_event_kind_with_a_stand_in_model.*
 - [x] Given the replay run twice, then the second run queues nothing new and writes no new findings. *Built: test_a_second_replay_queues_nothing_and_writes_no_new_findings.*
 - [x] Given the live drop of P25 on RB-7811, then one new job runs, its `steps_ran` shows
       `photo_gate` before `photo_look` for P25 only, and the "too dark" request is withdrawn. *Built: test_the_live_drop_of_p25_runs_one_job_and_withdraws_the_too_dark_request.*

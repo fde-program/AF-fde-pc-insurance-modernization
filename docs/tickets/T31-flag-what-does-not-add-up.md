@@ -98,7 +98,7 @@ Rules for the history and notice checks:
 
 - [ ] *Partly: every row has a test in tests/test_storm_flags.py (safety row in test_storm_morning_list.py) except "same invoice number and firm on another claim", which has no check or fixture yet.* Given each "Flags" row, when its claim runs, then the finding exists with the source named,
       and `steps_ran` shows the node in the first column (one test per row).
-- [ ] *Partly: most rows have a test in tests/test_storm_flags.py, but "open claims older than 30 days" and batch `000000` have none, and a few rows are unit tests that don't check `steps_ran`.* Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
+- [ ] *Partly: every row now has a graph test that checks `steps_ran` (tests/test_storm_flags.py, and tests/test_storm_box_tests_b.py::test_an_open_claim_older_than_30_days_doesnt_flag, ::test_batch_000000_or_empty_doesnt_flag, ::test_an_ordinary_message_doesnt_flag_in_the_graph, ::test_no_rush_is_not_a_safety_risk_in_the_graph, ::test_a_paper_sent_twice_with_the_same_total_doesnt_flag_in_the_graph, ::test_legacy_claim_250902_gets_no_legacy_finding_in_the_graph) except "the same firm with different numbers", whose check (same invoice number and firm on another claim) isn't built yet; RB-7815 gets no flag (test_rb7815_the_busy_roofer_gets_no_flag).* Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
       the node still shows in `steps_ran` (one test per row).
 - [x] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
       finding and the roofer's 5 Nov paper both show, the finding text naming both document ids. *Built: tests/test_storm_flags.py::test_rb7814_shows_the_date_and_the_roofers_later_paper.*
@@ -112,9 +112,9 @@ Rules for the history and notice checks:
 - [x] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
       and RB-7832 is first on the storm lead's morning list with "customer reports a safety risk
       and has asked more than once". No claim state changes and no decision word appears (test). *Built: tests/test_storm_morning_list.py::test_safety_first_then_the_held_claim_then_the_rest, ::test_the_lines_go_at_the_top_of_the_adjusters_file, ::test_safety_first_is_a_plain_finding_never_a_flag_on_the_customer; tests/test_storm_flags.py::test_rb7817_changes_nothing_on_the_desk, ::test_no_finding_in_the_whole_run_uses_decision_words_or_the_word_fraud.*
-- [ ] *Partly: code writes these as `policy_note` and `evidence` and no finding says fraud (test_no_finding_in_the_whole_run_uses_decision_words_or_the_word_fraud), but no test checks the kind of these two items.* Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
+- [x] Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
       the storm" items are `policy_note` or `evidence`, never `fraud_flag`, and the text names no
-      suspicion of the customer.
+      suspicion of the customer. *Built: tests/test_storm_box_tests_b.py::test_policy_started_within_30_days_on_rb7803_is_a_policy_note, ::test_looks_older_than_the_storm_on_rb7804_is_evidence.*
 - [x] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
       same ids and the report has no copies. *Built: tests/test_storm_flags.py::test_a_rerun_gives_the_same_steps_and_ids_and_no_copies.*
 

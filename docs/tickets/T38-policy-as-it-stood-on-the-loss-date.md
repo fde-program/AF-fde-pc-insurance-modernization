@@ -50,8 +50,8 @@ day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 - [x] Given RB-7804 refused with `NOPOLICY` after extract 0043, then it is listed for a person
       with "policy cancelled after the loss date; the bridge checks today's mirror", and no
       request is sent to the customer. *Built: test_rb7804_refused_after_extract_0043_is_listed_for_a_person_and_nothing_is_sent.*
-- [ ] *Partly: the pinned v1 bridge tests in tests/test_fnol_v1.py still pass, but no test replays the surge and compares its acknowledgements before and after.* Given the surge replay, then its acknowledgements and the v1 bridge's replies are the same as
-      before this ticket (test compares them).
+- [x] Given the surge replay, then its acknowledgements and the v1 bridge's replies are the same as
+      before this ticket (test compares them). *Built: test_t38_the_surge_replay_acks_and_v1_replies_are_the_same_as_before_t38 (replies recorded from the code before T38).*
 - [x] Given a generation-1 snapshot with a limit of 0, then it shows as not migrated, never $0. *Built: test_a_generation_1_limit_of_0_reads_as_not_migrated.*
 
 ## No case

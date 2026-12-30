@@ -130,8 +130,8 @@ them before the cutoff is set. The labels are ours, written down before any mode
       the stand-in client's input). *Built: tests/test_storm_photo_look.py::test_the_prompt_holds_the_bytes_and_the_part_label_only, tests/test_storm_photo_nadia.py::test_the_gateway_receives_the_masked_image_and_the_fixed_question_only, tests/test_storm_photo_anthropic.py::test_a_big_photo_is_shrunk_to_1000px_on_its_long_side_before_it_goes.*
 - [x] Given a stand-in model that answers `unclear` for P26, then the report has a "needs a person"
       finding for P26, `steps_ran` shows `photo_look` once for P26, and no second call is made. *Built: tests/test_storm_photo_look.py::test_unclear_goes_to_a_person_with_no_second_call.*
-- [ ] *Partly: the cache by masked hash is proven with call counts (test_a_photo_already_looked_at_makes_no_call, test_two_photos_with_identical_masked_bytes_get_two_results_and_one_call), but on RB-7802's rerun; no test runs RB-7811's reply job with P25 already looked at.* Given P25 already looked at, when RB-7811's reply job runs, then no model call is made for
-      P25 (cache by masked hash; test counts calls).
+- [x] Given P25 already looked at, when RB-7811's reply job runs, then no model call is made for
+      P25 (cache by masked hash; test counts calls). *Built: test_t30_rb7811_reply_job_makes_no_call_for_p25_already_looked_at.*
 - [x] Given a model reply outside the fixed labels, or with extra text, then it is discarded, the
       photo goes to a person, nothing from the reply reaches the report, and the run continues. *Built: tests/test_storm_photo_look.py::test_a_reply_outside_the_labels_is_discarded, tests/test_storm_fix_round2.py::test_a_discarded_reply_is_not_asked_again_after_a_crash.*
 - [x] Given the report and the replay output, then every photo is listed with who judged it (code,

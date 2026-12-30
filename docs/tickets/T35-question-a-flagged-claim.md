@@ -59,11 +59,11 @@ Part 2, the one agent (built on Week 3's claim agent):
 - [ ] *Not built: the adjuster's question box is due Tue 5 Jan (Bea, 29 Dec); `past_claims` exists only as a review assistant tool.* Given a fake model that asks for the past claims tool, when the adjuster asks "any past claim
       on this roof?" for RB-7812, then the tool-call list shows `past_claims` ran once and the answer
       names JVM-CL-260630 with its date, and no status word.
-- [ ] *Partly: the review assistant can't open another policy's claim (test_an_older_claim_opens_only_with_a_reason_and_only_on_this_policy), but no test covers an unknown tool, and the question box is due Tue 5 Jan.* Given a fake model that asks for a tool that doesn't exist or for another claim, then it is
+- [ ] *Partly: on the review assistant's tool loop, an unknown tool is refused with an error the model sees, no tool runs and nothing is read (tests/test_storm_box_tests_b.py::test_an_unknown_tool_is_refused_and_no_tool_runs, ::test_the_review_assistant_refuses_an_unknown_tool_and_reads_nothing), and another policy's claim can't be opened (test_an_older_claim_opens_only_with_a_reason_and_only_on_this_policy); the adjuster's question box itself is due Tue 5 Jan.* Given a fake model that asks for a tool that doesn't exist or for another claim, then it is
       refused and nothing is read (like Week 3's T17 test).
 - [ ] *Partly: tests check what the assistants saw has no personal details (test_no_assistant_sees_personal_details_folder_names_or_replies) and notes pass the word rule, but adjuster answers wait for the question box, due Tue 5 Jan.* Given any answer, then `DECISION_WORDS` finds nothing in it and it has no policyholder detail
       (test checks the tool results the model saw, too).
-- [ ] *Partly: test_claim_250902_is_handled_never_shown_as_zero_and_as400_never_matched proves no $0 and no `AS400` reference, but no test checks the client's exact sentence.* Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
+- [ ] *Partly: the past-claims tools list and open claim 250902 with no limit at all, no $0 and no `AS400` reference (tests/test_storm_box_tests_b.py::test_past_claims_tool_lists_250902_with_no_limit_no_zero_and_no_as400), and the policy tool gives the client's exact sentence for 250902's frozen snapshot (::test_policy_tool_on_250902s_frozen_snapshot_says_the_clients_exact_sentence); but the past-claims tool never shows an older claim's limit, so the sentence doesn't appear on that path.* Given RB-7804's policy, when the past-claims tool runs, then claim 250902 shows its limit as
       not migrated with the client's sentence, never $0, and no `AS400-000000` reference.
 
 ## No case
