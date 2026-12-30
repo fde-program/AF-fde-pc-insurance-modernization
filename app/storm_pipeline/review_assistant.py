@@ -15,6 +15,10 @@ Rules the code enforces:
   never came over reads "not migrated" with the client's exact sentence, never $0.
 - ``AS400-000000`` is never selected or matched (it never leaves ``addon.py``).
 - Business names come back into the note for the adjuster; the policyholder's name never does.
+- The worries are listed by a separate short step (30 Dec) that reads only the finished note,
+  with a fresh context: on 30 Dec the long review found the repeated estimate and the window
+  billed but not fitted, yet left its own worries list empty in 12 of 12 possible-fraud runs.
+  The step may cite only sources the note cites. If it stops, the note's own worries stand.
 - The model doesn't set the flag (29 Dec, after runs where the same file flagged one run and
   not the next). It lists each worry with its kind, the sources that show it doesn't match, and
   the sources that clear it, if any. Code sets the flag: some worry of a kind that matters
@@ -110,6 +114,30 @@ How to work:
 )
 
 
+WORRY_TOKEN_BUDGET = 20_000  # one note in, one short list out; about a fifth of a cent on Haiku
+
+WORRY_PROMPT = (
+    """You read one finished review note on a storm damage file, written for the adjuster.
+Your only job: list each worry the note followed up, then call list_worries once.
+
+- A point that says something doesn't match (the same work or total as an older claim, damage
+  that looks older than the storm, work billed but not shown done, a photo that differs from the
+  home on file) is a worry with shown_by: the sources the note gives for it.
+- If the note says what explains it (a later contractor report, a repair record after the older
+  claim, the other report of the same loss, a corrected paper), put those sources in cleared_by
+  and one sentence in how_cleared.
+- A paper with another job number, address or claim's work is "paper from another job or claim";
+  one loss sent in twice is "same loss reported twice". Those are mix-ups.
+- kind is one of: """
+    + "; ".join(WORRY_KINDS)
+    + """.
+- Use only source ids that appear in the note. Add nothing the note doesn't say. If the note
+  followed up nothing, send an empty list.
+- Words: """
+    + WORDS_TO_AVOID
+)
+
+
 @dataclass
 class ReviewNote:
     submission_id: str
@@ -120,6 +148,7 @@ class ReviewNote:
     opened: list[dict] = field(default_factory=list)  # {"claim", "reason"}
     stopped: str | None = None
     run: Run | None = None
+    worry_step: str | None = None  # how the worry step ended; None if it never ran
 
 
 @dataclass
@@ -349,7 +378,7 @@ class ReviewAssistant:
             "not_known": unknown,
         }
 
-    def _check_worries(self, worries: object) -> list[dict]:
+    def _check_worries(self, worries: object, allowed: set[str] | None = None) -> list[dict]:
         if worries is None:
             return []
         if not isinstance(worries, list):
@@ -367,7 +396,8 @@ class ReviewAssistant:
             shown = _sources(w.get("shown_by"))
             cleared = _sources(w.get("cleared_by"))
             how = str(w.get("how_cleared") or "").strip()
-            if any(s not in self.seen for s in shown + cleared):
+            known = self.seen if allowed is None else allowed
+            if any(s not in known for s in shown + cleared):
                 raise ToolRefused(
                     "A worry names a source you haven't opened. Use ids you were shown."
                 )
@@ -452,20 +482,7 @@ class ReviewAssistant:
                 {
                     "type": "object",
                     "properties": {
-                        "worries": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "worry": {"type": "string"},
-                                    "kind": {"type": "string", "enum": list(WORRY_KINDS)},
-                                    "shown_by": {"type": "array", "items": {"type": "string"}},
-                                    "cleared_by": {"type": "array", "items": {"type": "string"}},
-                                    "how_cleared": {"type": "string"},
-                                },
-                                "required": ["worry", "kind", "shown_by", "cleared_by"],
-                            },
-                        },
+                        "worries": _WORRY_SCHEMA,
                         "points": {
                             "type": "array",
                             "items": {
@@ -500,6 +517,7 @@ class ReviewAssistant:
         )
         if result.finished and result.outcome:
             out = result.outcome
+            out, worry_stop = self._worry_step(model, out, limits.get("on_call"))
             restore = self.view.redactor.restore
             points = [{"text": restore(p["text"]), "sources": p["sources"]} for p in out["points"]]
             worries = [
@@ -514,6 +532,7 @@ class ReviewAssistant:
                 worries,
                 self.opened,
                 run=result,
+                worry_step=worry_stop,
             )
         return ReviewNote(
             self.submission_id,
@@ -525,6 +544,66 @@ class ReviewAssistant:
             stopped=result.stop,
             run=result,
         )
+
+    def _worry_step(self, model, out: dict, on_call) -> tuple[dict, str]:
+        """List the worries from the finished note alone, in a fresh context (30 Dec).
+
+        The note's text is already cleaned of personal details. The step sees nothing else: no
+        papers, no tools to open anything. Its list replaces the note's own; the flag is then
+        worked out again in code. If it stops, the note's own worries and flag stand.
+        """
+        allowed = {s for p in out["points"] for s in p["sources"]}  # only what the note cites
+
+        def list_worries(worries: list[dict] | None = None) -> dict:
+            clean = self._check_worries(worries or [], allowed)
+            words = " ".join(w["worry"] + " " + w["how_cleared"] for w in clean)
+            hit = NOT_ALLOWED_WORDS.search(words) or DECISION_WORDS.search(words)
+            if hit:
+                raise ToolRefused(f"Rewrite without the word '{hit.group(0)}'. {WORDS_TO_AVOID}")
+            for w in clean:
+                w["worry"] = self.view.redactor.safe(w["worry"])
+                w["how_cleared"] = self.view.redactor.safe(w["how_cleared"])
+            return {"worries": clean}
+
+        tool = ToolSpec(
+            "list_worries",
+            "List each worry the note followed up, with what shows it and what clears it.",
+            {
+                "type": "object",
+                "properties": {"worries": _WORRY_SCHEMA},
+                "required": ["worries"],
+            },
+            list_worries,
+            final=True,
+        )
+        opening = json.dumps(
+            {
+                "points": out["points"],
+                "not_known": out["not_known"],
+                "older_claims_opened": sorted({o["claim"] for o in self.opened} & allowed),
+            },
+            ensure_ascii=False,
+        )
+        step = assistant_loop.run_assistant(
+            model,
+            WORRY_PROMPT,
+            opening,
+            [tool],
+            max_lookups=0,
+            token_budget=WORRY_TOKEN_BUDGET,
+            on_call=on_call,
+        )
+        if not (step.finished and step.outcome):
+            line = (
+                f"The list of worries couldn't be made ({step.stop}), so the flag rests on the"
+                " note alone. Read the points above for what doesn't match."
+            )
+            return {**out, "not_known": [*out["not_known"], line]}, step.stop
+        worries = step.outcome["worries"]
+        unknown = list(out["not_known"])
+        unknown += [w["worry"] for w in worries if not w["shown_by"] and not w["cleared_by"]]
+        merged = {**out, "worries": worries, "flag": flag_from(worries), "not_known": unknown}
+        return merged, step.stop
 
 
 def _sources(value: object) -> list[str]:
@@ -540,3 +619,19 @@ def _sources(value: object) -> list[str]:
 def flag_from(worries: list[dict]) -> bool:
     """The flag, worked out in code: a worry that matters, shown by a source, not cleared."""
     return any(w["kind"] in FLAG_KINDS and w["shown_by"] and not w["cleared_by"] for w in worries)
+
+
+_WORRY_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "worry": {"type": "string"},
+            "kind": {"type": "string", "enum": list(WORRY_KINDS)},
+            "shown_by": {"type": "array", "items": {"type": "string"}},
+            "cleared_by": {"type": "array", "items": {"type": "string"}},
+            "how_cleared": {"type": "string"},
+        },
+        "required": ["worry", "kind", "shown_by", "cleared_by"],
+    },
+}

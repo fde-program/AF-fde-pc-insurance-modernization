@@ -21,6 +21,8 @@ class PoliteModel:
 
     def turn(self, system, messages, tools):
         names = {t["name"] for t in tools}
+        if "list_worries" in names:  # the worry step reads only the finished note
+            return Turn([ToolCall("w", "list_worries", {"worries": []})], 40, 10)
         if len(messages) == 1:
             self.systems.append(system)
             self.openings.append(messages[0]["content"])

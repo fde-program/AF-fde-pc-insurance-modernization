@@ -76,8 +76,8 @@ New done-when:
       diagram (test compares the edge list with the drawing). *Built: `tests/test_storm_graph.py::test_every_conditional_edge_is_in_the_printed_diagram`.*
 - [x] Given two steps that both add findings, when the job runs, then both sets are kept (reducer
       test), and a rerun of one step replaces its own findings by id instead of adding copies. *Built: `tests/test_storm_graph.py::test_reducer_keeps_both_steps_and_a_rerun_replaces_by_id`.*
-- [ ] *Partly: wake-ups are keyed once per claim per day and a wake-up re-uses saved photo looks with no new call (tests on RB-7802 and RB-7833), but no test runs RB-7808 and counts its calls.* Given RB-7808 with nothing new, when the day's wake-up job runs, then `steps_ran` shows the
-      code checks and `photo_look` makes no model call (test counts calls). One wake-up a day only.
+- [x] Given RB-7808 with nothing new, when the day's wake-up job runs, then `steps_ran` shows the
+      code checks and `photo_look` makes no model call (test counts calls). One wake-up a day only. *Built: test_t27_rb7808_wake_up_with_nothing_new_runs_the_checks_and_makes_no_model_call.*
 - [x] Given any finding text, then it contains no approve, deny, pay or similar decision words
       (`DECISION_WORDS`, as in Week 3). *Built: `tests/test_storm_graph.py::test_no_finding_on_the_first_12_has_decision_words_or_the_word_fraud`.*
 

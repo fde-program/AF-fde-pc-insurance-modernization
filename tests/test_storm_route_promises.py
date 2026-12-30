@@ -36,17 +36,19 @@ class Prober:
     name = "claude-haiku-5-5"
 
     def __init__(self):
-        self.seen: dict[str, list[str]] = {"file": [], "review": []}
-        self.tools: dict[str, set[str]] = {"file": set(), "review": set()}
+        self.seen: dict[str, list[str]] = {"file": [], "review": [], "worry": []}
+        self.tools: dict[str, set[str]] = {"file": set(), "review": set(), "worry": set()}
         self.drafted: list[dict] = []
 
     def turn(self, system, messages, tools):
         names = {t["name"] for t in tools}
-        who = "file" if "finish" in names else "review"
+        who = "file" if "finish" in names else "worry" if "list_worries" in names else "review"
         self.tools[who] |= names
         self.seen[who].append(system)
         for m in messages:
             self.seen[who].append(json.dumps(m["content"]))
+        if who == "worry":
+            return Turn([ToolCall("l", "list_worries", {"worries": []})], 40, 10)
         step = sum(1 for m in messages if m["role"] == "assistant")
         if step == 0:
             first = ["file_papers", "asked_so_far", "missing_by_rule", "people_on_claim"]
@@ -219,7 +221,7 @@ def test_the_review_assistant_reads_older_claims_with_personal_details_taken_out
 def test_no_assistant_sees_personal_details_folder_names_or_replies(addon_db, probed, claim):
     model, _ = probed[claim]
     holder, address, policy = _personal(addon_db, claim)
-    for who in ("file", "review"):
+    for who in ("file", "review", "worry"):
         seen = model.text(who)
         assert holder not in seen and policy not in seen
         assert address.split(",")[0] not in seen
@@ -235,3 +237,12 @@ def test_a_file_on_hold_or_decided_never_reaches_the_file_assistant(addon_db, tm
     assert "file_assistant" not in state["steps_ran"]
     assert not model.seen["file"]
     assert not any(r["id"].startswith("assistant-draft:") for r in page_findings(state))
+
+
+# 30 Dec: the worry step reads only the finished note, with no tool to open anything.
+def test_the_worry_step_reads_only_the_note_and_can_open_nothing(probed):
+    model, _ = probed["RB-7909"]
+    assert model.tools["worry"] == {"list_worries"}
+    seen = model.text("worry")
+    assert "The papers on file were read." in seen  # the note's point
+    assert "JVM-EV-276" not in seen and "hold_reason" not in seen

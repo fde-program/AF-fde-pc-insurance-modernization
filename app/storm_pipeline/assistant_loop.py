@@ -5,11 +5,12 @@ Limits are code, not prompt:
 
 - at most ``max_lookups`` tool calls (15, the pack's advice; the longest file needs about ten);
 - a token budget per assistant per claim; going over stops the run;
-- a turn that calls no tool, an unknown tool, a model error or a personal-details check that
-  fails all stop the run and hand the claim to the adjuster with what's known.
+- a turn that calls no tool, a model error or a personal-details check that fails all stop the
+  run and hand the claim to the adjuster with what's known.
 
-Tool errors the model can act on (a paper id it may not open, a bad argument, a note in words
-we don't allow) go back to it as error results. ``RedactionLeft`` never does: it stops the run.
+Tool errors the model can act on (an unknown tool, a paper id it may not open, a bad argument, a
+note in words we don't allow) go back to it as error results; an unknown tool runs nothing.
+``RedactionLeft`` never does: it stops the run.
 The model's raw text is never logged or kept; only the finishing tool's checked arguments are.
 """
 

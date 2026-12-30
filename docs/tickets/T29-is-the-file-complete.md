@@ -85,7 +85,7 @@ New done-when:
 - [x] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
       runs, then `steps_ran` shows `complete` and `request_draft` ran, nothing is missing, and no draft
       is made. *Built: `tests/test_storm_complete.py::test_rb7802_has_nothing_missing_and_no_draft`.*
-- [ ] *Partly: the code counts either paper as enough and lists one item, but the three tests don't exist and the item reads "an estimate or invoice for the repair".* Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
+- [ ] *Partly: the three behaviours are tested (test_t29_an_estimate_and_no_invoice_means_no_paper_is_missing, test_t29_an_invoice_and_no_estimate_means_no_paper_is_missing, test_t29_neither_paper_lists_one_item_not_two), but the one item reads "an estimate or invoice for the repair", not the wording below; the code was left as it is.* Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
       no estimate, then no paper is missing. Given neither, then the missing list says "a repair
       estimate or an invoice" (one item, not two). One test each.
 - [x] Given each of the 29 location values, then `reported_part` gives the group in the table
