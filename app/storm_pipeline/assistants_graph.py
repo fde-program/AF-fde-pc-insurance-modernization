@@ -31,7 +31,7 @@ from app.storm_pipeline import file_assistant, review_assistant
 from app.storm_pipeline.addon import TODAY
 from app.storm_pipeline.assistant_loop import Turn
 from app.storm_pipeline.file_assistant import FileAssistant
-from app.storm_pipeline.review_assistant import ReviewAssistant
+from app.storm_pipeline.review_assistant import MIX_UP_KINDS, ReviewAssistant
 from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import report, storage
 from app.storm_pipeline.write import to_report
@@ -187,6 +187,7 @@ def review_assistant_node(view: ReviewInput, deps: AssistantDeps) -> dict:
             "flag": note.flag,
             "points": note.points,
             "not_known": note.not_known,
+            "worries": note.worries,
             "opened": note.opened,
             "stopped": note.stopped,
             "lookups": len(note.run.lookups) if note.run else 0,
@@ -225,6 +226,15 @@ def page_findings(state: AssistantsState) -> list[dict]:
     if note:
         parts = [f"{p['text']} [{', '.join(p['sources'])}]" for p in note["points"]]
         text = "Review note, for the adjuster only: " + " ".join(parts)
+        for w in note.get("worries", []):
+            if w["cleared_by"]:
+                text += (
+                    f" Looked into: {w['worry']} Cleared: {w['how_cleared']}"
+                    f" [{', '.join(w['cleared_by'])}]"
+                )
+            elif w["shown_by"]:
+                label = "Mix-up" if w["kind"] in MIX_UP_KINDS else "Still doesn't match"
+                text += f" {label}: {w['worry']} [{', '.join(w['shown_by'])}]"
         if note.get("opened"):
             text += (
                 " Older claims opened: "

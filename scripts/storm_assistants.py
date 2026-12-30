@@ -68,7 +68,7 @@ def summary(claim: str, state: dict, calls: list[dict]) -> dict:
         "ran": [s for s in state["steps_ran"] if s.endswith("assistant")],
         "file": file_result.get("outcome") or state.get("settled_file") or "",
         "drafts": len(file_result.get("drafts", [])),
-        "flag": "stopped" if note.get("stopped") else note.get("flag"),
+        "flag": f"stopped: {note['stopped']}" if note.get("stopped") else note.get("flag"),
         "lookups": file_result.get("lookups", 0) + note.get("lookups", 0),
         "calls": len(calls),
         "tokens": (tin, tout),

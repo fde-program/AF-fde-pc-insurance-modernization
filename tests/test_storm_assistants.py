@@ -398,6 +398,14 @@ def test_the_note_never_says_fraud_or_what_anyone_intended(addon_db):
                                 "sources": ["JVM-EV-270045", "JVM-EV-275007"],
                             }
                         ],
+                        "worries": [
+                            {
+                                "worry": "The same work and total as the 2025 estimate.",
+                                "kind": "same work on an older claim",
+                                "shown_by": ["JVM-EV-270045", "JVM-EV-275007"],
+                                "cleared_by": [],
+                            }
+                        ],
                         "not_known": ["Whether the 2025 work was ever done."],
                     },
                 )
@@ -460,7 +468,7 @@ def test_a_wording_section_can_be_cited_by_its_own_source(addon_db):
     sections = assistant.policy_on_loss_date()["wording"]
     exclusions = next(w["source"] for w in sections if "Exclusions" in w["source"])
     note = assistant.write_note(
-        True, [{"text": "The wording on wear and rot is in this section.", "sources": [exclusions]}]
+        [{"text": "The wording on wear and rot is in this section.", "sources": [exclusions]}]
     )
     assert note["points"][0]["sources"] == [exclusions]
 
@@ -548,3 +556,94 @@ def test_a_tool_that_breaks_stops_that_file_safely():
     ]
     run = assistant_loop.run_assistant(SavedAnswers([[("broken", {})]]), "s", "o", tools)
     assert run.stop == assistant_loop.TOOL_FAILED
+
+
+# -- the flag is set in code from the worries (29 Dec)
+
+
+def _worry(kind, shown=(), cleared=(), how=""):
+    return {
+        "worry": "A question about the file.",
+        "kind": kind,
+        "shown_by": list(shown),
+        "cleared_by": list(cleared),
+        "how_cleared": how,
+    }
+
+
+def _point(source):
+    return [{"text": "What was found.", "sources": [source]}]
+
+
+def test_the_flag_comes_from_the_worries_not_from_the_model(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7909")
+    assistant.file_papers()
+    worry = _worry("same work on an older claim", shown=["JVM-EV-270045"])
+    assert assistant.write_note(_point("JVM-EV-270045"), [worry], flag=False)["flag"] is True
+    assert assistant.write_note(_point("JVM-EV-270045"), [], flag=True)["flag"] is False
+
+
+def test_a_cleared_worry_or_a_mix_up_never_flags(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7904")
+    assistant.file_papers()
+    cleared = _worry(
+        "damage older than the storm",
+        shown=["JVM-EV-270077"],
+        cleared=["JVM-EV-270111"],
+        how="The gutter firm's visit record says the gutter was sound on October 26.",
+    )
+    mix_up = _worry("paper from another job or claim", shown=["JVM-EV-270077"])
+    out = assistant.write_note(_point("JVM-EV-270077"), [cleared, mix_up])
+    assert out["flag"] is False and len(out["worries"]) == 2
+
+
+def test_a_worry_nothing_shows_goes_to_not_known_and_doesnt_flag(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7909")
+    assistant.file_papers()
+    out = assistant.write_note(_point("JVM-EV-270045"), [_worry("billed work not shown done")])
+    assert out["flag"] is False and "A question about the file." in out["not_known"]
+
+
+def test_a_worry_in_the_wrong_shape_goes_back_to_the_model(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7909")
+    assistant.file_papers()
+    for bad in (
+        [_worry("looks odd")],
+        [_worry("other", cleared=["JVM-EV-270045"])],
+        [_worry("other", how="Explained.")],
+        [_worry("other", shown=["JVM-CL-258001"])],
+        "not a list",
+    ):
+        with pytest.raises(assistant_loop.ToolRefused):
+            assistant.write_note(_point("JVM-EV-270045"), bad)
+
+
+def test_the_word_rule_covers_the_worries_too(addon_db):
+    assistant = ReviewAssistant(addon_db, "RB-7909")
+    assistant.file_papers()
+    worry = {**_worry("other"), "worry": "This looks like fraud."}
+    with pytest.raises(assistant_loop.ToolRefused, match="Rewrite"):
+        assistant.write_note(_point("JVM-EV-270045"), [worry])
+
+
+# -- RB-7905: an adjuster note can say a picture doesn't show the damage
+
+
+def test_missing_by_rule_shows_the_adjusters_readable_notes(addon_db):
+    out = FileAssistant(addon_db, "RB-7905").missing_by_rule()
+    ids = [n["id"] for n in out["adjuster_notes"]]
+    assert "JVM-EV-270031" in ids  # "The photo shows where the porch was, not the damage."
+    assert "JVM-EV-270062" not in ids  # marked: the desk side may not read it
+    assert "not the damage" in json.dumps(out["adjuster_notes"])
+
+
+def test_a_request_cant_copy_the_adjusters_file_notes(addon_db):
+    assistant = FileAssistant(addon_db, "RB-7905")
+    with pytest.raises(assistant_loop.ToolRefused, match="file notes"):
+        assistant.draft_request(
+            "[partner]", question="The photo shows where the porch was, not the damage. Any?"
+        )
+    out = assistant.draft_request(
+        "[partner]", question="Did your night crew take any pictures of the porch roof?"
+    )
+    assert out["drafted"] is True

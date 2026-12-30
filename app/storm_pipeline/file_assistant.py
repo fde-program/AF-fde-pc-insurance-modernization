@@ -54,6 +54,13 @@ record of a photo) that shows the reported damage, and a repair estimate or invo
 How to work:
 - Start with asked_so_far and missing_by_rule. Then look in the file before you ask anyone:
   file_papers, then read_papers (ask for the papers you need together, up to five at once).
+- missing_by_rule only checks that a paper of each kind exists. A picture counts only if it
+  shows the reported damage. If an adjuster note says a picture doesn't show the damage, or
+  asks for something, that thing is still missing even when the rules list nothing: don't
+  finish ready.
+- When the policyholder can't supply it (no pictures, away, no longer has it), ask whoever was
+  there or has it: the partner whose crew attended, or a contractor who saw the damage, for one
+  named thing (for example whether their crew took any pictures that night).
 - A paper often says who has what. Ask the person who has it, for one named thing.
 - Never ask the policyholder for something they have said they no longer have.
 - If something only looks missing but a paper or picture already shows it, ask nobody. Finish
@@ -66,6 +73,17 @@ How to work:
   use question: one short, polite question. Never mention coverage, payment, decisions or doubts.
 - Use party keys like [partner] or [contractor 2] for people. Never guess a name.
 - End every file with finish. State facts only."""
+
+
+def _copies(text: str, notes: list[str], run: int = 6) -> bool:
+    """True if text repeats ``run`` words in a row from any of the notes."""
+    words = re.findall(r"[a-z0-9']+", text.lower())
+    grams = {tuple(words[i : i + run]) for i in range(len(words) - run + 1)}
+    for note in notes:
+        nw = re.findall(r"[a-z0-9']+", note.lower())
+        if any(tuple(nw[i : i + run]) in grams for i in range(len(nw) - run + 1)):
+            return True
+    return False
 
 
 def _part(text: str) -> str:
@@ -167,7 +185,29 @@ class FileAssistant:
         if not kinds & set(REPAIR_KINDS):
             missing.append("an estimate or invoice for the repair")
         open_asks = _unanswered(history)
-        return {"missing": missing, "requests_not_answered": open_asks, "notes": notes}
+        return {
+            "missing": missing,
+            "requests_not_answered": open_asks,
+            "notes": notes,
+            "adjuster_notes": self.adjuster_notes(papers),
+        }
+
+    def adjuster_notes(self, papers: list[dict] | None = None) -> list[dict]:
+        """The adjuster's own file notes the desk may read, in full (RB-7905).
+
+        The rules only check that a paper of each kind exists; an adjuster note is where the
+        desk says a paper doesn't do the job ("the photo shows where the porch was, not the
+        damage"), so the assistant sees those notes next to the rules' answer.
+        """
+        papers = self.view.file_papers() if papers is None else papers
+        ids = [p["id"] for p in papers if p["kind"] == "adjuster_note"]
+        notes: list[dict] = []
+        for start in range(0, len(ids), 5):
+            notes += [
+                {"id": n["id"], "on": n.get("dated"), "text": n.get("text")}
+                for n in self.view.read_papers(ids[start : start + 5])
+            ]
+        return notes
 
     def photo_notes_tool(self) -> list[dict]:
         if self.photo_notes is not None:
@@ -218,6 +258,11 @@ class FileAssistant:
                     "Leave out coverage, payment, decisions and doubts; ask only for the thing."
                 )
             self.view.redactor.check(words)  # no personal detail in what we'd send
+            if _copies(words, [n["text"] or "" for n in self.adjuster_notes()]):
+                raise ToolRefused(
+                    "Don't copy the adjuster's file notes into a request. Ask in your own words"
+                    " for the one thing."
+                )
             draft = Draft(to, words, "for the adjuster")
         self.drafts.append(draft)
         return {"drafted": True, "to": draft.to, "status": draft.status}

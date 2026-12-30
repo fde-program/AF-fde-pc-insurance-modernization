@@ -68,12 +68,29 @@ are not in assistant-runs.md, which is the full run as it came out.
   "the assistant thinks this still doesn't match", not as a decision. Rule 7 (no requests on a
   flagged claim) runs on the fixed checks' flag, not the assistant's.
 
+## Changed the evening of 29 Dec
+
+- **The flag is set by code now.** The review assistant lists each worry it followed up, with a
+  kind, the sources that show it doesn't match, and the sources that clear it (with one sentence
+  on how). Code flags the file only when a worry of a kind that matters (same work on an older
+  claim, damage older than the storm, billed work not shown done, a photo that differs from the
+  home on file) is shown by a source and nothing clears it. A mix-up (a paper from another job,
+  one loss sent twice) never flags; a worry nothing shows either way goes under "not known". The
+  adjuster's page lists each worry as cleared (with what cleared it), a mix-up, or still not
+  matching.
+- **RB-7905.** The file assistant now sees the adjuster's readable file notes next to the rules'
+  answer, and is told that a picture counts only if it shows the damage and that, when the
+  policyholder can't help, it asks whoever was there. A drafted question can't copy an adjuster
+  note word for word. In the two runs before the gateway stopped answering, RB-7905 drafted one
+  question and finished waiting.
+- **Not yet measured.** The re-run of all 26 three times was stopped: after six files the
+  gateway answered every call with "rate limited" (429), including after the longer retry waits
+  (2, 6, 20 and 45 seconds). Of those first six, nothing was wrongly flagged (RB-7902, the mix-up
+  that flagged before, now ends with no flag). The full three runs are next, once the gateway
+  answers again.
+
 ## Next (to Bea with the readout)
 
-1. Fix the flag by asking for it in parts the code can check: the note lists each worry and, for each,
-   the paper that clears it or "nothing clears it"; the flag is set by code when any worry has nothing
-   clearing it. Then re-run all 26 three times and report how often each file comes out the same.
-2. RB-7905: tell the file assistant that a photo record taken after a clear-up doesn't show the
-   damage, and re-run folder 2.
-3. Folding the add-on pack into the main graph's load step (photos through masking and the photo
+1. Re-run all 26 three times with the new flag and report how often each file comes out the same.
+2. Folding the add-on pack into the main graph's load step (photos through masking and the photo
    look), and copying `cs_storm_history` into our own request records for real sending: T36, 5 Jan.

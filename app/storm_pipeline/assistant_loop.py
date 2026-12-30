@@ -27,7 +27,7 @@ LOG = logging.getLogger("loss_desk.storm.assistant")
 MAX_LOOKUPS = 15
 TOKEN_BUDGET = 120_000  # input + output, per assistant per claim; about 1 to 2 cents on Haiku
 MAX_OUTPUT_TOKENS = 1024  # the gateway's ceiling
-RETRY_WAITS = (2.0, 6.0)  # seconds; a throttled or busy gateway gets two more tries
+RETRY_WAITS = (2.0, 6.0, 20.0, 45.0)  # seconds; a throttled or busy gateway gets four more tries
 
 FINISHED = "finished"
 LOOKUP_LIMIT = "look-up limit reached"

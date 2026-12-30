@@ -15,6 +15,11 @@ Rules the code enforces:
   never came over reads "not migrated" with the client's exact sentence, never $0.
 - ``AS400-000000`` is never selected or matched (it never leaves ``addon.py``).
 - Business names come back into the note for the adjuster; the policyholder's name never does.
+- The model doesn't set the flag (29 Dec, after runs where the same file flagged one run and
+  not the next). It lists each worry with its kind, the sources that show it doesn't match, and
+  the sources that clear it, if any. Code sets the flag: some worry of a kind that matters
+  (``FLAG_KINDS``), shown by a source, and not cleared. A mix-up never flags; a worry nothing
+  shows goes to "not known" instead.
 """
 
 from __future__ import annotations
@@ -46,6 +51,18 @@ NOT_ALLOWED_WORDS = re.compile(
 )
 # "paid" alone is a fact older papers state ("the 2025 estimate was paid"); allowed.
 
+FLAG_KINDS = (
+    "same work on an older claim",
+    "damage older than the storm",
+    "billed work not shown done",
+    "photo differs from the home on file",
+)
+MIX_UP_KINDS = (
+    "paper from another job or claim",
+    "same loss reported twice",
+)
+WORRY_KINDS = (*FLAG_KINDS, *MIX_UP_KINDS, "price or size question", "other")
+
 WORDS_TO_AVOID = (
     "Don't use approve, deny, decline, reject, pay, paid, payment, owed, covered, excluded,"
     " exclusion, settle, recommend, eligible, fraud, fake, intend or deliberate. Refer to policy"
@@ -66,17 +83,21 @@ How to work:
 - Open an older claim only when there is a reason (same part of the house, same contractor,
   same amount). Give the reason; one older claim at a time.
 - Check the policy as it stood on the loss date when wording matters (wear, rot, earlier damage).
-- End with write_note. Set flag to false when every worry you followed up was explained by
-  something on file (a corrected paper, a later paper, a repair record, the other report of the
-  same storm). Set flag to true only when something still doesn't match after you looked: the
-  same work billed before, a photo that differs from the home on file, damage dated before the
-  storm with nothing to explain it, work billed that the photos don't show. A wrong paper or a
-  loss reported twice is a mix-up to explain, not a flag: a paper with another job number,
-  another address or another claim's work is a wrong paper; say it doesn't belong and which
-  paper shows the right figure.
-- Before flagging, read the later papers that could explain the worry (contractor reports,
-  adjuster notes, repair records, replies). A question that no paper contradicts, and that
-  you simply couldn't settle, goes in not_known with flag false.
+- End with write_note. You don't decide whether the file is flagged; you list each worry you
+  followed up, and code works it out. For each worry give:
+  - kind: one of """
+    + "; ".join(WORRY_KINDS)
+    + """.
+    A paper with another job number, another address or another claim's work is "paper from
+    another job or claim"; one loss sent in twice is "same loss reported twice". Those are
+    mix-ups: say what doesn't belong and which paper shows the right figure.
+  - shown_by: the sources that show something doesn't match. Leave it empty if nothing on file
+    contradicts the story and you just couldn't settle it.
+  - cleared_by and how_cleared: the sources, and one sentence, that explain it (a corrected
+    paper, a later contractor report, a repair record after the older claim, the other report
+    of the same storm, a sample the adjuster saw). Leave them empty if nothing explains it.
+- Before you write the note, read the later papers that could clear each worry (contractor
+  reports, adjuster notes, repair records, replies).
 - Each point says what you found and names its sources (paper ids, claim numbers, work ids,
   "policy" for limits, or a wording section's source such as "policy:Section I: Exclusions").
   List what you couldn't establish in not_known.
@@ -92,9 +113,10 @@ How to work:
 @dataclass
 class ReviewNote:
     submission_id: str
-    flag: bool
+    flag: bool  # set by code from the worries, never by the model
     points: list[dict]  # {"text", "sources"}, business names restored for the adjuster
     not_known: list[str]
+    worries: list[dict] = field(default_factory=list)  # see write_note
     opened: list[dict] = field(default_factory=list)  # {"claim", "reason"}
     stopped: str | None = None
     run: Run | None = None
@@ -273,7 +295,11 @@ class ReviewAssistant:
         return records
 
     def write_note(
-        self, flag: bool, points: list[dict], not_known: list[str] | None = None
+        self,
+        points: list[dict],
+        worries: list[dict] | None = None,
+        not_known: list[str] | None = None,
+        flag: object = None,  # ignored if the model sends one: code sets the flag
     ) -> dict:
         if not points:
             raise ToolRefused(
@@ -296,7 +322,12 @@ class ReviewAssistant:
                 )
             clean_points.append({"text": text, "sources": sources})
         unknown = [str(u).strip() for u in (not_known or []) if str(u).strip()]
-        words = " ".join([p["text"] for p in clean_points] + unknown)
+        clean_worries = self._check_worries(worries)
+        words = " ".join(
+            [p["text"] for p in clean_points]
+            + unknown
+            + [w["worry"] + " " + w["how_cleared"] for w in clean_worries]
+        )
         hit = NOT_ALLOWED_WORDS.search(words) or DECISION_WORDS.search(words)
         if hit:
             raise ToolRefused(
@@ -306,7 +337,54 @@ class ReviewAssistant:
         for p in clean_points:
             p["text"] = self.view.redactor.safe(p["text"])
         unknown = [self.view.redactor.safe(u) for u in unknown]
-        return {"flag": bool(flag), "points": clean_points, "not_known": unknown}
+        for w in clean_worries:
+            w["worry"] = self.view.redactor.safe(w["worry"])
+            w["how_cleared"] = self.view.redactor.safe(w["how_cleared"])
+            if not w["shown_by"] and not w["cleared_by"]:
+                unknown.append(w["worry"])  # nothing shows it either way: a question, not a flag
+        return {
+            "flag": flag_from(clean_worries),
+            "points": clean_points,
+            "worries": clean_worries,
+            "not_known": unknown,
+        }
+
+    def _check_worries(self, worries: object) -> list[dict]:
+        if worries is None:
+            return []
+        if not isinstance(worries, list):
+            raise ToolRefused("worries is a list of objects (worry, kind, shown_by, cleared_by).")
+        clean = []
+        for w in worries:
+            if not isinstance(w, dict):
+                raise ToolRefused("Each worry is an object: worry, kind, shown_by, cleared_by.")
+            text = str(w.get("worry", "")).strip()
+            kind = str(w.get("kind", "")).strip()
+            if not text:
+                raise ToolRefused("Each worry says in a few words what you wondered about.")
+            if kind not in WORRY_KINDS:
+                raise ToolRefused(f"A worry's kind is one of: {'; '.join(WORRY_KINDS)}.")
+            shown = _sources(w.get("shown_by"))
+            cleared = _sources(w.get("cleared_by"))
+            how = str(w.get("how_cleared") or "").strip()
+            if any(s not in self.seen for s in shown + cleared):
+                raise ToolRefused(
+                    "A worry names a source you haven't opened. Use ids you were shown."
+                )
+            if cleared and not how:
+                raise ToolRefused("Say in how_cleared what the clearing sources show.")
+            if how and not cleared:
+                raise ToolRefused("Name the sources that clear it in cleared_by.")
+            clean.append(
+                {
+                    "worry": text,
+                    "kind": kind,
+                    "shown_by": shown,
+                    "cleared_by": cleared,
+                    "how_cleared": how,
+                }
+            )
+        return clean
 
     def tools(self) -> list[ToolSpec]:
         empty = {"type": "object", "properties": {}}
@@ -369,11 +447,25 @@ class ReviewAssistant:
             ),
             ToolSpec(
                 "write_note",
-                "End with the adjuster's note: flag, points (text and sources) and not_known.",
+                "End with the adjuster's note: points (text and sources), each worry you"
+                " followed up with what shows it and what clears it, and not_known.",
                 {
                     "type": "object",
                     "properties": {
-                        "flag": {"type": "boolean"},
+                        "worries": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "worry": {"type": "string"},
+                                    "kind": {"type": "string", "enum": list(WORRY_KINDS)},
+                                    "shown_by": {"type": "array", "items": {"type": "string"}},
+                                    "cleared_by": {"type": "array", "items": {"type": "string"}},
+                                    "how_cleared": {"type": "string"},
+                                },
+                                "required": ["worry", "kind", "shown_by", "cleared_by"],
+                            },
+                        },
                         "points": {
                             "type": "array",
                             "items": {
@@ -387,7 +479,7 @@ class ReviewAssistant:
                         },
                         "not_known": {"type": "array", "items": {"type": "string"}},
                     },
-                    "required": ["flag", "points"],
+                    "required": ["points", "worries"],
                 },
                 self.write_note,
                 final=True,
@@ -410,11 +502,16 @@ class ReviewAssistant:
             out = result.outcome
             restore = self.view.redactor.restore
             points = [{"text": restore(p["text"]), "sources": p["sources"]} for p in out["points"]]
+            worries = [
+                {**w, "worry": restore(w["worry"]), "how_cleared": restore(w["how_cleared"])}
+                for w in out["worries"]
+            ]
             return ReviewNote(
                 self.submission_id,
                 out["flag"],
                 points,
                 [restore(u) for u in out["not_known"]],
+                worries,
                 self.opened,
                 run=result,
             )
@@ -423,7 +520,23 @@ class ReviewAssistant:
             False,
             [],
             [f"The review assistant stopped: {result.stop}. The adjuster reviews this file."],
+            [],
             self.opened,
             stopped=result.stop,
             run=result,
         )
+
+
+def _sources(value: object) -> list[str]:
+    if value is None or value == "":
+        return []
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        raise ToolRefused("shown_by and cleared_by are lists of source ids.")
+    return [str(v).strip() for v in value if str(v).strip()]
+
+
+def flag_from(worries: list[dict]) -> bool:
+    """The flag, worked out in code: a worry that matters, shown by a source, not cleared."""
+    return any(w["kind"] in FLAG_KINDS and w["shown_by"] and not w["cleared_by"] for w in worries)
