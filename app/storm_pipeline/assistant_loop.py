@@ -34,6 +34,7 @@ FINISHED = "finished"
 LOOKUP_LIMIT = "look-up limit reached"
 OVER_BUDGET = "token budget reached"
 NO_MODEL = "no model"
+MODEL_OFF = "model switched off by the storm lead"
 MODEL_FAILED = "model unavailable"
 NO_TOOL = "stopped without finishing"
 PERSONAL_LEFT = "personal-details check stopped it"
@@ -107,6 +108,19 @@ def _result_block(call: ToolCall, content: Any, error: bool = False) -> dict:
     return block
 
 
+class _SwitchedOff:
+    """Stands in for the model when the storm lead has switched it off (T33): no call is made,
+    and the run says why, so the adjuster's page doesn't read as a missing key."""
+
+    name = None
+
+    def __repr__(self) -> str:
+        return "SWITCHED_OFF"
+
+
+SWITCHED_OFF = _SwitchedOff()
+
+
 def run_assistant(
     model: AssistantModel | None,
     system: str,
@@ -121,8 +135,8 @@ def run_assistant(
     """Run one assistant on one claim. ``on_call(turn, outcome)`` sees every model call, for
     the cost table; it gets token counts and an outcome word, never the reply's text."""
     run = Run(stop=NO_TOOL)
-    if model is None:
-        run.stop = NO_MODEL
+    if model is None or model is SWITCHED_OFF:
+        run.stop = MODEL_OFF if model is SWITCHED_OFF else NO_MODEL
         return run
     by_name = {t.name: t for t in tools}
     final_names = [t.name for t in tools if t.final]

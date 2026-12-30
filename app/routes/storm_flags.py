@@ -23,9 +23,11 @@ from app.auth import require_actor, verify_csrf
 from app.db import transaction
 from app.domain import Actor, Role
 from app.services.common import record_audit
+from app.storm_pipeline import holds
 from app.storm_pipeline import question_box as box
 from app.storm_pipeline.config import STORE_PATH, Deps
 from app.storm_pipeline.lookup import DeskUnavailable, claim_for_submission
+from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import report, storage
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,17 @@ def _places(request: Request) -> box.Places:
         desk_db=state.settings.database_path,
         store_path=getattr(state, "storm_store_path", STORE_PATH),
     )
+
+
+def _model_switched_off(request: Request) -> bool:
+    path = _places(request).store_path
+    if path is None:
+        return False
+    try:
+        return holds.model_switched_off(Store(path))
+    except Exception:  # noqa: BLE001 - a switch we can't read counts as off
+        logger.warning("model_switch_unreadable")
+        return True
 
 
 def _no(message: str, status: int) -> JSONResponse:
@@ -151,6 +164,8 @@ def ask(request: Request, submission: str, question: str = Form(""), csrf: str =
     except box.NotAStormClaim as error:
         return _no(str(error), 404)
     model = getattr(request.app.state, "storm_question_model", None)
+    if model is not None and _model_switched_off(request):
+        model = None  # the storm lead's switch (T33) covers the question box too
     answer = question_box.ask(model, question)
     return JSONResponse(
         {

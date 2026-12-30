@@ -57,7 +57,7 @@ the [step list](../week4/step-list.md).
 - [x] Given a request to set or lift a hold with no sign-in or a bad form token, then nothing
       changes and nothing is logged; a signed-in non-adjuster is refused. *Built: tests/test_storm_holds_limits.py::test_no_sign_in_or_a_bad_token_changes_nothing_and_logs_nothing.*
 - [x] Given a storm lead switches the model off, then the next job's `steps_ran` shows
-      `photo_look` with no model call, and the log has who and when. *Built: tests/test_storm_holds_limits.py::test_the_model_switch_makes_photo_look_call_nothing_and_is_logged.*
+      `photo_look` with no model call, and the log has who and when. *Built: tests/test_storm_holds_limits.py::test_the_model_switch_makes_photo_look_call_nothing_and_is_logged. The switch also stops both assistants, the worry step and the question box (a switch that can't be read counts as off): tests/test_storm_model_switch_assistants.py.*
 - [x] Given 6 photo looks fanned out, then at most 4 run at once (test counts in-flight calls). *Built: tests/test_storm_holds_limits.py::test_at_most_four_looks_are_in_flight.*
 
 ## No case
