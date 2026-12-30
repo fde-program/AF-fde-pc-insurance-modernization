@@ -33,6 +33,8 @@ from app.storm_pipeline.tools import report, storage
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/storm")
 ADJUSTERS_ONLY = "Only an adjuster can open, question or reject a flag."
+NOT_A_STORM_CLAIM = "That isn't a storm claim."
+NO_SUCH_FLAG = "That flag isn't on this claim."
 DESK_BUSY = "The desk's database is busy; nothing was changed. Try again in a moment."
 
 
@@ -55,6 +57,13 @@ def _model_switched_off(request: Request) -> bool:
     except Exception:  # noqa: BLE001 - a switch we can't read counts as off
         logger.warning("model_switch_unreadable")
         return True
+
+
+def _not_found(submission: str, finding: str | None = None) -> JSONResponse:
+    """Fixed words for a 404, never an exception's text (CodeQL: no error details to the page)."""
+    if finding is None:
+        return _no(NOT_A_STORM_CLAIM, 404)
+    return _no(NO_SUCH_FLAG, 404)
 
 
 def _no(message: str, status: int) -> JSONResponse:
@@ -93,8 +102,8 @@ def flag_list(request: Request, submission: str):
         return actor
     try:
         return JSONResponse({"ok": True, **box.flags(_places(request), submission)})
-    except box.NotAStormClaim as error:
-        return _no(str(error), 404)
+    except box.NotAStormClaim:
+        return _not_found(submission)
 
 
 @router.get("/claims/{submission}/flags/{finding_id:path}")
@@ -107,7 +116,7 @@ def flag_panel(request: Request, submission: str, finding_id: str):
             {"ok": True, **box.flag_panel(_places(request), submission, finding_id)}
         )
     except LookupError as error:
-        return _no(str(error), 404)
+        return _not_found(submission, None if isinstance(error, box.NotAStormClaim) else finding_id)
 
 
 @router.post("/claims/{submission}/reject")
@@ -125,7 +134,7 @@ def reject_flag(
     try:
         box.flag_panel(places, submission, finding)
     except LookupError as error:
-        return _no(str(error), 404)
+        return _not_found(submission, None if isinstance(error, box.NotAStormClaim) else finding)
     if not reason.strip():
         return _no("A rejection needs a reason the step can act on.", 422)
     try:
@@ -161,8 +170,8 @@ def ask(request: Request, submission: str, question: str = Form(""), csrf: str =
         return actor
     try:
         question_box = box.QuestionBox(_places(request), submission, actor)
-    except box.NotAStormClaim as error:
-        return _no(str(error), 404)
+    except box.NotAStormClaim:
+        return _not_found(submission)
     model = getattr(request.app.state, "storm_question_model", None)
     if model is not None and _model_switched_off(request):
         model = None  # the storm lead's switch (T33) covers the question box too
