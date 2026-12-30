@@ -4,6 +4,16 @@
 
 As the Claims Operations Director, I want a plain-English account of what I inherited, so that I know what's solid, what's risky and what AI work must avoid.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Question 6 (30 minutes with Dana): until then, the honest read stands as written and "Questions
+  from Dana" stays empty. Nothing built depends on it.
+- Question 5 (who runs the live desk): until we know, we assume the three most urgent risks apply
+  to the live desk, and the three no-code steps in the risk-fix proposal are the safe default.
+
 ## Status
 
 Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 6 of 7 done; the open boxes say why.

@@ -4,6 +4,16 @@
 
 As a claim supervisor, I want the right note found even when I word things differently, so that answers are based on the right evidence.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Question 1 (notes to the AI service): taken as no, so no note text goes to any AI service. The
+  search runs locally and shows links.
+- Questions 3 and 4: the same targets as T3, untimed until a supervisor's hour is given. The
+  Friday checklist stays Dana's to tick.
+
 ## Status
 
 Update 23 Dec: the new note search is on the claim page, with its evaluation

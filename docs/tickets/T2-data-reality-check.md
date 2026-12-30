@@ -4,6 +4,14 @@
 
 As the Claims Operations Director, I want to know which kinds of gaps the January migration left, so that nobody is misled by a missing or old-format figure.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Question 10 (read-only access to the live desk): until then, we assume the live desk looks like
+  the seed counts in this ticket. The checks have only run on the seed copy.
+
 ## Status
 
 Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 10 of 11 done; the open boxes say why. Update 23 Dec: the live-system steps are written and tested, so 11 of 11 are done. Running them on the live desk waits on Dana (question 10).

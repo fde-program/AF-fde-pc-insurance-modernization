@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,18 +39,23 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware, after_agent, wrap_tool_call
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import AIMessage, ToolMessage
+from opentelemetry import trace
 from pydantic import BaseModel, Field, ValidationError
 
 from app.db import connect
 from app.domain import ClaimStatus, DomainError, Permission, can
 from app.legacy.coverage import UnknownCoverageShape, coverage_view
-from app.modernization.evidence_prompt import required_coverage_note
+from app.modernization.evidence_prompt import AS400_REF, required_coverage_note
 from app.modernization.llm_client import DEFAULT_MODEL
 from app.modernization.policy_search import GATEWAY_ENV
 from app.repositories import Repositories
 from app.services.claims import ClaimService
+from app.services.next_step_audit import CONTACT_IN_NOTE, _as_checked
 
 LOG = logging.getLogger("loss_desk.agent")
+# One span per tool call. Attributes are ids and the tool name only, never a policyholder detail,
+# a reason or a claim's contents. With no OpenTelemetry SDK set up, these spans cost nothing.
+TRACER = trace.get_tracer("loss_desk.claim_agent")
 
 CLAIM_NUMBER_PATTERN = r"^JVM-CL-\d{6}$"
 NOT_ALLOWED = (
@@ -75,6 +81,28 @@ BAD_PROPOSAL = (
     "READY_DECISION, with a full claim number and a one-sentence reason."
 )
 NOT_APPROVED = "This change has no recorded approval from an adjuster, so nothing was changed."
+PRIVATE_REASON = (
+    "That reason can't be used. Take out any phone number, email, name, address or old case "
+    "reference, then propose the change again with only the facts about the claim."
+)
+
+
+def reason_has_private_details(reason: str, claim: dict[str, Any]) -> bool:
+    """The reason is stored as the claim's event note, so it must hold no contact details, no
+    legacy case reference and none of this claim's policyholder fields (Charles, PR review)."""
+    text = _as_checked(reason)
+    if CONTACT_IN_NOTE.search(text) or AS400_REF.search(text):
+        return True
+    lowered = text.lower()
+    for field in ("holder_name", "property_address", "location"):
+        value = str(claim.get(field) or "").strip().lower()
+        if len(value) >= 3 and value in lowered:
+            return True
+    # Any name part, in any case, as a whole word: a stored note must not name the policyholder.
+    for part in str(claim.get("holder_name") or "").split():
+        if len(part) >= 3 and re.search(rf"\b{re.escape(part)}\b", text, re.IGNORECASE):
+            return True
+    return False
 
 
 class NotAllowed(Exception):
@@ -214,11 +242,15 @@ def build_tools(reader: ClaimReader) -> list:
         when the person asks for a status change; it can't approve, deny or pay a claim."""
         ctx = runtime.context
         # Rechecked here on the arguments that really run, not only in the middleware.
-        reader._claim_for(ctx.asker, claim_number)
+        claim = reader._claim_for(ctx.asker, claim_number)
+        if reason_has_private_details(reason, claim):
+            return PRIVATE_REASON
         reviewer = repositories.get_actor(ctx.actor_id)
         if reviewer is None or not can(reviewer.role, Permission.TRANSITION_CLAIM):
             raise NotAllowed()
-        if not _approval_recorded(repositories, ctx, reviewer.id, claim_number):
+        # The reviewer must be able to see this claim too, not only hold the right role.
+        reader._claim_for(reviewer.id, claim_number)
+        if not _approval_recorded(repositories, ctx, reviewer.id, claim_number, target_status):
             return NOT_APPROVED
         return ClaimService(repositories).transition(
             actor=reviewer,
@@ -231,16 +263,31 @@ def build_tools(reader: ClaimReader) -> list:
     return [get_claim_status, list_claim_evidence, change_claim_status]
 
 
-def _approval_recorded(repositories, ctx: Asker, reviewer_id: str, claim_number: str) -> bool:
+def _approval_recorded(
+    repositories, ctx: Asker, reviewer_id: str, claim_number: str, target_status: str
+) -> bool:
+    """An adjuster approved exactly this change: same request, claim, asker, reviewer and the
+    same target status. A different target run under the same request id is not approved."""
     if not ctx.request_id:
         return False
     with connect(repositories.database_path) as connection:
         row = connection.execute(
             "SELECT 1 FROM agent_drafts WHERE request_id = ? AND claim_number = ? "
-            "AND requester_id = ? AND reviewer_id = ? AND status = 'approved'",
-            (ctx.request_id, claim_number, ctx.asker, reviewer_id),
+            "AND requester_id = ? AND reviewer_id = ? AND status = 'approved' "
+            "AND json_extract(proposed_json, '$.target_status') = ?",
+            (ctx.request_id, claim_number, ctx.asker, reviewer_id, target_status),
         ).fetchone()
     return row is not None
+
+
+# Refusal wording -> the kind recorded on the span. Fixed words only, never what was sent.
+REFUSAL_KINDS = {
+    NOT_ALLOWED: "not_allowed",
+    UNAVAILABLE: "unavailable",
+    BAD_PROPOSAL: "bad_proposal",
+    PRIVATE_REASON: "private_reason",
+    NOT_APPROVED: "not_approved",
+}
 
 
 def make_guard(reader: ClaimReader):
@@ -250,6 +297,40 @@ def make_guard(reader: ClaimReader):
         other error is a bug. Listed before the approval pause, so a person is never asked
         to approve a change on a claim the asker can't see. No side effects before handler."""
         call = request.tool_call
+        ctx = request.runtime.context
+        claim_number = str(call["args"].get("claim_number") or "")
+        with TRACER.start_as_current_span(
+            "claim_agent.tool_call",
+            attributes={
+                "tool.name": call["name"],
+                "actor.id": ctx.actor_id,
+                "asker.id": ctx.asker,
+                "request.id": ctx.request_id or "",
+                # Only a well-formed claim number; anything else the model sent is not kept.
+                "claim.number": claim_number
+                if re.fullmatch(CLAIM_NUMBER_PATTERN, claim_number)
+                else "not a claim number",
+            },
+            # The approval pause leaves this call by raising; that is not an error.
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                message = _guarded(request, handler, call)
+            except BaseException:
+                span.set_attribute("tool.outcome", "paused_or_failed")
+                raise
+            content = getattr(message, "content", None)
+            refusal = REFUSAL_KINDS.get(content) if isinstance(content, str) else None
+            if refusal or getattr(message, "status", "success") == "error":
+                refusal = refusal or "business_rule"
+                span.set_attribute("tool.outcome", "refused")
+                span.add_event("agent_refused", {"refusal": refusal})
+            else:
+                span.set_attribute("tool.outcome", "ok")
+            return message
+
+    def _guarded(request, handler, call):
         try:
             if call["name"] == WRITE_TOOL:
                 try:  # a malformed proposal never reaches a reviewer
@@ -258,7 +339,14 @@ def make_guard(reader: ClaimReader):
                     return ToolMessage(
                         content=BAD_PROPOSAL, tool_call_id=call["id"], status="error"
                     )
-                reader._claim_for(request.runtime.context.asker, call["args"].get("claim_number"))
+                claim = reader._claim_for(
+                    request.runtime.context.asker, call["args"].get("claim_number")
+                )
+                if reason_has_private_details(call["args"].get("reason", ""), claim):
+                    # Refused before the pause, so a reviewer never reads it.
+                    return ToolMessage(
+                        content=PRIVATE_REASON, tool_call_id=call["id"], status="error"
+                    )
             return handler(request)
         except DomainError as err:  # fixed business-rule wording, safe to show
             return ToolMessage(content=str(err), tool_call_id=call["id"], status="error")

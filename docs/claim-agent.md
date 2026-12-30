@@ -42,7 +42,12 @@ per proposed change), and the adjuster's decision resumes it in the same convers
   is told the reason.
 - The decision is written to `agent_drafts` (who asked, who decided, when, why) and the audit
   log before the run resumes. The write tool itself refuses unless that approval is on
-  record, so removing the pause can't let a write through.
+  record for the same request, claim, asker, reviewer and target status, so removing the pause
+  can't let a write through, and a different target run under the same request id is refused.
+- Every tool call is one OpenTelemetry span (`claim_agent.tool_call`) with ids and the tool name
+  only: tool, actor, asker, request id, the claim number if it has the claim-number shape, and
+  the outcome. A refusal adds an `agent_refused` event naming its kind, never the text sent.
+  With no OpenTelemetry SDK set up the spans cost nothing; a collector can pick them up later.
 - Paused runs are kept in a SQLite checkpointer (`.local/agent-checkpoints.db`), so a change
   asked for in the afternoon can be approved the next morning after a restart. Resuming a
   run that is no longer there fails loudly and changes nothing. Finishing an interrupted approval

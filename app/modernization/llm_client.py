@@ -20,6 +20,7 @@ Every model call in the app goes through ``LLMClient.complete``. Layers, in orde
 
 from __future__ import annotations
 
+import base64
 import logging
 import math
 import os
@@ -35,12 +36,21 @@ import httpx
 
 LOG = logging.getLogger("loss_desk.llm")
 KEY_ENV = "AWS_BEARER_TOKEN_BEDROCK"  # name only; the value is read at call time, never stored
+GATEWAY_ENV = "FDE_GATEWAY_BASE_URL"  # when set, calls go through the program gateway
+GATEWAY_KEY_ENV = "FDE_GATEWAY_KEY"  # the gateway's Anthropic route (storm photos); name only
+ANTHROPIC_PHOTO_MODEL = "claude-haiku-5-5"  # the storm photo look (T30)
+# The gateway key reaches Claude Haiku 5.5 and Claude Sonnet 5.6 only (Week 4 Day 3 lesson).
+ANTHROPIC_SECOND_LOOK_MODEL = "claude-sonnet-5-6"  # when the first look isn't sure (T30)
 NOVA_LITE = "us.amazon.nova-lite-v1:0"
 DEFAULT_MODEL = NOVA_LITE  # the one place the default model is named
 # USD per million tokens (input, output), per model. A model that isn't listed has no price, so
 # the app won't call it: a wrong price would misreport spend against the daily cap.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
     NOVA_LITE: (0.06, 0.24),  # Nova Lite list price; check before any real spend
+    "claude-haiku-5-5": (0.10, 0.50),
+    # Working assumption until the gateway lists it: priced as Sonnet 5.5. The real run measures
+    # the tokens; the dollars follow this line.
+    "claude-sonnet-5-6": (2.00, 10.00),  # Anthropic list price, prompts up to 100K tokens
 }
 TRANSIENT_STATUS = frozenset({408, 429, 500, 502, 503, 504, 529})
 MIN_TRY_SECONDS = 0.5  # never start a model call with less time than this
@@ -106,9 +116,18 @@ def model_prices(model_id: str) -> tuple[float, float] | None:
 
 def check_at_boot(mode: str, model_id: str = DEFAULT_MODEL) -> list[str]:
     """Every problem with the AI setup, found at startup instead of on the first request."""
-    if mode not in ("off", "bedrock", "standin"):
-        return [f"LOSS_DESK_AI={mode!r} is not off, bedrock or standin; AI stays off"]
+    if mode not in ("off", "bedrock", "standin", "anthropic"):
+        return [f"LOSS_DESK_AI={mode!r} is not off, bedrock, standin or anthropic; AI stays off"]
     problems = []
+    if mode == "anthropic":  # storm photos only (T30); claim summaries stay off in this mode
+        for name in (GATEWAY_ENV, GATEWAY_KEY_ENV):
+            if not os.environ.get(name):
+                problems.append(
+                    f"LOSS_DESK_AI=anthropic but {name} is not set; storm photos go to a person"
+                )
+        for photo_model in (ANTHROPIC_PHOTO_MODEL, ANTHROPIC_SECOND_LOOK_MODEL):
+            if model_prices(photo_model) is None:
+                problems.append(f"{photo_model!r} has no price in MODEL_PRICES")
     if mode == "bedrock" and not os.environ.get(KEY_ENV):
         problems.append(
             f"LOSS_DESK_AI=bedrock but {KEY_ENV} is not set; summaries will be unavailable"
@@ -130,6 +149,8 @@ class LLMRequest:
     messages: tuple[dict[str, str], ...]
     max_output_tokens: int | None = None
     request_id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    # (media type, bytes) pairs added to the last user message, e.g. a masked storm photo.
+    images: tuple[tuple[str, bytes], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,20 +185,27 @@ class BedrockConverseAdapter:
         token = os.environ.get(KEY_ENV)
         if not token:
             raise ConfigError("no model key configured")
+        messages = [
+            {"role": m["role"], "content": [{"text": m["content"]}]} for m in request.messages
+        ]
+        if request.images and messages:
+            messages[-1]["content"] += [image_block(t, data) for t, data in request.images]
         body = {
             "system": [{"text": request.system}],
-            "messages": [
-                {"role": m["role"], "content": [{"text": m["content"]}]} for m in request.messages
-            ],
+            "messages": messages,
             "inferenceConfig": {
                 "temperature": 0,
                 "maxTokens": request.max_output_tokens or config.max_output_tokens,
             },
         }
-        url = (
-            f"https://bedrock-runtime.{config.region}.amazonaws.com"
-            f"/model/{config.model_id}/converse"
-        )
+        gateway = os.environ.get(GATEWAY_ENV, "").rstrip("/")
+        if gateway:  # the FDE gateway serves Bedrock under /bedrock, as the other model paths use
+            url = f"{gateway}/bedrock/model/{config.model_id}/converse"
+        else:
+            url = (
+                f"https://bedrock-runtime.{config.region}.amazonaws.com"
+                f"/model/{config.model_id}/converse"
+            )
         post = self.http.post if self.http is not None else httpx.post
         try:
             response = post(
@@ -201,6 +229,18 @@ class BedrockConverseAdapter:
         except ValueError:
             raise TransientError("response was not JSON") from None
         return parse_converse(data, config.model_id, request.request_id)
+
+
+IMAGE_FORMATS = {"image/jpeg": "jpeg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
+IMAGE_TOKENS = 1_600  # rough per-image input estimate; the reply's usage numbers are the truth
+
+
+def image_block(media_type: str, data: bytes) -> dict[str, Any]:
+    """A Converse image content block (bytes base64-encoded for the JSON body)."""
+    fmt = IMAGE_FORMATS.get(media_type)
+    if fmt is None:
+        raise PermanentError(f"image type {media_type!r} is not supported")
+    return {"image": {"format": fmt, "source": {"bytes": base64.b64encode(data).decode()}}}
 
 
 def _obj(value: Any) -> dict[str, Any]:
@@ -255,8 +295,10 @@ def estimate_tokens(text: str) -> int:
 
 
 def estimate_input_tokens(request: LLMRequest) -> int:
-    return estimate_tokens(request.system) + sum(
-        estimate_tokens(m["content"]) for m in request.messages
+    return (
+        estimate_tokens(request.system)
+        + sum(estimate_tokens(m["content"]) for m in request.messages)
+        + IMAGE_TOKENS * len(request.images)
     )
 
 

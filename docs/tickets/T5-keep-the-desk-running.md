@@ -4,6 +4,13 @@
 
 As the Claims Operations Director, I want claims work to carry on if the AI is slow, down, over budget or switched off, so that the desk never stops.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Question 8 (how long to wait): 10 seconds before "AI summary unavailable", as built.
+
 ## Status
 
 Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 13 of 13 done; the open boxes say why.

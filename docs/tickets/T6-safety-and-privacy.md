@@ -4,6 +4,15 @@
 
 As the Claims Operations Director, I want customer details kept private and the AI kept in its lane, so that we can show it is safe before it goes near real data.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Questions 1 and 9 (notes to the AI service): taken as no, so no evidence notes go to the model.
+- Question 2 (spending): a $20 daily cap, as built and tested; the $50 limit for the whole demo
+  is from the cost estimate. Nothing is spent on the live model until Dana agrees.
+
 ## Status
 
 Update 18 Dec: all Week 1 work is merged to main in [#15](https://github.com/fde-program/AF-fde-pc-insurance-modernization/pull/15). Re-checked box by box on 22 Dec 2026: 7 of 11 done; 8 of 11 on 23 Dec (T7 done). The open boxes say why.

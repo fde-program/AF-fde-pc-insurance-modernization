@@ -27,7 +27,7 @@ from app.modernization.llm_client import check_at_boot
 from app.modernization.local_baseline import TOOL_SPECS, DeterministicSummaryGateway
 from app.modernization.policy_search import build_policy_search
 from app.repositories import Repositories
-from app.routes import api, api_v1, web
+from app.routes import api, api_v1, storm_flags, storm_holds, web
 from app.routes.context import page_context
 from app.seed import seed_database
 from app.services.claims import ClaimService
@@ -117,11 +117,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.allowed_transitions = ALLOWED_TRANSITIONS
     # Built on the first approval POST, never at start or on page load (needs the model key).
     app.state.claim_desk = None
+    # T35: the question box's model. None until one is set: the box says the AI is off and
+    # the flag panel still works. Nothing here builds a model or reads a key.
+    app.state.storm_question_model = None
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(web.router)
     app.include_router(api.router)
     app.include_router(api_v1.router)
+    app.include_router(storm_holds.router)
+    app.include_router(storm_flags.router)
 
     @app.middleware("http")
     async def secure_local_response(request: Request, call_next):

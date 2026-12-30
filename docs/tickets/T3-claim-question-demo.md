@@ -4,6 +4,17 @@
 
 As a claim supervisor, I want a short summary of a claim's evidence and answers to my questions, so that I can sort the morning queue without reading every note.
 
+## Working assumption (open)
+
+Dana asked on 24 Dec for a working assumption in each ticket, marked open. These hold until
+she answers; none is a decision.
+
+- Question 3 (the targets): we assume they are right as written: both routes agree on at least
+  four of five claims, and the summary route takes no more than half the time. Nothing is timed
+  until a supervisor's hour is given (question 4).
+- Question 1 (notes to the AI service): taken as no, so AI summaries stay off and the check uses
+  the search and its links.
+
 ## Status
 
 Update 23 Dec: the five made-up storm claims and the reading-time check kit are written
