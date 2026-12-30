@@ -474,10 +474,11 @@ def test_a_wording_section_can_be_cited_by_its_own_source(addon_db):
 
 
 def test_one_second_look_per_claim_and_none_without_a_model(addon_db):
-    assistant = ReviewAssistant(addon_db, "RB-7909", second_look=lambda pid: {"id": pid})
-    assert assistant.photo_notes_tool("STORM-109-P87") == {"id": "STORM-109-P87"}
+    assistant = ReviewAssistant(addon_db, "RB-7909", second_look=lambda pid, why: {"id": pid})
+    reason = "The photo and the papers disagree."
+    assert assistant.photo_notes_tool("STORM-109-P87", reason) == {"id": "STORM-109-P87"}
     with pytest.raises(assistant_loop.ToolRefused):
-        assistant.photo_notes_tool("STORM-109-P87")
+        assistant.photo_notes_tool("STORM-109-P87", reason)
     with pytest.raises(assistant_loop.ToolRefused):
         ReviewAssistant(addon_db, "RB-7909").photo_notes_tool("STORM-109-P87")
 

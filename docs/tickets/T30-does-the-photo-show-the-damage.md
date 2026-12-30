@@ -30,8 +30,8 @@ logs." Bea's rule 3: Haiku 5.5 and Sonnet 5.6 are both approved, photos included
 
 New done-when:
 
-- [ ] *Partly: the review assistant has a one-per-claim second-look tool (test_one_second_look_per_claim_and_none_without_a_model), but the graph never wires it to Sonnet and no test keeps both answers with the reason.* Given a photo whose Haiku label is sure but a paper on file says the opposite, then one Sonnet
-      look is made and both answers are kept with the reason for the second look.
+- [x] Given a photo whose Haiku label is sure but a paper on file says the opposite, then one Sonnet
+      look is made and both answers are kept with the reason for the second look. *Built: app/storm_pipeline/second_look.py, wired in the graph and in scripts/storm_assistants.py --live; tests/test_storm_second_look.py::test_a_sure_first_look_a_paper_contradicts_gets_one_stronger_look_both_kept, ::test_in_the_graph_the_review_assistant_gets_the_stronger_look_from_the_deps, tests/test_storm_second_look_script.py. Only a masked copy a person has checked, with a first look on file, is sent; a rerun never repeats the call.*
 - [ ] *Partly: review notes are cleaned of personal details and word-checked (test_the_note_never_says_fraud_or_what_anyone_intended, test_the_word_rule_covers_the_worries_too), but the photo look's own short note isn't built; any note text in its reply is dropped.* Given any note, then it holds no name, street, phone or email, and no decision word.
 
 ## What changes

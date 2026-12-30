@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -27,6 +28,11 @@ from app.storm_pipeline.redact import RedactionLeft
 LOG = logging.getLogger("loss_desk.storm.assistant")
 MAX_LOOKUPS = 15
 TOKEN_BUDGET = 120_000  # input + output, per assistant per claim; about 1 to 2 cents on Haiku
+# One cap for the whole claim's assistant work: both assistants and the worry step, shared (T33's
+# rule, checked before every call). Working assumption, 30 Dec, to agree with Frank and Bea: T33's
+# 20,000 was set for photo looks before the assistants existed; one review alone has used ~119,000.
+CLAIM_TOKEN_CAP = 260_000
+FIRST_CALL_ESTIMATE = 2_000  # T33: the largest call so far, 2,000 before the first
 MAX_OUTPUT_TOKENS = 1024  # the gateway's ceiling
 RETRY_WAITS = (2.0, 6.0, 20.0, 45.0)  # seconds; a throttled or busy gateway gets four more tries
 
@@ -35,6 +41,7 @@ LOOKUP_LIMIT = "look-up limit reached"
 OVER_BUDGET = "token budget reached"
 NO_MODEL = "no model"
 MODEL_OFF = "model switched off by the storm lead"
+CLAIM_OVER_BUDGET = "over the claim's token cap, needs a person"
 MODEL_FAILED = "model unavailable"
 NO_TOOL = "stopped without finishing"
 PERSONAL_LEFT = "personal-details check stopped it"
@@ -108,6 +115,43 @@ def _result_block(call: ToolCall, content: Any, error: bool = False) -> dict:
     return block
 
 
+class ClaimBudget:
+    """The claim's shared token cap (T33), for assistants that run side by side.
+
+    Before each call an assistant reserves the largest call seen so far on this claim (2,000
+    before the first); if tokens spent plus what is already reserved plus that would pass the cap,
+    the call is not made. After the call the reservation is swapped for what it really spent. A
+    lock keeps the two assistants from both slipping under the cap at once.
+    """
+
+    def __init__(self, cap: int = CLAIM_TOKEN_CAP, first_estimate: int = FIRST_CALL_ESTIMATE):
+        self.cap = cap
+        self.used = 0
+        self.held = 0
+        self.largest = first_estimate
+        self.over = False
+        self._lock = threading.Lock()
+
+    def reserve(self) -> int | None:
+        with self._lock:
+            estimate = self.largest
+            if self.used + self.held + estimate > self.cap:
+                self.over = True
+                return None
+            self.held += estimate
+            return estimate
+
+    def spend(self, held: int, tokens: int) -> None:
+        with self._lock:
+            self.held -= held
+            self.used += tokens
+            self.largest = max(self.largest, tokens)
+
+    def release(self, held: int) -> None:
+        with self._lock:
+            self.held -= held
+
+
 class _SwitchedOff:
     """Stands in for the model when the storm lead has switched it off (T33): no call is made,
     and the run says why, so the adjuster's page doesn't read as a missing key."""
@@ -131,6 +175,7 @@ def run_assistant(
     token_budget: int = TOKEN_BUDGET,
     on_call: Callable[[Turn | None, str], None] | None = None,
     nudges: int = 1,
+    claim_budget: ClaimBudget | None = None,
 ) -> Run:
     """Run one assistant on one claim. ``on_call(turn, outcome)`` sees every model call, for
     the cost table; it gets token counts and an outcome word, never the reply's text."""
@@ -147,17 +192,29 @@ def run_assistant(
         if run.tokens_in + run.tokens_out >= token_budget:
             run.stop = OVER_BUDGET
             return run
+        held = claim_budget.reserve() if claim_budget else 0
+        if held is None:  # the claim's shared cap: no call, a person takes it
+            run.stop = CLAIM_OVER_BUDGET
+            return run
         try:
             turn = model.turn(system, messages, api_tools)
         except AssistantModelError as error:
             LOG.warning("assistant_model_failed kind=%s", type(error).__name__)
+            if claim_budget:
+                claim_budget.release(held)
             if on_call:
                 on_call(None, "failed")
             run.stop = MODEL_FAILED
             return run
+        except BaseException:
+            if claim_budget:
+                claim_budget.release(held)
+            raise
         run.calls += 1
         run.tokens_in += turn.tokens_in or 0
         run.tokens_out += turn.tokens_out or 0
+        if claim_budget:
+            claim_budget.spend(held, (turn.tokens_in or 0) + (turn.tokens_out or 0))
         if on_call:
             on_call(turn, "ok")
         if not turn.calls:

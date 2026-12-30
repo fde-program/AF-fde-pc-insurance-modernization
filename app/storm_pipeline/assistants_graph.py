@@ -28,11 +28,12 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.storm_pipeline import file_assistant, holds, review_assistant
+from app.storm_pipeline import file_assistant, holds, parts, review_assistant
 from app.storm_pipeline.addon import TODAY
-from app.storm_pipeline.assistant_loop import SWITCHED_OFF, Turn
+from app.storm_pipeline.assistant_loop import CLAIM_TOKEN_CAP, SWITCHED_OFF, ClaimBudget, Turn
 from app.storm_pipeline.file_assistant import FileAssistant
 from app.storm_pipeline.review_assistant import MIX_UP_KINDS, ReviewAssistant
+from app.storm_pipeline.second_look import SecondLook
 from app.storm_pipeline.store import Store
 from app.storm_pipeline.tools import report, storage
 from app.storm_pipeline.write import to_report
@@ -71,14 +72,28 @@ class AssistantDeps:
     store_path: Path | None = None  # model calls are recorded here when set
     model: Any = None  # AssistantModel; None = fixed checks only, files go to the adjuster
     review_model: Any = None  # the review assistant's model, when it differs (Sonnet 5.6)
-    second_look: Any = None
+    second_look: Any = None  # (photo id, reason) -> dict; built from second_look_model if None
+    second_look_model: Any = None  # a PhotoModel (Sonnet 5.6) for the review assistant's one look
+    masked_dir: Path = storage.MASKED_DIR
     photo_notes: Any = None
     today: str = TODAY
     limits: dict = field(default_factory=dict)  # max_lookups, token_budget
+    claim_token_cap: int = CLAIM_TOKEN_CAP  # shared by both assistants and the worry step (T33)
+    budgets: dict = field(default_factory=dict)  # claim -> ClaimBudget for the run in progress
+
+
+def claim_budget(deps: AssistantDeps, claim: str) -> ClaimBudget:
+    return deps.budgets.setdefault(claim, ClaimBudget(deps.claim_token_cap))
 
 
 def _steps(name: str) -> dict:
     return {"steps_ran": [name]}
+
+
+def _over_cap(deps: AssistantDeps, claim: str) -> int:
+    """The cap, when this claim's assistants hit it; 0 when they didn't."""
+    budget = claim_budget(deps, claim)
+    return budget.cap if budget.over else 0
 
 
 def model_or_off(deps: AssistantDeps, model: Any) -> Any:
@@ -167,7 +182,12 @@ def file_assistant_node(view: FileInput, deps: AssistantDeps) -> dict:
         photo_notes=deps.photo_notes,
     )
     on_call = _recorder(deps, claim, file_assistant.STEP)
-    result = assistant.run(model_or_off(deps, deps.model), on_call=on_call, **deps.limits)
+    result = assistant.run(
+        model_or_off(deps, deps.model),
+        on_call=on_call,
+        claim_budget=claim_budget(deps, claim),
+        **deps.limits,
+    )
     restore = assistant.view.redactor.restore
     return {
         **_steps("file_assistant"),
@@ -183,6 +203,7 @@ def file_assistant_node(view: FileInput, deps: AssistantDeps) -> dict:
             "lookups": len(result.run.lookups) if result.run else 0,
             "stop": result.run.stop if result.run else None,
             "asks_left": assistant.asks_left(),
+            "over_cap": _over_cap(deps, claim),
         },
     }
 
@@ -197,9 +218,23 @@ def review_assistant_node(view: ReviewInput, deps: AssistantDeps) -> dict:
         photo_notes=deps.photo_notes,
         second_look=deps.second_look,
     )
+    if assistant.second_look is None and deps.second_look_model is not None and deps.store_path:
+        assistant.second_look = SecondLook(
+            Store(deps.store_path),
+            model_or_off(deps, deps.second_look_model),
+            deps.masked_dir,
+            claim,
+            parts.reported_part(assistant.part, assistant.reported or ""),
+            claim_budget(deps, claim),
+        )
     model = deps.review_model or deps.model
     on_call = _recorder(deps, claim, review_assistant.STEP, model)
-    note = assistant.run(model_or_off(deps, model), on_call=on_call, **deps.limits)
+    note = assistant.run(
+        model_or_off(deps, model),
+        on_call=on_call,
+        claim_budget=claim_budget(deps, claim),
+        **deps.limits,
+    )
     return {
         **_steps("review_assistant"),
         "review_note": {
@@ -210,6 +245,7 @@ def review_assistant_node(view: ReviewInput, deps: AssistantDeps) -> dict:
             "opened": note.opened,
             "stopped": note.stopped,
             "lookups": len(note.run.lookups) if note.run else 0,
+            "over_cap": _over_cap(deps, claim),
         },
     }
 
@@ -273,6 +309,17 @@ def page_findings(state: AssistantsState) -> list[dict]:
                 f"Fixed checks: {state['settled_review']}",
             )
         )
+    cap = max((result or {}).get("over_cap", 0), (note or {}).get("over_cap", 0))
+    if cap:  # T33: the claim is marked "over the limit, needs a person"
+        rows.append(
+            _row(
+                f"needs-person:over-budget:{claim}",
+                "evidence",
+                "needs_person",
+                f"Over the limit, needs a person: this claim's assistants reached {cap:,} tokens."
+                " No more AI calls for this claim; the lines above are what was found so far.",
+            )
+        )
     return rows
 
 
@@ -320,4 +367,5 @@ def build(deps: AssistantDeps, checkpointer=None):
 
 
 def run_claim(deps: AssistantDeps, claim: str) -> dict:
+    deps.budgets[claim] = ClaimBudget(deps.claim_token_cap)  # each run starts the count at 0
     return build(deps).invoke({"claim": claim})
