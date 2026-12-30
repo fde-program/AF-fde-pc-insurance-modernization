@@ -88,6 +88,28 @@ def check(state: dict) -> list:
                     version,
                 )
             )
+    elsewhere = state.get("money_elsewhere", [])
+    for p in money:
+        if not p["number"] or not p["issued_by"]:
+            continue
+        # Same number from the same firm on another claim (T31). The same firm with different
+        # numbers is ordinary (RB-7815's roofer works on many claims) and never matches.
+        others = [
+            e for e in elsewhere if e["number"] == p["number"] and e["issued_by"] == p["issued_by"]
+        ]
+        if others:
+            listed = ", ".join(f"{e['submission_id']} ({e['document_id']})" for e in others)
+            out.append(
+                finding(
+                    f"same-number-other-claim:{p['document_id']}",
+                    "fraud_flag",
+                    STEP,
+                    f"{p['kind'].capitalize()} {p['number']} from {p['issued_by']}"
+                    f" ({p['document_id']}) is also on file on another claim: {listed}.",
+                    p["document_id"],
+                    version,
+                )
+            )
     for r in reports:
         if not r["number"] or r["total_cents"] is None:
             continue

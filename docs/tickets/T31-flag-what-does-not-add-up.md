@@ -96,10 +96,10 @@ Rules for the history and notice checks:
 
 ## Done when
 
-- [ ] *Partly: every row has a test in tests/test_storm_flags.py (safety row in test_storm_morning_list.py) except "same invoice number and firm on another claim", which has no check or fixture yet.* Given each "Flags" row, when its claim runs, then the finding exists with the source named,
-      and `steps_ran` shows the node in the first column (one test per row).
-- [ ] *Partly: every row now has a graph test that checks `steps_ran` (tests/test_storm_flags.py, and tests/test_storm_box_tests_b.py::test_an_open_claim_older_than_30_days_doesnt_flag, ::test_batch_000000_or_empty_doesnt_flag, ::test_an_ordinary_message_doesnt_flag_in_the_graph, ::test_no_rush_is_not_a_safety_risk_in_the_graph, ::test_a_paper_sent_twice_with_the_same_total_doesnt_flag_in_the_graph, ::test_legacy_claim_250902_gets_no_legacy_finding_in_the_graph) except "the same firm with different numbers", whose check (same invoice number and firm on another claim) isn't built yet; RB-7815 gets no flag (test_rb7815_the_busy_roofer_gets_no_flag).* Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
-      the node still shows in `steps_ran` (one test per row).
+- [x] Given each "Flags" row, when its claim runs, then the finding exists with the source named,
+      and `steps_ran` shows the node in the first column (one test per row). *Built: tests/test_storm_flags.py (safety row in tests/test_storm_morning_list.py); same invoice number and firm on another claim: tests/test_storm_more_boxes.py::test_the_same_number_and_firm_on_another_claim_flags_both_with_the_sources (a fixture adds the pair; the real set has none).*
+- [x] Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
+      the node still shows in `steps_ran` (one test per row). *Built: tests/test_storm_flags.py, and tests/test_storm_box_tests_b.py::test_an_open_claim_older_than_30_days_doesnt_flag, ::test_batch_000000_or_empty_doesnt_flag, ::test_an_ordinary_message_doesnt_flag_in_the_graph, ::test_no_rush_is_not_a_safety_risk_in_the_graph, ::test_a_paper_sent_twice_with_the_same_total_doesnt_flag_in_the_graph, ::test_legacy_claim_250902_gets_no_legacy_finding_in_the_graph; the same firm with different numbers: tests/test_storm_more_boxes.py (RB-7803's control) and test_rb7815_the_busy_roofer_gets_no_flag.*
 - [x] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
       finding and the roofer's 5 Nov paper both show, the finding text naming both document ids. *Built: tests/test_storm_flags.py::test_rb7814_shows_the_date_and_the_roofers_later_paper.*
 - [x] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence

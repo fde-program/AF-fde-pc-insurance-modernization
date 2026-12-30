@@ -144,6 +144,7 @@ def load(state: StormReview, deps: Deps) -> dict:
         "report_asks": facts.asks(rep.get("lossDesc", "")),
         "policy_started": started,
         "papers": paper_list,
+        "money_elsewhere": facts.money_elsewhere(files, sub, as_of),
         "photos": refs,
         "past_claims": past,
         "work": facts.work_for(files, policy),

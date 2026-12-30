@@ -289,14 +289,18 @@ def _snapshot_250902(db) -> str:
         ).fetchone()[0]
 
 
-def test_past_claims_tool_lists_250902_with_no_limit_no_zero_and_no_as400(desk_with_rb7804):
+def test_past_claims_tool_says_250902s_limit_never_came_over_never_0_and_no_as400(desk_with_rb7804):
+    # 30 Dec: the past-claims tool now gives the client's exact sentence for a limit that never
+    # came over (T35), still with no amount.
     assistant = ReviewAssistant(desk_with_rb7804, "RB-7804")
     listed = assistant.past_claims()
-    assert "JVM-CL-250902" in {c["claim"] for c in listed}
+    by_claim = {c["claim"]: c for c in listed}
+    assert by_claim["JVM-CL-250902"]["coverage"].startswith(CLIENT_SENTENCE)
+    assert all("coverage" not in c for k, c in by_claim.items() if k != "JVM-CL-250902")
     opened = assistant.open_past_claim("JVM-CL-250902", "Same water cause; earlier papers.")
     said = json.dumps([listed, opened])
     assert "AS400" not in said.upper() and "$0" not in said
-    assert '"amount_usd": 0' not in said and "limit" not in said.lower()
+    assert '"amount_usd"' not in said and "$" not in json.dumps(listed)
 
 
 def test_policy_tool_on_250902s_frozen_snapshot_says_the_clients_exact_sentence(desk_with_rb7804):
