@@ -7,7 +7,7 @@ customer for it, so that I stop losing the morning chasing photos that don't sho
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate:
 **1.5 hours**. Steps 5, 9 and 14 in the [step list](../week4/step-list.md).
@@ -16,6 +16,35 @@ Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec.
 complete when it has a usable photo of the reported part **and either a repair estimate or an
 invoice**. Either paper is enough; it does not need both. Bea: this is the rule T29 is built and
 tested on.
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "your completeness rules and sending limits stay. When they can't settle a file,
+the first assistant works out what's missing, looks in the file before it asks, and asks the right
+person for one named thing." Design: [two assistants](../week4/assistants.md).
+
+- The completeness rules run first, as approved. "Complete" is now Bea's rule 5: a usable photo of
+  the reported part **and** an estimate or an invoice.
+- When the rules leave something missing, the **file assistant** reads the claim's papers (personal
+  details taken out), its saved photo notes, who is on the claim and what was already asked, then
+  either says the file is ready, or drafts one request for one named thing to the right person.
+- It never sees an older claim, a flag, a review note, a hold reason, coverage amounts or a paper
+  marked `desk_may_read: no` (Bea's rule 1).
+- Simpler version: the rules alone. Falls short on RB-7905 and RB-7911 (see the design).
+
+New done-when:
+
+- [ ] *Partly (2 of 3 real runs; the third handed it to the adjuster).* Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
+      and the customer's message about the green stripe as what shows the back bedroom.
+- [ ] *Not met in the final run (it took the photo record and estimate as complete; the first run drafted the partner question).* Given RB-7905, then the policyholder is not asked again, and a question to the partner is
+      drafted for the adjuster to send.
+- [x] Given RB-7923, then no photo is asked for or opened, and the adjuster is told a photo is
+      waiting to be cleared.
+- [x] Given any add-on claim, then no tool of the file assistant returns an older claim, a flag, a
+      `hold_reason` row or a `desk_may_read: no` paper or title (test calls every tool).
+
+**Built 29 Dec:** `app/storm_pipeline/file_assistant.py`, run by `assistants_graph.py` after the fixed checks; real runs in [results](../week4/assistant-results.md). Tests: `tests/test_storm_assistants.py`, `tests/test_storm_addon_views.py`.
+
 
 ## What changes
 

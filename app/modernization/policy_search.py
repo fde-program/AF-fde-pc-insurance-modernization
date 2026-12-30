@@ -513,7 +513,12 @@ def keyword_scores(question: str, chunks: list[Chunk]) -> list[float]:
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCUMENT_FOLDERS = (ROOT / "fixtures/policy_documents", ROOT / "fixtures/policy_documents/corpus")
+# Week 4 (T26): the storm homes' documents came in their own folder with the claims set.
+DOCUMENT_FOLDERS = (
+    ROOT / "fixtures/policy_documents",
+    ROOT / "fixtures/policy_documents/corpus",
+    ROOT / "fixtures/claims_set/policy_documents",
+)
 VECTOR_CACHE = ROOT / ".local" / f"policy-vectors-titan-{EMBED_DIMS}.json"
 SEARCH_ENV = "LOSS_DESK_POLICY_SEARCH"  # "meaning", "hybrid" or "rrf" turns on embeddings
 

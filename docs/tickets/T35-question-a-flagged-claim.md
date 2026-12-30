@@ -8,10 +8,25 @@ without me.
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec. **Due Tue 5 Jan 2027**, not part of the 31 Dec pull request. Scoped now so Bea can
 sign it with the rest. Estimate: **4 hours**. Step 19 in the [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "the second assistant can open older claims and papers by Thursday, not January
+5. The adjuster's own questions can still wait." Design: [two assistants](../week4/assistants.md).
+
+- **By Thu 31 Dec:** the look-up tools (`past_claims`, `open_past_claim`, `repair_records`,
+  `policy_on_loss_date`) are built and used by the review assistant (T31), with the same rules as
+  below: no status, reason or amount paid in the list; one older claim at a time with its reason;
+  `coverage_view` for limits; `AS400-000000` never matched.
+- **Still due Tue 5 Jan:** the adjuster asking their own questions, and rejecting a flag with a
+  reason (Part 1's reject and Part 2's question box).
+
+**Built 29 Dec:** `past_claims`, `open_past_claim` (reason first, one at a time, checked wording), `repair_records` and `policy_on_loss_date` (through `coverage_view`) are the review assistant's tools. The question box and reject-with-reason stay due 5 Jan.
+
 
 ## What changes
 

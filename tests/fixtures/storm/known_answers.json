@@ -1,0 +1,12 @@
+{
+  "_about": "Labels written by hand before any model run (T30). Only the photos in the ticket's table are labelled so far; the tester checks them before a cutoff is set.",
+  "STORM-11-P24": {"view": "too_dark_or_blurred"},
+  "STORM-11-P25": {"view": "shows_reported_damage", "long_standing_signs": "no", "wall": "siding"},
+  "STORM-11-P26": {"view": "shows_other_damage"},
+  "STORM-01-P02": {"view": "shows_part_no_damage"},
+  "STORM-02-P04": {"view": "shows_reported_damage"},
+  "STORM-04-P08": {"long_standing_signs": "yes"},
+  "STORM-04-P09": {"long_standing_signs": "yes"},
+  "STORM-07-P15": {"stories": "one", "wall": "siding"},
+  "STORM-12-P27": {"view": "shows_reported_damage", "wall": "brick"}
+}

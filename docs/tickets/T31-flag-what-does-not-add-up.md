@@ -8,10 +8,39 @@ nothing.
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec, revised after review; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
 Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "keep every check. When a check leaves a question open, or the photos, papers and
+story don't match, the second assistant follows it up. The adjuster gets a short note on what it
+found, or what cleared it." Design: [two assistants](../week4/assistants.md).
+
+- Every fixed check stays and runs first, with its tests.
+- The **review assistant** takes the open questions. It reads the claim's papers and photos, the
+  policy as it stood that day (T38), older claims on the policy or home (one at a time, reason
+  written first, Bea's rule 2) and the repair records, then writes the adjuster's note: what doesn't
+  match or what cleared it, each point with its source, and what isn't known.
+- It never contacts anyone outside and has no tool to. Its note goes to the adjuster only. It never
+  says what anyone intended, never uses the word fraud, and never asks a model whether a photo is
+  made up.
+- Simpler version: the fixed checks alone. Falls short on RB-7904 and RB-7909 (see the design).
+
+New done-when:
+
+- [ ] *Met in the final real run; the flag varies between runs on Haiku (see results).* Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
+      and the August 2024 repair record as what cleared the two worries.
+- [ ] Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
+      claim's estimate as the two papers that match, with the reason the older claim was opened.
+- [ ] Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
+      about the customer.
+- [ ] Given any note, then no request, draft or customer message is made from it (test).
+
+**Built 29 Dec:** `app/storm_pipeline/review_assistant.py` with the extra fixed checks it starts from; real runs in [results](../week4/assistant-results.md). The flag call isn't reliable yet; the fix (code sets the flag from worries with nothing clearing them) is next.
+
 
 ## What changes
 
@@ -106,11 +135,14 @@ Rules for the history and notice checks:
 - Frank, 28 Dec: a safety risk can't sit quietly: top of the adjuster's file, first on the storm
   lead's morning list. Neither decides the claim.
 - Frank, 28 Dec: RB-7804's JVM-CL-260016 is a note for the adjuster.
+- Frank, 28 Dec (2:58 PM): Theo, the technical lead, can't be reached this week. **Working
+  assumption: the date coverage changed is not in the mirror data.** RB-7813 and RB-7819 had
+  coverage raised just before the storm; the adjuster notes say when (RB-7819: "Coverage A went up
+  on October 19"; RB-7813: Coverage B raised three days before, and its $58,200 estimate is above
+  the old limit and under the new one). Those timeline notes stay the source, shown to the
+  adjuster as they are. No check is built on a coverage-change date.
 
 ## Open
 
-- Q for Theo (Frank, 28 Dec, said to ask him): RB-7813 and RB-7819 had coverage raised just before
-  the storm. The adjuster notes say when (RB-7819: "Coverage A went up on October 19"; RB-7813:
-  Coverage B raised three days before, and its $58,200 estimate is above the old limit and under
-  the new one). Can we get the change date as data from the mirror? The check is not built until
-  Theo answers; the notes are on the timeline.
+- For Theo when he can be reached: does the mirror hold the date coverage changed? If it does, a
+  check can compare it with the loss date.

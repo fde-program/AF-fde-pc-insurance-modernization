@@ -9,11 +9,37 @@ for an adjuster.
 
 ## Status
 
-Draft, 28 Dec. New from Dana's Week 4 email (28 Dec, 10:00 AM): "it may ask a customer for a
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** Draft, 28 Dec. New from Dana's Week 4 email (28 Dec, 10:00 AM): "it may ask a customer for a
 missing photo or paper on its own, within limits we set". To Bea for sign-off. Estimate:
 **2.5 hours**. Step 14 in the [step list](../week4/step-list.md). This changes Week 3's rule that
 the assistant sends nothing by itself, so Nadia Haddad (security) gets it to check before it
 ships.
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "your completeness rules and sending limits stay." Her rules 6 and 7 for everyone:
+a policyholder is asked at most once a day and three times in all, in fixed wording. Any other
+question, to them, a contractor or a partner, is drafted and the adjuster sends it. A flagged claim
+gets no requests until an adjuster has looked at it. Design: [two assistants](../week4/assistants.md).
+
+- The file assistant chooses who to ask and for what. Only a fixed-wording request to the
+  policyholder, within the limits, goes by itself. Anything else is a draft for the adjuster.
+- Claims already underway: the assistant reads `cs_storm_history` first (copied into our request
+  records once), so a request sent before the pack counts toward the limits. A claim on hold gets
+  nothing, and the assistant only learns "with the adjuster", never the reason.
+- Real sending and reminders wait for 5 Jan; this week requests go to the local outbox.
+
+New done-when:
+
+- [x] Given RB-7920 (asked three times), then the policyholder is not asked again and a question to
+      whoever the last answer points to is drafted for the adjuster.
+- [x] Given RB-7919 (a request out, no answer yet), then nothing is sent today and the result says
+      what it's waiting for, since when, and how many asks are left.
+- [ ] Given RB-7922 (on hold), then nothing is sent or drafted, and no tool of the file assistant
+      returns its `hold_reason`.
+
+**Built 29 Dec:** the limits are code in `file_assistant.py` (no fourth ask, nothing twice in a day, nothing on hold or decided, rule 7 on the fixed checks' flag); it reads `cs_storm_history` directly at each run. The add-on run sends nothing; copying the history into our request records for real sending is T36, 5 Jan.
+
 
 ## What changes
 
@@ -34,6 +60,10 @@ ships.
   one `audit_log` row in the same transaction, through a desk service: who (the system account
   `storm.pipeline`), what (template id and missing item, never free text), when, and which limit
   rule allowed it. The v1 wire format doesn't change.
+- **What the records hold (Nadia, 28 Dec).** Each record holds only a record key, the template
+  id, the missing item (from the fixed list), the limit rule and the time. Never the customer's
+  name or address, the claim narrative, a legacy case reference, or the text that was sent. A
+  test proves it (`tests/test_storm_send_log_privacy.py`).
 - **A storm lead's switch** turns sending off for every claim (logged with who and when). With it
   off, requests stay as drafts on the adjuster's page, as in T29.
 - This week the "send" goes to a local outbox (`.local/storm/outbox`), not to a real customer
@@ -69,6 +99,9 @@ ships.
 - [ ] Given a second request the same day, or 10 PM, or a claim already asked 3 times (for one
       item or for different items), then nothing is sent and the record names the limit (one
       test per limit).
+- [ ] Given a send and a held-back request for RB-7811, then every `storm.pipeline` row in
+      `audit_log` and `claim_events` holds only the record key, template id, item and rule, and
+      none holds the customer's name, address, claim summary, legacy reference or the sent text.
 - [ ] Given RB-7833 (a two-totals flag open), then `send_request` sends nothing and the request
       waits for the adjuster.
 - [ ] Given the storm lead's switch off, then `send_request` sends nothing and the draft shows on
@@ -89,6 +122,9 @@ ships.
 
 ## Answered
 
+- Nadia, 28 Dec: a system account with one permission and every send logged fits her rule, once
+  the ticket says what the logs hold and a test proves they hold no names, addresses or message
+  text (done above).
 - Bea, 28 Dec: the counts aren't Frank's call to leave open. At most 1 request a day per claim and
   3 in all for the claim; after that an adjuster takes over. The channel can stay open this week.
 - Frank, 28 Dec: he couldn't settle the other limits, so they stand as working assumptions: 48
@@ -98,4 +134,3 @@ ships.
 ## Open
 
 - Still open with Frank: which channel (email, text, portal), and whose name signs the request?
-- Q for Nadia: is the system account `storm.pipeline` with only this one permission enough?

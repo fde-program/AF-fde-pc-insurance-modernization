@@ -7,10 +7,33 @@ that my adjusters open a file that's already been looked over, and I can see whi
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**. Steps 1 to 3, 15, 16 and
 18 in the [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "I can see what each assistant is for and what it costs a claim." Design: [two assistants](../week4/assistants.md).
+
+- The graph keeps its plain-code steps in a fixed order. After them, a file the fixed checks can't
+  settle goes to two new steps that run apart: `file_assistant` (T29, T37) and `review_assistant`
+  (T31, with T35's look-ups). Each is a Haiku agent with its own read-only tools and a cap of 15
+  look-ups. They never call each other; the adjuster's page is the only place their work meets.
+- The printed graph (`docs/week4/storm-graph.md`) shows both steps and says in one line each what it
+  is for, what it reads and what it can never read.
+- Every file ends on the adjuster's desk ready to decide: what was found, where it came from, and
+  the next message drafted (Bea's rule 8).
+
+New done-when:
+
+- [ ] *Partly: only the file assistant ran, ready, no ask, no flag, $0.0015; it made six look-ups in three or four calls, not three.* Given RB-7903 (a clean, short file), when the run finishes, then neither assistant ran or each
+      stopped within three look-ups, and the file is ready with no ask and no flag.
+- [ ] *Partly: the steps that ran, each call's tokens and why it stopped are kept; the look-ups in order are kept in the run but not yet shown on the page.* Given any claim, then the run's record lists which steps ran, each assistant's look-ups in
+      order, and why it stopped (answered, handed to the adjuster, or the 15 look-up cap).
+
+**Built 29 Dec:** the add-on files run through `app/storm_pipeline/assistants_graph.py` (fixed checks, then the two assistants as separate nodes, then the adjuster page); drawing and results in [results](../week4/assistant-results.md). Folding the pack into the main graph's load step: T36, 5 Jan.
+
 
 ## What changes
 

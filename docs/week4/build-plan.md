@@ -5,6 +5,108 @@ auto-send within limits, T38 policy on the loss date), waiting on Bea's sign-off
 order, Mon 28 to Thu 31 Dec; the pull request to main is due Thu 31 Dec at noon. Steps and
 marks: [step list](step-list.md). Tickets: [T26 to T38](../tickets/README.md).
 
+## Bea's two assistants (29 Dec, 3:26 PM): what changes in the build
+
+Bea's email replaces "no agent in the overnight run": the fixed checks stay and run first, then two
+assistants take what they can't settle. Design and rules: [assistants.md](assistants.md). Dana's
+update the same minute lets the AI read claims, notes and papers once personal details are out.
+The client's add-on pack (26 claims in labelled folders, `fixtures/storm_addon/`) is loaded and is
+our test set; the folder names and pages never reach the assistants.
+
+**Order of work, Wed 30 to Thu 31 Dec noon.**
+
+| Order | What | Hours | Lands in |
+| --- | --- | --- | --- |
+| 1 | Changed tickets to Bea (morning) | done 29 Dec | this branch, email |
+| 2 | Personal details out of paper text, with the every-tool test | 1.5 | `app/storm_pipeline/redact.py` |
+| 3 | Read the add-on tables (`cs_storm_*`, `evidence`), copy `cs_storm_history` into our request records once | 1 | `app/storm_pipeline/addon.py` |
+| 4 | File assistant: tools, 15 look-up cap, stop reasons, saved-answer tests on folders 1, 2 and 7 | 3 | `app/storm_pipeline/file_assistant.py` |
+| 5 | Review assistant: tools incl. T35 look-ups, note, saved-answer tests on folders 3, 4 and 5 | 3.5 | `app/storm_pipeline/review_assistant.py` |
+| 6 | Graph: the two steps after the fixed checks, the printed diagram | 1 | `graph.py`, `storm-graph.md` |
+| 7 | Real runs: RB-7903 first, then one folder, then the first 12 claims and the 28 practice files | 1 | by hand |
+| 8 | T34 cost page from the real runs, four-way split | 0.5 | `storm-cost.md` |
+| 9 | Pull request Design part, readout, deck; review pass and Codex | 2 | PR #93 |
+
+Total about **13.5 hours** from Wednesday morning to Thursday noon. That is more than fits.
+
+**Where it stands, 29 Dec evening:** steps 2 to 8 are built and run for real on all 26 add-on files
+(as a graph of their own, `assistants_graph.py`; the main graph's load step takes the pack on 5 Jan).
+What the runs show and what is still short: [assistant-results.md](assistant-results.md). Left:
+the flag fix (code sets the flag from the note's worries), RB-7905, then step 9 (PR Design part,
+readout, deck).
+
+**What I'd move to make Thursday noon (for Bea).**
+1. T36's storm morning, real sending, reminders, a full storm night and the side-by-side design
+   comparison: 5 Jan (Bea already allows this).
+2. T35's question box and reject-with-reason: 5 Jan (Bea allows this). Its look-ups come Thursday.
+3. Folder 6 (no labels) and the rest of the 26 add-on claims beyond folders 1 to 5 and 7: run if
+   there's time; the pack says all 26 aren't needed.
+4. T33's model and send switches as a page: an environment setting instead.
+5. If still behind on Wednesday evening: the review assistant ships with older claims and repair
+   records but without the Sonnet second look on photo-paper disagreements (Haiku's unsure cases
+   still go to Sonnet).
+
+## Where a model is used (29 Dec, after Charles's answer)
+
+Charles's class on 29 Dec talked about a supervisor and several agents, each with its own tools.
+The brief says the opposite ("checked in the background without a chatty agent swarm"; "if a
+normal function can do the step, do not turn it into a conversational worker"). We asked him, and
+Charles answered on 29 Dec, 12:40 PM: **keep agents where there is real judgment.** He also said
+an add-on package of storm claims, example cases and business rules is coming; when it lands we
+fold it into the tickets and tests.
+
+Bea, 28 Dec 4:07 PM: the gateway does take photos (base64, up to five a request, through the
+Anthropic route), so T30 checks each masked photo against what the customer reported. Nothing
+about who decides changes: only an adjuster decides a claim.
+
+**What that means here.**
+- The graph stays as designed: plain-code steps in a fixed order, routed on the event kind. Every
+  check Bea approved (T29 complete, T31 flags, T33 limits, T37 limits, T38 loss date) stays plain
+  code with its tests.
+- The one step with real judgment is looking at a photo: code can tell a photo is too dark, but
+  not whether it shows hail damage on siding. That step (`photo_look`, T30) is the only model
+  call. It is one call per photo with a fixed question and fixed labels, not a tool loop.
+- Customer requests (T37) use fixed templates and plain-code limits. Wording a request from a
+  template needs no judgment, so no model writes to a customer.
+
+**Customer-facing kept apart from internal checks, proved by tests.**
+- The request step sees only `RequestView` (submission id and missing items). It never sees a
+  finding, a flag, a past claim, coverage or a hold.
+- No internal check has a way to write to a customer.
+- Paper and message text never reach the model. The photo look's prompt holds the masked photo
+  and the reported part only.
+
+**The model.**
+- Claude Haiku 5.5 through the FDE gateway's Anthropic route (`AnthropicPhotoModel`, with
+  `FDE_GATEWAY_BASE_URL` and `FDE_GATEWAY_KEY`), switched on with `LOSS_DESK_AI=anthropic`.
+- One photo a request as base64, shrunk so the long side is at most 1000 px (about 1,300 tokens).
+- With the model off, photos that pass the code checks go to a person. The tests, the replay and
+  the demo dry run cost nothing and give the same result every time.
+- At most four photo looks a run and the claim's token budget (T33). Anything unclear goes to a
+  person.
+
+**Simpler versions we ruled out, and the one we didn't build (for the readout).**
+- *All plain code, no model.* What we first planned. It can't tell whether a photo shows the
+  reported damage, so every photo would go to a person.
+- *A supervisor plus intake, consistency and customer request agents.* Each step there is already
+  a function with a fixed rule; an agent choosing which checks to run adds cost and makes the
+  results change run to run, with no judgment gained. Charles agreed: keep agents where there is
+  real judgment.
+- *A model writing customer requests.* Templates already say what is missing; a model there could
+  only add risk (a finding leaking into a request would tip off a customer).
+
+**Second look (29 Dec, after Charles's class).** Haiku answers with a confidence; a photo it
+isn't sure of gets one look on Claude Sonnet 5.6; still unsure goes to the adjuster. Same masked
+copy, same question, same fixed labels. It is still one call at a time, not an agent loop.
+
+**Order of work, Tue 29 to Thu 31 Dec.**
+1. `photo_look` on the Anthropic route, with a stand-in model in tests (done 29 Dec). Then the
+   real evaluation on the known-answer photos, within the day's budget.
+2. T30, T34 and T36 updated and sent to Bea; the design doc and the step list updated; Nadia told
+   (done 29 Dec).
+3. Charles's add-on package, when it lands: new claims and rules into the tickets and tests.
+4. Codex, push, and pull request #93 updated.
+
 ## Before anything else
 
 1. **Done: the suite was red after the Week 4 pack.** Nine tests in `tests/test_claims_set.py`
@@ -46,8 +148,8 @@ marks: [step list](step-list.md). Tickets: [T26 to T38](../tickets/README.md).
 
 Total: **24 hours to Thu 31 Dec at noon, with T37 and T38 added on 28 Dec. That doesn't fit
 comfortably.** Much of T27 to T34 is already built (see the commits since 28 Dec), so what's left
-is less, but we say plainly it's tight. The second look on a stronger model is already in the
-backlog. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
+is less, but we say plainly it's tight. The second look on Sonnet was added on 29 Dec after
+Charles's class. If we are behind on Wednesday evening, cut in this order and say so in the pull request:
 T36's real-model switch; T33's model and send switches as a page (use an environment setting);
 T31's cross-claim invoice and safety rows; T37's quiet hours (Bea's 1-a-day and
 3-per-claim limits, the once-per-48-hours rule, stop on arrival and no send on a flagged claim stay).
@@ -158,7 +260,7 @@ class PhotoLookRequest(TypedDict):  # what crosses to the model
     photo_id: str  # for our bookkeeping; not put in the prompt text
     masked_sha256: str  # must match agent_inputs.json
     reported_part: str  # fixed label
-    tier: Literal["cheap"]  # a stronger model is backlog
+    tier: Literal["cheap"]  # the second look (Sonnet) is decided in the step, tier "strong"
     tokens_left: int  # checked before the call
 
 
