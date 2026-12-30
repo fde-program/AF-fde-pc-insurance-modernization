@@ -19,6 +19,7 @@ add-on pack's tables. Folding the pack into the main graph's load step is T36 (5
 
 from __future__ import annotations
 
+import logging
 import operator
 from dataclasses import dataclass, field
 from functools import partial
@@ -27,9 +28,9 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.storm_pipeline import file_assistant, review_assistant
+from app.storm_pipeline import file_assistant, holds, review_assistant
 from app.storm_pipeline.addon import TODAY
-from app.storm_pipeline.assistant_loop import Turn
+from app.storm_pipeline.assistant_loop import SWITCHED_OFF, Turn
 from app.storm_pipeline.file_assistant import FileAssistant
 from app.storm_pipeline.review_assistant import MIX_UP_KINDS, ReviewAssistant
 from app.storm_pipeline.store import Store
@@ -37,6 +38,7 @@ from app.storm_pipeline.tools import report, storage
 from app.storm_pipeline.write import to_report
 
 PAGE_STEP = "adjuster_page"
+LOG = logging.getLogger(__name__)
 
 
 class AssistantsState(TypedDict, total=False):
@@ -77,6 +79,23 @@ class AssistantDeps:
 
 def _steps(name: str) -> dict:
     return {"steps_ran": [name]}
+
+
+def model_or_off(deps: AssistantDeps, model: Any) -> Any:
+    """The storm lead's "model off for every claim" switch (T33), checked before each assistant
+    runs, so both assistants and the worry step make no call while it is off. A switch that
+    can't be read, or no store to read it from, counts as off: never call a model we can't
+    check."""
+    if model is None:
+        return None
+    if deps.store_path is None:
+        return SWITCHED_OFF
+    try:
+        off = holds.model_switched_off(Store(deps.store_path))
+    except Exception:  # noqa: BLE001 - any store failure means no call
+        LOG.warning("model_switch_unreadable")
+        off = True
+    return SWITCHED_OFF if off else model
 
 
 def _recorder(deps: AssistantDeps, claim: str, step: str, model: Any = None):
@@ -148,7 +167,7 @@ def file_assistant_node(view: FileInput, deps: AssistantDeps) -> dict:
         photo_notes=deps.photo_notes,
     )
     on_call = _recorder(deps, claim, file_assistant.STEP)
-    result = assistant.run(deps.model, on_call=on_call, **deps.limits)
+    result = assistant.run(model_or_off(deps, deps.model), on_call=on_call, **deps.limits)
     restore = assistant.view.redactor.restore
     return {
         **_steps("file_assistant"),
@@ -180,7 +199,7 @@ def review_assistant_node(view: ReviewInput, deps: AssistantDeps) -> dict:
     )
     model = deps.review_model or deps.model
     on_call = _recorder(deps, claim, review_assistant.STEP, model)
-    note = assistant.run(model, on_call=on_call, **deps.limits)
+    note = assistant.run(model_or_off(deps, model), on_call=on_call, **deps.limits)
     return {
         **_steps("review_assistant"),
         "review_note": {
