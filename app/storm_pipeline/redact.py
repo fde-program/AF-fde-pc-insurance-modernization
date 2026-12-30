@@ -27,7 +27,7 @@ from app.modernization.evidence_prompt import AS400_REF, EMAIL, PHONE
 
 # The archive's migration stamp ("[AS400 DMS migration 2026-01-15]") is not a case reference,
 # but it names the old system's id space, so it goes the same way.
-MIGRATION_TAG = re.compile(r"\[\s*AS\s*/?\s*400\b[^\]]*\]", re.IGNORECASE)
+MIGRATION_TAG = re.compile(r"\[\s*AS\s*(?:/\s*)?400\b[^\]]*\]", re.IGNORECASE)
 POLICY = re.compile(r"\bJVM-HO-\d+\b", re.IGNORECASE)
 STREET_WORDS = (
     "Street|St|Road|Rd|Lane|Ln|Avenue|Ave|Drive|Dr|Court|Ct|Way|Boulevard|Blvd|Place|Pl"
