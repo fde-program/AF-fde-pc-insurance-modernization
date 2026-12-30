@@ -136,6 +136,37 @@ step's checkpoint is saved before the next starts.
   it sent after, so a resume can't send it twice; a send cut off in between is `needs_check` for a
   person, never resent.
 
+### The restart tests, and their output (30 Dec)
+
+The checkpointer is LangGraph's SQLite saver in `.local/storm/storm.sqlite`, with
+`durability="sync"`. Each test below stops a job part way, starts it again from the checkpoint,
+and checks what ran twice and what didn't. Run with no model (a stand-in reports token counts):
+
+```
+$ uv run pytest -o addopts="" -v tests/test_storm_reply_restart.py tests/test_storm_send_request.py \
+    tests/test_storm_resume_recheck.py tests/test_storm_graph.py -k "crash or restart or resume or repeat"
+test_storm_reply_restart.py::test_a_reply_during_the_first_job_runs_after_it_and_looks_at_p25_only PASSED
+test_storm_reply_restart.py::test_the_same_reply_twice_is_one_job_on_one_thread PASSED
+test_storm_reply_restart.py::test_a_crash_after_the_photo_look_repeats_no_call_and_counts_spend_once PASSED
+test_storm_reply_restart.py::test_p05_dropped_in_live_is_looked_at_only_as_the_masked_copy_with_the_plate_black PASSED
+test_storm_reply_restart.py::test_a_text_only_reply_reruns_the_code_checks_with_no_call PASSED
+test_storm_send_request.py::test_a_crash_after_the_send_sends_nothing_more_and_records_nothing_more PASSED
+test_storm_send_request.py::test_a_crash_between_about_to_send_and_sent_is_needs_check_never_resent PASSED
+test_storm_resume_recheck.py::test_a_send_resumed_after_sending_was_switched_off_is_not_sent PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[None] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[13452026] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[not a date] PASSED
+test_storm_graph.py::test_a_write_crash_after_two_findings_writes_each_once_on_retry PASSED
+====================== 13 passed, 28 deselected in 4.72s =======================
+```
+
+- A photo already looked at is never looked at again, and its spend counts once.
+- A send cut off after it went out sends nothing more; one cut off between "about to send" and
+  "sent" is `needs_check` for a person, never resent.
+- A resumed send checks the claim again first (switched off, held or decided: not sent).
+- Findings written before a crash are written once on the retry (stable ids).
+
 ## A customer reply arrives while the claim is being checked
 
 The reply becomes its own job (`reply:` + id). The runner takes one job at a time, so the running
