@@ -48,8 +48,8 @@ stronger model is in the backlog. If we are behind on Wednesday evening, we cut 
 say so in the pull request: T36's real-model switch; T33's model and send switches as a page (an
 environment setting instead); T31's cross-claim invoice and safety rows; T37's quiet hours (Bea's
 1-a-day and 3-per-claim limits, the 48-hour rule, stop on arrival and no send on a flagged claim stay). The
-storm-morning demo is Monday 4 January. T25 (who opened which claim) lives on
-another branch.
+storm-morning demo is Monday 4 January. T25 (who opened which claim) is in the
+Week 3 table below, to build after Week 3.
 
 Frank's answers (28 Dec), in short. Working assumptions unless marked: a file is complete with
 an estimate or an invoice (T29, Frank holds to it); code checks photo quality first, then the
@@ -85,7 +85,7 @@ storm files use submission ids.
 | A daily spend limit across all claims, on top of the per-claim cap | Per-claim cap and the day's 1,000-call limit hold for this week | Spend limits |
 | LangSmith tracing (Day 4) | Not needed for this week's pull request; a key never goes in code | Personal data in logs (traces hold ids only) |
 | The client's report page records the name it was started with (`--adjuster`), not a sign-in | Fine for the demo; T35 takes who decided from the app's sign-in | A record of who did what |
-| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, to build after it (T25 is on another branch) | Who can stop the work; a record of who did what |
+| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, to build after it | Who can stop the work; a record of who did what |
 | Week 5 `records/` folder | Arrives with Week 5 | |
 
 # Week 3 tickets: the next-request assistant
@@ -112,6 +112,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
 | T24 | [Trace a refused attempt to turn a draft down or decide an agent change](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Approved again 24 Dec (system accounts; approval decisions); to build after Week 3; asked by Kwame |
+| T25 | [Record who opened which claim](T25-record-who-opened-which-claim.md) | Approved (23 Dec) | Approved again 24 Dec; to build after Week 3; asked by Dana |
 
 # Week 2 tickets: finding the right policy wording
 
