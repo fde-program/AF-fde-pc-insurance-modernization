@@ -36,29 +36,29 @@ the [step list](../week4/step-list.md).
 
 ## Done when
 
-- [ ] Given an adjuster's hold on RB-7804, when a photo for RB-7804 is queued and run, then
-      `steps_ran` ends at the hold check and no model call is made.
-- [ ] Given Eli's hold on RB-7804, when the morning list is printed, then RB-7804's line says
-      "held by Eli; only Eli can lift it", and the claim is not shown as checked.
-- [ ] Given another adjuster tries to lift that hold, then it is refused, the hold stays, and the
-      log has the refused attempt with who and when.
-- [ ] Given the setter lifts it, then the next job runs in full and the log has the lift.
-- [ ] Given a claim with 5 photos (test fixture), then `steps_ran` shows `photo_look` 4 times and
-      `limits`, and the fifth is listed for a person with no call made.
-- [ ] Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
+- [x] Given an adjuster's hold on RB-7804, when a photo for RB-7804 is queued and run, then
+      `steps_ran` ends at the hold check and no model call is made. *Built: tests/test_storm_holds_limits.py::test_a_held_claim_stops_at_the_hold_check_with_no_call.*
+- [x] Given Eli's hold on RB-7804, when the morning list is printed, then RB-7804's line says
+      "held by Eli; only Eli can lift it", and the claim is not shown as checked. *Built: tests/test_storm_morning_list.py::test_safety_first_then_the_held_claim_then_the_rest, ::test_only_the_setter_lifts_and_the_list_still_says_who.*
+- [x] Given another adjuster tries to lift that hold, then it is refused, the hold stays, and the
+      log has the refused attempt with who and when. *Built: tests/test_storm_holds_limits.py::test_another_adjuster_cant_lift_it_and_the_attempt_is_logged.*
+- [x] Given the setter lifts it, then the next job runs in full and the log has the lift. *Built: tests/test_storm_holds_limits.py::test_the_setter_lifts_it_and_the_next_job_runs_in_full.*
+- [x] Given a claim with 5 photos (test fixture), then `steps_ran` shows `photo_look` 4 times and
+      `limits`, and the fifth is listed for a person with no call made. *Built: tests/test_storm_holds_limits.py::test_five_photos_give_four_looks_and_the_fifth_goes_to_a_person.*
+- [ ] *Partly: the first call is made, the second photo isn't sent, `limits` then `needs_person` and the over-budget finding are tested (test_over_budget_the_second_photo_is_not_sent), but the claim-level "over the limit, needs a person" mark isn't built.* Given a fake model that reports 15,000 tokens per call, when a claim with 2 photos runs, then
       the first call is made (2,000 estimated is under the cap), the second photo is not sent
       (15,000 + 15,000 would pass 20,000), `steps_ran` shows `limits` then `needs_person`, and the claim has
       a "needs a person: over budget" finding, and the claim is marked "over the limit, needs a
       person".
-- [ ] Given a graph made to loop (test only), then it stops at the recursion limit and the claim
-      gets a "needs a person" finding, not a crash.
-- [ ] Given a hold on RB-7811 and its reply queued, then the reply job's `steps_ran` ends at
-      `hold_check` with no model call.
-- [ ] Given a request to set or lift a hold with no sign-in or a bad form token, then nothing
-      changes and nothing is logged; a signed-in non-adjuster is refused.
-- [ ] Given a storm lead switches the model off, then the next job's `steps_ran` shows
-      `photo_look` with no model call, and the log has who and when.
-- [ ] Given 6 photo looks fanned out, then at most 4 run at once (test counts in-flight calls).
+- [x] Given a graph made to loop (test only), then it stops at the recursion limit and the claim
+      gets a "needs a person" finding, not a crash. *Built: tests/test_storm_holds_limits.py::test_a_loop_stops_at_the_recursion_limit_and_the_claim_goes_to_a_person.*
+- [x] Given a hold on RB-7811 and its reply queued, then the reply job's `steps_ran` ends at
+      `hold_check` with no model call. *Built: tests/test_storm_holds_limits.py::test_a_held_claims_reply_job_stops_at_the_hold_check_too.*
+- [x] Given a request to set or lift a hold with no sign-in or a bad form token, then nothing
+      changes and nothing is logged; a signed-in non-adjuster is refused. *Built: tests/test_storm_holds_limits.py::test_no_sign_in_or_a_bad_token_changes_nothing_and_logs_nothing.*
+- [x] Given a storm lead switches the model off, then the next job's `steps_ran` shows
+      `photo_look` with no model call, and the log has who and when. *Built: tests/test_storm_holds_limits.py::test_the_model_switch_makes_photo_look_call_nothing_and_is_logged.*
+- [x] Given 6 photo looks fanned out, then at most 4 run at once (test counts in-flight calls). *Built: tests/test_storm_holds_limits.py::test_at_most_four_looks_are_in_flight.*
 
 ## No case
 

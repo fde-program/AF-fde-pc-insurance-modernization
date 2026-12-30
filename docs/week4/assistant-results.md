@@ -89,8 +89,22 @@ are not in assistant-runs.md, which is the full run as it came out.
   that flagged before, now ends with no flag). The full three runs are next, once the gateway
   answers again.
 
+## Measured 30 Dec: all 26 files, three runs
+
+The flag set by code, RB-7905's change and the longer retry waits, on Haiku: $0.134, $0.138 and
+$0.136 for the 26 files, no gateway failures. Summary and misses in the [readout](readout.md).
+
+- RB-7905: 3 of 3 runs drafted one question to the partner's night crew for the adjuster and
+  finished waiting. Met.
+- RB-7911: 3 of 3 runs drafted a request to the policyholder for a back bedroom photo. Not met
+  (the pack asks nobody); a side effect of RB-7905's change, with Bea.
+- RB-7914: 3 of 3 drafted one question to the glazier. Folder 7 came out the same in all three runs.
+- The flag: mix-ups and "looks wrong but fine" files not flagged in 15 of 15 runs; possible fraud
+  flagged in 0 of 12, because the assistant left its list of worries empty.
+- 21 of 26 files ended the same in all three runs.
+
 ## Next (to Bea with the readout)
 
-1. Re-run all 26 three times with the new flag and report how often each file comes out the same.
+1. The review flag: list the worries in a separate short step that reads only the finished note (see the readout).
 2. Folding the add-on pack into the main graph's load step (photos through masking and the photo
    look), and copying `cs_storm_history` into our own request records for real sending: T36, 5 Jan.

@@ -81,22 +81,22 @@ Bea, 29 Dec 3:26 PM: "I can see what each assistant is for and what it costs a c
 
 ## Done when
 
-- [ ] Given a replay of the 12 claims with a stand-in model that reports token counts, when the
+- [ ] *Partly: the 12-claim stand-in run in docs/week4/storm-cost.md gives per-claim calls and a storm total, and test_a_claims_total_is_the_sum_of_its_calls_reruns_and_retries_included checks the sums, but that run is priced as Nova Lite, not Haiku 5.5, and no test checks all 12.* Given a replay of the 12 claims with a stand-in model that reports token counts, when the
       report runs, then each claim's photo calls and dollars match the stand-in's counts at Haiku
       5.5's price, and the storm total is the sum of the claims.
-- [ ] Given RB-7811 (P24 "too dark" by code with no call; P25 and P26 one model look each), then
+- [ ] *Partly: test_rb7811_dark_photo_by_code_then_two_calls_with_the_known_answers proves P24 has no call and P25 and P26 one each, but the cost report has no per-photo rows saying who judged each photo.* Given RB-7811 (P24 "too dark" by code with no call; P25 and P26 one model look each), then
       P24 shows $0, P25 and P26 each show one call, and each photo row says who judged it: code,
       the model or a person.
-- [ ] Given a photo the model answers `unclear`, then its claim is listed as "went to a person",
+- [ ] *Partly: test_cheap_model_only_versus_sent_to_a_person lists the claim as "sent to a person" and test_unclear_goes_to_a_person_with_no_second_call shows its one call, but no test checks that call in the cost report.* Given a photo the model answers `unclear`, then its claim is listed as "went to a person",
       and its one call is still counted.
-- [ ] Given a photo sent to the second look, then both calls are counted, each at its own
-      model's price (Haiku 5.5 and Sonnet 5.6).
-- [ ] Given a claim with no photos, then it shows 0 calls and $0.
-- [ ] Given a reply job on a claim whose photos were already looked at, then no new photo call is
-      counted.
-- [ ] Given each claim's total, then it equals the sum of its rows, reruns and retries included.
-- [ ] Given the report, then it lists submission ids and numbers only: no name, address or
-      narrative.
+- [x] Given a photo sent to the second look, then both calls are counted, each at its own
+      model's price (Haiku 5.5 and Sonnet 5.6). *Built: test_an_unsure_first_look_is_settled_by_the_second (two rows, each with its model), test_cost_rows_are_priced_by_the_model_that_made_them.*
+- [x] Given a claim with no photos, then it shows 0 calls and $0. *Built: test_a_claim_with_no_photos_shows_zero_calls_and_zero_dollars.*
+- [x] Given a reply job on a claim whose photos were already looked at, then no new photo call is
+      counted. *Built: test_a_text_only_reply_reruns_the_code_checks_with_no_call, test_a_reply_during_the_first_job_runs_after_it_and_looks_at_p25_only.*
+- [x] Given each claim's total, then it equals the sum of its rows, reruns and retries included. *Built: test_a_claims_total_is_the_sum_of_its_calls_reruns_and_retries_included.*
+- [x] Given the report, then it lists submission ids and numbers only: no name, address or
+      narrative. *Built: test_the_report_has_ids_and_numbers_only_and_the_storm_totals.*
 
 ## No case
 

@@ -44,19 +44,19 @@ storm claims start to finish, then the 28 practice files (see T27 and T34).
 
 ## Done when
 
-- [ ] Given a fresh store and the 12 claims loaded, when the replay runs, then every job is `done`
+- [ ] *Partly: test_every_job_finishes_and_takes_the_route_for_its_event_kind proves this with the model off, but no test runs the same route check with a stand-in model.* Given a fresh store and the 12 claims loaded, when the replay runs, then every job is `done`
       or `waiting`, and each job's `steps_ran` matches the step list's order for its event kind
       (test with the model off, and again with a stand-in model).
-- [ ] Given the replay run twice, then the second run queues nothing new and writes no new findings.
-- [ ] Given the live drop of P25 on RB-7811, then one new job runs, its `steps_ran` shows
-      `photo_gate` before `photo_look` for P25 only, and the "too dark" request is withdrawn.
-- [ ] Given the replay run with `--also RB-7832`, then the morning list puts RB-7832 first and
-      names every held claim with who holds it, since when and why.
-- [ ] Given the replay with the model off, then the report shows 0 photo calls and $0 for photos;
+- [x] Given the replay run twice, then the second run queues nothing new and writes no new findings. *Built: test_a_second_replay_queues_nothing_and_writes_no_new_findings.*
+- [x] Given the live drop of P25 on RB-7811, then one new job runs, its `steps_ran` shows
+      `photo_gate` before `photo_look` for P25 only, and the "too dark" request is withdrawn. *Built: test_the_live_drop_of_p25_runs_one_job_and_withdraws_the_too_dark_request.*
+- [x] Given the replay run with `--also RB-7832`, then the morning list puts RB-7832 first and
+      names every held claim with who holds it, since when and why. *Built: test_the_replay_script_prints_the_morning_list, test_safety_first_then_the_held_claim_then_the_rest.*
+- [ ] *Partly: model off gives $0 (test_with_the_model_off_every_claim_is_zero_and_says_no_model_was_used) and a stand-in makes one call per passed photo (test_rb7811_dark_photo_by_code_then_two_calls_with_the_known_answers), but the report prices the fake run as Nova Lite, not Haiku 5.5, and has no per-photo line on who judged it.* Given the replay with the model off, then the report shows 0 photo calls and $0 for photos;
       with a stand-in model, it shows one call per photo that passed the code checks, priced at
       Haiku 5.5's rate. Either way each photo says whether code, the model or a person judged it.
-- [ ] Given the replay output, then it holds submission ids, node names, counts and tokens only:
-      no name, address, narrative or message text.
+- [x] Given the replay output, then it holds submission ids, node names, counts and tokens only:
+      no name, address, narrative or message text. *Built: test_the_output_holds_ids_nodes_counts_and_tokens_only.*
 
 ## No case
 
