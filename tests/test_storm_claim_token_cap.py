@@ -132,8 +132,6 @@ def test_each_run_starts_the_count_again(addon_db, tmp_path):
     assert d.budgets["RB-7909"] is not first
 
 
-def test_the_cap_is_above_both_assistants_and_the_worry_step_together():
-    from app.storm_pipeline.assistant_loop import TOKEN_BUDGET
-    from app.storm_pipeline.review_assistant import WORRY_TOKEN_BUDGET
-
-    assert CLAIM_TOKEN_CAP == 2 * TOKEN_BUDGET + WORRY_TOKEN_BUDGET
+def test_the_cap_is_harolds_150000_and_above_the_largest_file_recorded():
+    assert CLAIM_TOKEN_CAP == 150_000  # Harold Chen, 30 Dec
+    assert CLAIM_TOKEN_CAP > 119_000  # RB-7908, the largest file recorded (readout)

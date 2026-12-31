@@ -69,8 +69,9 @@ file, $13 for 100 (see Cost below).
 | File settled by code (RB-7923) | Measured | $0 |
 | Storm night, 100 files | Estimate: 100 × the measured average | about $0.53 |
 | A busy week, 1,000 files (Charles's class figure, 29 Dec) | Estimate | about $5.30 |
-| Worst case per file | Cap: 260,000 tokens per file, shared by both assistants and the worry step, all priced as output | $0.13 |
-| Worst case, 100 files at the cap | Cap | $13.00 |
+| One file at the cap | Cap: 150,000 tokens per file, shared by both assistants and the worry step (Harold Chen, 30 Dec), at the measured mix (91% of tokens are input) | about $0.02 |
+| Strict upper bound per file | The same cap, every token priced as output | $0.075 |
+| 100 files at the cap | At the measured mix (strict bound $7.50) | about $2.00 |
 
 Assumptions: Haiku 5.5 at $0.10 per million tokens in and $0.50 out (the gateway's list, in
 `llm_client.py`). The add-on files are the busy-night mix: 23 of 26 reach the file assistant,
@@ -137,12 +138,12 @@ Self-check:
 - Tests that look only at the final answer: the folder-by-folder live runs (the outcome
   column) and `test_a_clean_short_file_is_ready_after_a_few_look_ups`. The promises above don't
   rest on them.
-- Design choice with no client fact behind it: the 120,000-token budget per assistant per file,
-  and the 260,000 shared cap per file (both assistants and the worry step, checked before every
-  call; T33's 20,000 was set for photo looks before the assistants existed). The 15 look-ups come
-  from the pack's advice; the budget is ours, to agree with Frank and Bea. The longest file measured
-  (RB-7908) used about 119,000 tokens across both assistants, so its review may sit near the cap.
-  To size it on the full storm in T36.
+- The shared cap per file is 150,000 tokens (both assistants and the worry step, checked before
+  every call), set by Harold Chen (finance) on 30 Dec; Frank agreed the typical file is shown next
+  to the cap. The 120,000-token budget per assistant and the 15 look-ups are ours (the pack's
+  advice). The longest file measured (RB-7908) used about 119,000 tokens across both assistants, so
+  it fits, with less room than before. Every run now prints how many files stopped over the limit
+  and which needed the stronger model. To size it on the full storm in T36.
 
 **Where it would run.** Amazon Bedrock AgentCore Runtime on AWS: the night's graph as one agent
 runtime, each file in its own session, tools as functions inside it reading the desk's data
