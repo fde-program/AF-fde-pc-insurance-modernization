@@ -79,8 +79,9 @@ older claims compared, a note with sources, and at most one drafted question.
 
 **Cost.** About half a cent a file (measured: $0.134 to $0.138 for all 26, three runs; with the
 worry step, $0.178 on 31 Dec, about 0.7 cents a file). A storm
-night of 100 files: about 50 cents. Worst case if every file used its full allowance: 13 cents a
-file, $13 for 100 (see Cost below).
+night of 100 files: about 50 cents. Worst case if every file used its full allowance (the
+150,000-token cap set by Harold Chen): about 2 cents a file at the measured mix, 7.5 cents if every
+token were priced as output; about $2 for 100 (see Cost below).
 
 **Decision needed from Bea.**
 
@@ -120,7 +121,7 @@ masked by us yet (T36). The photo look and the second look are in
 | No model at all | The fixed checks still run; every file goes to the adjuster. Same test |
 | A tool breaks mid-file | That file stops safely to the adjuster; the error type is logged, never the text. Test: `test_a_tool_that_breaks_stops_that_file_safely` |
 | The model goes round in circles | 15 look-ups, a token budget checked before every call, one reminder. Tests: `test_the_look_up_limit_stops_it`, `test_the_budget_is_checked_before_every_call_even_after_a_reminder` |
-| The server restarts mid-night | The fixed steps resume from the runner's checkpoint, saved after every step (`durability="sync"`, [step-list.md](step-list.md)). An add-on file in the assistants' step reruns from the start. That is safe: drafts are never sent, so a rerun costs tokens only, and the page keeps the same ids, so a rewrite replaces lines and adds none (`tools/storm/report.py`, `save_findings`). Putting the assistants on the job runner is T36 (5 Jan) |
+| The server restarts mid-night | The fixed steps resume from the runner's checkpoint, saved after every step (`durability="sync"`, [step-list.md](step-list.md)). An add-on file in the assistants' step reruns from the start. That is safe: drafts are never sent, so a rerun costs tokens only (the 150,000-token cap counts one run of a file, so a rerun after a restart starts a fresh cap: at most about 2 cents more for that file), and the page keeps the same ids, so a rewrite replaces lines and adds none (`tools/storm/report.py`, `save_findings`). Putting the assistants on the job runner is T36 (5 Jan) |
 | A look-up result still holds a personal detail after it was taken out | That assistant stops; the file goes to the adjuster without it. Test: `test_personal_details_left_in_a_result_stop_the_run` |
 
 ## Technical evidence
