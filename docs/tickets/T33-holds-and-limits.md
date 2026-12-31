@@ -40,6 +40,8 @@ the [step list](../week4/step-list.md).
   119,000, still fits). It was 260,000 earlier that day; Bea had no number of her own, and what
   matters to her is that a file at the cap goes to a person marked over the limit. One
   review alone has used about 119,000, so 20,000 would stop almost every note before it's written.
+  The cap counts one run of a file: a rerun after a restart starts a fresh cap (the assistants
+  aren't on the job runner yet, T36), so one file can cost at most about 2 cents more that night.
 
 ## Done when
 
