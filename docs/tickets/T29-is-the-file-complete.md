@@ -34,7 +34,7 @@ person for one named thing." Design: [two assistants](../week4/assistants.md).
 
 New done-when:
 
-- [ ] *Not met on 30 Dec (3 of 3 runs drafted a request to the policyholder for a back bedroom photo; met in 2 of 3 runs on 29 Dec; question with Bea, see the [readout](../week4/readout.md)).* Given RB-7911, then nobody is asked, and the result names the picture sent as `bathroom.jpg`
+- [x] *Changed 30 Dec for Bea's answer: when the adjuster's note and the customer's message disagree about a picture, the file goes to the adjuster, not to the policyholder. Live runs on 30 Dec had drafted a policyholder request 3 of 3 times; code now refuses it. Built: `tests/test_storm_picture_disagreement.py` (the note and the later message are paired, only RB-7911 of the 26 has it, no photo request, no "ready").* Given RB-7911, then nobody is asked, the file goes to the adjuster, and the result names the picture sent as `bathroom.jpg`
       and the customer's message about the green stripe as what shows the back bedroom.
 - [x] Given RB-7905, then the policyholder is not asked again, and a question to the partner is
       drafted for the adjuster to send. *Built: 3 of 3 runs on 30 Dec drafted one question to the partner's night crew, for the adjuster, and finished waiting ([results](../week4/assistant-results.md)).*
@@ -85,7 +85,7 @@ New done-when:
 - [x] Given RB-7802 (fence, P04 shows fence sections down, estimate PC-204 on file), when the claim
       runs, then `steps_ran` shows `complete` and `request_draft` ran, nothing is missing, and no draft
       is made. *Built: `tests/test_storm_complete.py::test_rb7802_has_nothing_missing_and_no_draft`.*
-- [ ] *Partly: the three behaviours are tested (test_t29_an_estimate_and_no_invoice_means_no_paper_is_missing, test_t29_an_invoice_and_no_estimate_means_no_paper_is_missing, test_t29_neither_paper_lists_one_item_not_two), but the one item reads "an estimate or invoice for the repair", not the wording below; the code was left as it is.* Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
+- [x] *Built: test_t29_an_estimate_and_no_invoice_means_no_paper_is_missing, test_t29_an_invoice_and_no_estimate_means_no_paper_is_missing, test_t29_neither_paper_lists_one_item_not_two; the wording matches since 30 Dec (Bea): `tests/test_storm_paper_wording.py`.* Given a claim with an estimate and no invoice, then no paper is missing. Given an invoice and
       no estimate, then no paper is missing. Given neither, then the missing list says "a repair
       estimate or an invoice" (one item, not two). One test each.
 - [x] Given each of the 29 location values, then `reported_part` gives the group in the table

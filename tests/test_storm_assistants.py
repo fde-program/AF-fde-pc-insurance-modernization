@@ -150,7 +150,7 @@ def test_a_question_about_payment_or_a_second_request_is_refused(addon_db):
     assert len(result.drafts) == 1
 
 
-def test_it_can_finish_ready_by_naming_the_papers_that_show_it(addon_db):
+def test_it_names_the_papers_that_show_it_and_leaves_rb7911_to_the_adjuster(addon_db):
     model = SavedAnswers(
         [
             [("file_papers", {})],
@@ -159,7 +159,7 @@ def test_it_can_finish_ready_by_naming_the_papers_that_show_it(addon_db):
                 (
                     "finish",
                     {
-                        "outcome": "ready",
+                        "outcome": "to_adjuster",
                         "why": "The picture sent as the bathroom shows the green stripe the"
                         " customer ties to the back bedroom.",
                         "found_in": ["JVM-EV-270015", "JVM-EV-270083"],
@@ -169,7 +169,7 @@ def test_it_can_finish_ready_by_naming_the_papers_that_show_it(addon_db):
         ]
     )
     result = FileAssistant(addon_db, "RB-7911").run(model)
-    assert result.outcome == "ready" and result.found_in and not result.drafts
+    assert result.outcome == "to_adjuster" and result.found_in and not result.drafts
 
 
 def test_found_in_may_only_name_papers_in_the_file(addon_db):
@@ -242,7 +242,7 @@ def test_on_hold_nothing_goes_out_and_it_never_learns_why(addon_db):
             [
                 (
                     "draft_request",
-                    {"to": "[policyholder]", "item": "an estimate or invoice for the repair"},
+                    {"to": "[policyholder]", "item": "a repair estimate or an invoice"},
                 )
             ],
             [("finish", {"outcome": "to_adjuster", "why": "With the adjuster."})],

@@ -30,6 +30,7 @@ from app.modernization.evidence_prompt import DECISION_WORDS
 from app.storm_pipeline import assistant_loop
 from app.storm_pipeline.addon import TODAY, FileView
 from app.storm_pipeline.assistant_loop import AssistantModel, Run, ToolRefused, ToolSpec
+from app.storm_pipeline.complete import PAPER_ITEM
 from app.storm_pipeline.lookup import open_read_only
 from app.storm_pipeline.request_draft import TEMPLATE
 from app.storm_pipeline.send_request import NEVER, template_id
@@ -39,6 +40,7 @@ PER_DAY = 1
 IN_ALL = 3
 PHOTO_KINDS = ("photo", "photo_record")
 REPAIR_KINDS = ("estimate", "invoice")
+PHOTO_ITEMS = ("a photo", "a clearer photo")
 OUTCOMES = ("ready", "waiting", "to_adjuster")
 # The page's own filter (write.safe_text) blanks a whole line with any of these, so the
 # assistant is refused first and rewrites, and the file's status is never lost.
@@ -46,10 +48,23 @@ PAGE_BLOCKED = (DECISION_WORDS, re.compile(r"\bfraud\w*", re.I))
 NOT_NOW_HOLD = "With the adjuster. Nothing goes out until they lift this."
 NOT_NOW_FLAG = "The adjuster has to look at this file before anything goes out. Draft nothing."
 NOT_NOW_DECIDED = "This claim is decided. Nothing goes out from here."
+# Bea, 30 Dec (RB-7911): when the adjuster's note says a picture is missing but the customer
+# later writes about that same part, the two may disagree about what a picture shows. That is
+# the adjuster's call: nobody is asked for a photo, and the file goes to them with both named.
+# "None of the pictures is named for it", "no usable picture", "we need a picture of it": a
+# no-word or need-word, then a picture word, in the same sentence.
+COMMON_PART_WORDS = frozenset(
+    "the of and over front back rear side main primary dwelling roof window windows wall door"
+    " slope elevation line top".split()
+)
+PICTURE_MISSING = re.compile(
+    r"\b(no|none|not|never|missing|need|needs|needed|without)\b[^.!?]{0,40}?\b(photo|picture)s?\b",
+    re.I,
+)
 
 SYSTEM_PROMPT = """You complete storm damage files for Juniper Vale's claims desk.
 A file is complete when the desk has what it needs to decide: a picture (a photo, or a written
-record of a photo) that shows the reported damage, and a repair estimate or invoice for it.
+record of a photo) that shows the reported damage, and a repair estimate or an invoice for it.
 
 How to work:
 - Start with asked_so_far and missing_by_rule. Then look in the file before you ask anyone:
@@ -66,10 +81,13 @@ How to work:
 - If something only looks missing but a paper or picture already shows it, ask nobody. Finish
   ready, naming those papers in found_in; if missing_by_rule still lists it, finish to_adjuster
   with those papers in found_in instead.
+- If an adjuster note says a picture is missing but the customer later wrote about that same
+  part, the two may disagree about what a picture shows. Ask nobody for a photo: finish
+  to_adjuster, naming the picture and the message in found_in, and say what they disagree on.
 - If a request is already out and not answered, finish waiting: say what and since when.
 - If the file is on hold, decided, or you can't tell, finish to_adjuster with the reason.
 - draft_request makes one request. To the policyholder use item, worded exactly like
-  "a photo of the back porch door" or "an estimate or invoice for the repair". To anyone else
+  "a photo of the back porch door" or "a repair estimate or an invoice". To anyone else
   use question: one short, polite question. Never mention coverage, payment, decisions or doubts.
 - Use party keys like [partner] or [contractor 2] for people. Never guess a name.
 - End every file with finish. State facts only."""
@@ -84,6 +102,12 @@ def _copies(text: str, notes: list[str], run: int = 6) -> bool:
         if any(tuple(nw[i : i + run]) in grams for i in range(len(nw) - run + 1)):
             return True
     return False
+
+
+def _mentions(text: str, wanted: list[tuple[str, ...]]) -> bool:
+    """True if the text holds one of the word runs, as whole words."""
+    words = re.findall(r"[a-z]+", text.lower())
+    return any(tuple(words[i : i + len(run)]) == run for run in wanted for i in range(len(words)))
 
 
 def _part(text: str) -> str:
@@ -183,7 +207,7 @@ class FileAssistant:
         elif not kinds & set(PHOTO_KINDS):
             missing.append(f"a photo of the {_part(self.part)}")
         if not kinds & set(REPAIR_KINDS):
-            missing.append("an estimate or invoice for the repair")
+            missing.append(PAPER_ITEM)
         open_asks = _unanswered(history)
         return {
             "missing": missing,
@@ -208,6 +232,36 @@ class FileAssistant:
                 for n in self.view.read_papers(ids[start : start + 5])
             ]
         return notes
+
+    def picture_disagreement(self, papers: list[dict] | None = None) -> dict | None:
+        """An adjuster note saying a picture is missing, and a later customer message about
+        the same part (RB-7911), or None. Code finds the pair; the adjuster reads them."""
+        papers = self.view.file_papers() if papers is None else papers
+        part = re.findall(r"[a-z]+", (self.part or "").lower())
+        # Two words in a row from the reported part ("back bedroom"), and each word that names
+        # a place on its own ("bedroom"), not a word most storm messages hold ("roof", "front").
+        wanted = list(zip(part, part[1:], strict=False))
+        wanted += [(w,) for w in part if w not in COMMON_PART_WORDS]
+        if not wanted:
+            return None
+        for note in self.adjuster_notes(papers):
+            if not note["on"] or not PICTURE_MISSING.search(note["text"] or ""):
+                continue
+            later = [
+                p["id"]
+                for p in papers
+                if p["kind"] == "customer_message" and (p.get("arrived") or "") > note["on"]
+            ]
+            if not later:
+                continue
+            about = [
+                n["id"]
+                for n in self.view.read_papers(later[:5])
+                if _mentions(n.get("text") or "", wanted)
+            ]
+            if about:
+                return {"adjuster_note": note["id"], "customer_messages": about}
+        return None
 
     def photo_notes_tool(self) -> list[dict]:
         if self.photo_notes is not None:
@@ -234,9 +288,18 @@ class FileAssistant:
             if not item or template_id(item) is None:
                 raise ToolRefused(
                     "To the policyholder, give item only, worded like 'a photo of the back porch"
-                    " door' or 'an estimate or invoice for the repair'."
+                    " door' or 'a repair estimate or an invoice'."
                 )
             text = TEMPLATE.format(submission_id=self.submission_id, item=item)
+            clash = self.picture_disagreement() if item.startswith(PHOTO_ITEMS) else None
+            if clash:
+                messages = ", ".join(clash["customer_messages"])
+                raise ToolRefused(
+                    f"The adjuster's note {clash['adjuster_note']} says a picture is missing, but"
+                    f" the customer later wrote about this part ({messages})."
+                    " That's the adjuster's call: ask nobody. Finish to_adjuster, name the picture"
+                    " and the message in found_in, and say what they disagree on."
+                )
             if self.asks_left() == 0:
                 raise ToolRefused(
                     "The policyholder has been asked three times, the most allowed. Ask whoever"
@@ -288,6 +351,12 @@ class FileAssistant:
             raise ToolRefused(
                 "The rules still find something missing, so the file can't be ready. Finish"
                 " to_adjuster and name the papers you think show it in found_in, or waiting."
+            )
+        if outcome == "ready" and self.picture_disagreement():
+            raise ToolRefused(
+                "An adjuster note says a picture is missing and the customer later wrote about"
+                " this part. That's the adjuster's call: finish to_adjuster and name the picture"
+                " and the message in found_in."
             )
         if outcome == "waiting" and not (waiting_for or self.drafts):
             raise ToolRefused("Say what you're waiting for, and since when, in waiting_for.")

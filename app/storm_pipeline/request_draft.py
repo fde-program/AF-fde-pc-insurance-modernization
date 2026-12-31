@@ -12,7 +12,7 @@ import re
 
 from app.storm_pipeline.store import Store
 
-ASKABLE = re.compile(r"^(a photo|a clearer photo|an estimate)")
+ASKABLE = re.compile(r"^(a photo|a clearer photo|a repair estimate)")
 TEMPLATE = (
     "Hello, this is Juniper Vale about storm report {submission_id}. To keep your file moving,"
     " could you send us {item}? You can reply to this message with it. Thank you."
