@@ -1,9 +1,10 @@
 # Week 4 readout: the storm night, with Bea's two assistants
 
-Status: 30 Dec 2026, for Bea Lindqvist (claims intake), Dana Whitfield and Frank. Code on PR #93.
+Status: 31 Dec 2026 (one more real run of all 26 files, with the worry step), for Bea Lindqvist (claims intake), Dana Whitfield and Frank. Code on PR #93.
 Measured on the add-on pack v1.2 (26 claims in 7 folders) with Claude Haiku 5.5 through the FDE
-gateway. Every number below comes from a run named in [assistant-runs.md](assistant-runs.md) or
-[assistant-results.md](assistant-results.md); estimates say so.
+gateway. Every number below comes from a run named in [assistant-runs.md](assistant-runs.md),
+[assistant-runs-31dec.md](assistant-runs-31dec.md) or [assistant-results.md](assistant-results.md);
+estimates say so.
 
 ## For Bea, Dana and Frank (outcome)
 
@@ -19,10 +20,22 @@ gateway. Every number below comes from a run named in [assistant-runs.md](assist
      RB-7916 then flagged, but the review stopped before writing its note on 7 of 14 files (token
      budget or no finish), against 0 before. Half the notes lost is worse than a missing flag, so
      the change is not in this PR.
-   - Next: list the worries in a separate short step that reads only the finished note, with a
-     fresh context, so the long review isn't asked to do two jobs. To measure on all 26 when the
-     gateway's daily allowance resets (it ran out at 11 AM on 30 Dec).
-2. **RB-7911 now asks the policyholder for a photo it may already have.** 3 of 3 runs drafted a
+   - Built 30 Dec: the worries are listed in a separate short step that reads only the finished
+     note, with a fresh context. Measured 31 Dec, one run of all 26
+     ([assistant-runs-31dec.md](assistant-runs-31dec.md)): the four possible-fraud files flagged
+     1 time out of 4 (RB-7918); the mix-ups and fine files still not flagged (4 of 4 that wrote a
+     note). Better than 0 of 12, not good enough.
+   - Why the other three weren't flagged. RB-7916: the step listed the contractor's report (one
+     window fitted, two billed) as what *cleared* the worry, when it is what shows it. RB-7909:
+     the note was blanked by the page's word filter (miss 4), so the step had nothing to read.
+     RB-7912: the note has the facts (a pipe leak before the storm), but no worry stayed open.
+   - Cost of the step: 2 of 16 reviews stopped before writing the note (RB-7908, RB-7915; 0 of 16
+     on 30 Dec), and the run cost $0.178 against $0.134 to $0.138.
+   - Next: tell the step that a paper showing the mismatch never clears it, and find the word
+     that blanks RB-7909's note. One single run is a first sign, not a rate.
+2. **RB-7911 asked the policyholder for a photo it may already have** (fixed 30 Dec; on 31 Dec it
+   went to the adjuster, asked nobody, and named the photo and the customer's message that
+   disagree, in both the one-file check and the full run). On 30 Dec, 3 of 3 runs drafted a
    request for a back bedroom window photo. The pack's good result is to ask nobody: the
    "bathroom" photo is the bedroom (the customer's message mentions the striped wallpaper). The
    assistant even says so, then asks anyway, because the adjuster's note says no picture is named
@@ -31,7 +44,9 @@ gateway. Every number below comes from a run named in [assistant-runs.md](assist
 3. **The same file doesn't always end the same way.** 21 of 26 files ended the same in all three
    runs. The five that moved (RB-7902, RB-7904, RB-7906, RB-7918 between "ready" and "to the
    adjuster", RB-7910 between "to the adjuster" and "waiting") reach the adjuster's page either way.
-4. **Lines the adjuster can't use.** In 7 or 8 of the 16 review notes per run, one line was blanked
+4. **Lines the adjuster can't use.** On 31 Dec, 4 of 16 review notes were blanked (RB-7904,
+   RB-7909, RB-7922, RB-7924) and 2 stopped, so 6 of 16 can't be used. On 30 Dec, in 7 or 8 of
+   the 16 review notes per run, one line was blanked
    by the page's own word filter ("see review_assistant by hand"). The rest of the note shows. Measured
    against Charles's bar (5 to 10% unusable), the file assistant is there (0 stopped, 0 blanked in
    69 file runs) and the review assistant isn't. Finding which line trips the filter is next.
@@ -47,7 +62,8 @@ adjuster.
 for a person to read every paper. Now each one reaches the adjuster with the papers read, the
 older claims compared, a note with sources, and at most one drafted question.
 
-**Cost.** About half a cent a file (measured: $0.134 to $0.138 for all 26, three runs). A storm
+**Cost.** About half a cent a file (measured: $0.134 to $0.138 for all 26, three runs; with the
+worry step, $0.178 on 31 Dec, about 0.7 cents a file). A storm
 night of 100 files: about 50 cents. Worst case if every file used its full allowance: 13 cents a
 file, $13 for 100 (see Cost below).
 
@@ -67,6 +83,8 @@ file, $13 for 100 (see Cost below).
 | Shortest file (RB-7903, RB-7925) | Measured | $0.0011 to $0.0016 |
 | Longest review (RB-7908) | Measured | about $0.016 |
 | File settled by code (RB-7923) | Measured | $0 |
+| One file with the worry step (average of 25 that used a model) | Measured, 31 Dec, 1 run | $0.0071 |
+| Longest file with the worry step (RB-7920) | Measured, 31 Dec: 120,378 tokens, under the 150,000 cap | $0.0167 |
 | Storm night, 100 files | Estimate: 100 × the measured average | about $0.53 |
 | A busy week, 1,000 files (Charles's class figure, 29 Dec) | Estimate | about $5.30 |
 | One file at the cap | Cap: 150,000 tokens per file, shared by both assistants and the worry step (Harold Chen, 30 Dec), at the measured mix (91% of tokens are input) | about $0.02 |
@@ -141,8 +159,8 @@ Self-check:
 - The shared cap per file is 150,000 tokens (both assistants and the worry step, checked before
   every call), set by Harold Chen (finance) on 30 Dec; Frank agreed the typical file is shown next
   to the cap. The 120,000-token budget per assistant and the 15 look-ups are ours (the pack's
-  advice). The longest file measured (RB-7908) used about 119,000 tokens across both assistants, so
-  it fits, with less room than before. Every run now prints how many files stopped over the limit
+  advice). The longest file measured (RB-7920 on 31 Dec, with the worry step) used 120,378 tokens,
+  so it fits; 0 of 26 went over the cap. Every run now prints how many files stopped over the limit
   and which needed the stronger model. To size it on the full storm in T36.
 
 **Where it would run.** Amazon Bedrock AgentCore Runtime on AWS: the night's graph as one agent
@@ -154,9 +172,9 @@ All checks: ruff, ruff format, pytest, check_docs, gitleaks.
 
 ## Next
 
-1. The review flag: the separate worry step (miss 1), and the blanked line (miss 4), measured on
-   all 26 three times.
-2. RB-7911: done 30 Dec (Bea: leave it to the adjuster); to measure in the next live run.
+1. The review flag: the worry step must not count a mismatching paper as clearing it (miss 1),
+   and the blanked lines (miss 4); then measured on all 26 three times.
+2. RB-7911: done 30 Dec (Bea: leave it to the adjuster); measured 31 Dec, it holds.
 3. T36 (5 Jan): the assistants on the job runner (restart resumes mid-file); the add-on photos
    through masking and the photo look.
 4. T35 (5 Jan): the adjuster can question a flagged file and see the worries behind it.

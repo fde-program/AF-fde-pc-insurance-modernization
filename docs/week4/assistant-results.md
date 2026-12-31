@@ -5,6 +5,8 @@ Status: first real runs, 29 Dec 2026, evening. Code: [assistants_graph.py](../..
 [review_assistant.py](../../app/storm_pipeline/review_assistant.py). Design: [assistants.md](assistants.md).
 Full table and every line each file got: [assistant-runs.md](assistant-runs.md)
 (`uv run python -m scripts.storm_assistants --all --live --out docs/week4/assistant-runs.md`).
+The 31 Dec run, with the separate worry step: [assistant-runs-31dec.md](assistant-runs-31dec.md),
+read in [readout.md](readout.md).
 
 ## How it runs
 
