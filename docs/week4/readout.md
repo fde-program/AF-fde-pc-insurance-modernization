@@ -1,9 +1,10 @@
 # Week 4 readout: the storm night, with Bea's two assistants
 
-Status: 31 Dec 2026 (one more real run of all 26 files, with the worry step), for Bea Lindqvist (claims intake), Dana Whitfield and Frank. Code on PR #93.
+Status: 31 Dec 2026 (three more real runs of all 26 files: the worry step, fix 1, fix 2), for Bea Lindqvist (claims intake), Dana Whitfield and Frank. Code on PR #93.
 Measured on the add-on pack v1.2 (26 claims in 7 folders) with Claude Haiku 5.5 through the FDE
 gateway. Every number below comes from a run named in [assistant-runs.md](assistant-runs.md),
-[assistant-runs-31dec.md](assistant-runs-31dec.md) or [assistant-results.md](assistant-results.md);
+[assistant-runs-31dec.md](assistant-runs-31dec.md) (and its -b and -c runs) or
+[assistant-results.md](assistant-results.md);
 estimates say so.
 
 ## For Bea, Dana and Frank (outcome)
@@ -27,12 +28,26 @@ estimates say so.
      note). Better than 0 of 12, not good enough.
    - Why the other three weren't flagged. RB-7916: the step listed the contractor's report (one
      window fitted, two billed) as what *cleared* the worry, when it is what shows it. RB-7909:
-     the note was blanked by the page's word filter (miss 4), so the step had nothing to read.
+     the step left no worry open; its line was also blanked on the page (miss 4), so the
+     adjuster couldn't read why. The page filter runs after the step, so it doesn't move the flag.
      RB-7912: the note has the facts (a pipe leak before the storm), but no worry stayed open.
    - Cost of the step: 2 of 16 reviews stopped before writing the note (RB-7908, RB-7915; 0 of 16
      on 30 Dec), and the run cost $0.178 against $0.134 to $0.138.
-   - Next: tell the step that a paper showing the mismatch never clears it, and find the word
-     that blanks RB-7909's note. One single run is a first sign, not a rate.
+   - Fix 1, built 31 Dec and in this PR: a paper can't both show and clear a worry, and a clearing
+     paper the note cites where it says something doesn't match gets one push-back (the same
+     list sent again is accepted, so a paper that really explains it isn't blocked). Measured on
+     all 26 ([assistant-runs-31dec-b.md](assistant-runs-31dec-b.md)): possible-fraud files
+     flagged 2 of 4 (RB-7909, RB-7912), honest files wrongly flagged 0. RB-7916 still slipped:
+     the step wrote "Not cleared." yet named a clearing paper. RB-7918: the step ended in plain
+     text (it did on 4 of 16 files), so the flag fell back to the note.
+   - Tried and taken back, 31 Dec (fix 2): refuse a "not cleared" reason that names a clearing
+     paper, and force the step's one tool call. All four possible-fraud files flagged, but so did
+     five honest files (RB-7902 a mix-up, RB-7904 and RB-7906 that look wrong but are fine,
+     RB-7905, RB-7922): the step then listed explanations as worries
+     ([assistant-runs-31dec-c.md](assistant-runs-31dec-c.md)). A flag on an honest customer is
+     worse than a missed one, so fix 2 is not in this PR.
+   - Next: the "not cleared" case alone, without forcing the call, measured on all 26 three
+     times. Each figure above is one run: a first sign, not a rate.
 2. **RB-7911 asked the policyholder for a photo it may already have** (fixed 30 Dec; on 31 Dec it
    went to the adjuster, asked nobody, and named the photo and the customer's message that
    disagree, in both the one-file check and the full run). On 30 Dec, 3 of 3 runs drafted a
@@ -172,8 +187,9 @@ All checks: ruff, ruff format, pytest, check_docs, gitleaks.
 
 ## Next
 
-1. The review flag: the worry step must not count a mismatching paper as clearing it (miss 1),
-   and the blanked lines (miss 4); then measured on all 26 three times.
+1. The review flag: fix 1 is in (2 of 4, no honest file flagged, one run); next the "not cleared"
+   case without forcing the call (miss 1), and the blanked lines (miss 4); then measured on all
+   26 three times.
 2. RB-7911: done 30 Dec (Bea: leave it to the adjuster); measured 31 Dec, it holds.
 3. T36 (5 Jan): the assistants on the job runner (restart resumes mid-file); the add-on photos
    through masking and the photo look.
