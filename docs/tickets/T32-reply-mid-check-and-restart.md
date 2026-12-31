@@ -26,22 +26,22 @@ sections of the [step list](../week4/step-list.md). The live photo drop in Frida
 
 ## Done when
 
-- [ ] Given RB-7811's first job running and its reply (`RB-7811:after-1`, photo P25) queued during
+- [x] Given RB-7811's first job running and its reply (`RB-7811:after-1`, photo P25) queued during
       it, when both finish, then: the first job's `steps_ran` is complete, the reply job's
       `steps_ran` starts with `load`, `hold_check` and shows `photo_look` for P25 only, and the
-      "too dark" draft is withdrawn.
-- [ ] Given two replies for one claim queued minutes apart, then two jobs run one after the other,
-      in the order they arrived, and the second starts from the first one's results.
-- [ ] Given the same reply queued twice, then one job exists for it, and `steps_ran` for that job
-      appears in one checkpoint thread only.
-- [ ] Given a job crashed on purpose after the photo look and before the write step, when the runner
+      "too dark" draft is withdrawn. *Built: tests/test_storm_reply_restart.py::test_a_reply_during_the_first_job_runs_after_it_and_looks_at_p25_only.*
+- [x] Given two replies for one claim queued minutes apart, then two jobs run one after the other,
+      in the order they arrived, and the second starts from the first one's results. *Built: test_t32_two_replies_run_in_arrival_order_and_the_second_starts_from_the_first (both arrival orders).*
+- [x] Given the same reply queued twice, then one job exists for it, and `steps_ran` for that job
+      appears in one checkpoint thread only. *Built: tests/test_storm_reply_restart.py::test_the_same_reply_twice_is_one_job_on_one_thread.*
+- [x] Given a job crashed on purpose after the photo look and before the write step, when the runner
       runs again, then the photo look is not repeated (model call count stays the same) and the
-      write step runs once.
-- [ ] Given the crash test, then the report has each finding once and the claim's spend is counted
-      once.
-- [ ] Given RB-7802's reply photo P05 (a neighbour's car plate, boxed in `masks.json`), when it is
+      write step runs once. *Built: tests/test_storm_reply_restart.py::test_a_crash_after_the_photo_look_repeats_no_call_and_counts_spend_once.*
+- [x] Given the crash test, then the report has each finding once and the claim's spend is counted
+      once. *Built: tests/test_storm_reply_restart.py::test_a_crash_after_the_photo_look_repeats_no_call_and_counts_spend_once.*
+- [x] Given RB-7802's reply photo P05 (a neighbour's car plate, boxed in `masks.json`), when it is
       dropped in live, then `steps_ran` shows `photo_gate` before `photo_look`, the masked copy is
-      what's looked at, and the plate area is black in it.
+      what's looked at, and the plate area is black in it. *Built: tests/test_storm_reply_restart.py::test_p05_dropped_in_live_is_looked_at_only_as_the_masked_copy_with_the_plate_black.*
 
 ## No case
 

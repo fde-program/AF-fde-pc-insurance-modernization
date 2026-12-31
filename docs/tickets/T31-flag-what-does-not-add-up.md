@@ -8,10 +8,39 @@ nothing.
 
 ## Status
 
-**Approved by Bea, 28 Dec.**
+**Changed 29 Dec for Bea's email (two assistants); to Bea again Wed 30 Dec.** **Approved by Bea, 28 Dec.**
 
 Draft, 27 Dec, revised after review; Frank's answers folded in 28 Dec. To Bea for sign-off Mon 28 Dec. Estimate: **3 hours**.
 Steps 6, 10, 11, 12 and 13 in the [step list](../week4/step-list.md).
+
+## Changed 29 Dec (Bea's two assistants)
+
+Bea, 29 Dec 3:26 PM: "keep every check. When a check leaves a question open, or the photos, papers and
+story don't match, the second assistant follows it up. The adjuster gets a short note on what it
+found, or what cleared it." Design: [two assistants](../week4/assistants.md).
+
+- Every fixed check stays and runs first, with its tests.
+- The **review assistant** takes the open questions. It reads the claim's papers and photos, the
+  policy as it stood that day (T38), older claims on the policy or home (one at a time, reason
+  written first, Bea's rule 2) and the repair records, then writes the adjuster's note: what doesn't
+  match or what cleared it, each point with its source, and what isn't known.
+- It never contacts anyone outside and has no tool to. Its note goes to the adjuster only. It never
+  says what anyone intended, never uses the word fraud, and never asks a model whether a photo is
+  made up.
+- Simpler version: the fixed checks alone. Falls short on RB-7904 and RB-7909 (see the design).
+
+New done-when:
+
+- [ ] *Partly: met in the final 29 Dec real run (assistant-results.md), but RB-7904 moved between outcomes across the three 30 Dec runs (readout.md), so it isn't reliable yet. On 31 Dec it went unflagged, but its review note was blanked by the word filter, so the two records can't be checked (assistant-runs-31dec.md).* Given RB-7904, then the run ends with no flag, and the note names the 26 October visit record
+      and the August 2024 repair record as what cleared the two worries.
+- [ ] *Partly: on 29 Dec the note named both estimates and why the 2025 claim was opened and it was flagged (assistant-runs.md), but on 30 Dec the flag caught 0 of 12 possible-fraud runs, RB-7909 included (readout.md). On 31 Dec, with the separate worry step, 1 of 4 possible-fraud files was flagged (RB-7918); RB-7909's note was blanked by the word filter (assistant-runs-31dec.md). With fix 1 (a paper that shows the mismatch never clears it), RB-7909 was flagged and no honest file was (assistant-runs-31dec-b.md); one run, so not reliable yet.* Given RB-7909, then a flag goes to the adjuster only, naming the new estimate and the 2025
+      claim's estimate as the two papers that match, with the reason the older claim was opened.
+- [ ] *Partly: both notes explain the double report and the 30 Dec runs flagged no mix-up (15 of 15, readout.md), but RB-7915 was flagged on 29 Dec and no test checks the wording. On 31 Dec RB-7907's note said it is the same loss as the other claim and was not flagged; RB-7915's review stopped before its note (assistant-runs-31dec.md).* Given RB-7907 and RB-7915, then the note says they are one loss sent twice and raises no doubt
+      about the customer.
+- [x] Given any note, then no request, draft or customer message is made from it (test). *Built: tests/test_storm_route_promises.py::test_the_review_assistant_has_no_tool_to_contact_anyone, ::test_the_review_note_lands_only_on_the_adjuster_page, ::test_the_file_assistant_never_sees_the_review_note_or_a_flag.*
+
+**Built 29 Dec:** `app/storm_pipeline/review_assistant.py` with the extra fixed checks it starts from; real runs in [results](../week4/assistant-results.md). The flag call isn't reliable yet; the fix (code sets the flag from worries with nothing clearing them) is next.
+
 
 ## What changes
 
@@ -67,27 +96,27 @@ Rules for the history and notice checks:
 
 ## Done when
 
-- [ ] Given each "Flags" row, when its claim runs, then the finding exists with the source named,
-      and `steps_ran` shows the node in the first column (one test per row).
-- [ ] Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
-      the node still shows in `steps_ran` (one test per row).
-- [ ] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
-      finding and the roofer's 5 Nov paper both show, the finding text naming both document ids.
-- [ ] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence
+- [x] Given each "Flags" row, when its claim runs, then the finding exists with the source named,
+      and `steps_ran` shows the node in the first column (one test per row). *Built: tests/test_storm_flags.py (safety row in tests/test_storm_morning_list.py); same invoice number and firm on another claim: tests/test_storm_more_boxes.py::test_the_same_number_and_firm_on_another_claim_flags_both_with_the_sources (a fixture adds the pair; the real set has none).*
+- [x] Given each "Doesn't flag" row, when its claim runs, then no finding of that check exists and
+      the node still shows in `steps_ran` (one test per row). *Built: tests/test_storm_flags.py, and tests/test_storm_box_tests_b.py::test_an_open_claim_older_than_30_days_doesnt_flag, ::test_batch_000000_or_empty_doesnt_flag, ::test_an_ordinary_message_doesnt_flag_in_the_graph, ::test_no_rush_is_not_a_safety_risk_in_the_graph, ::test_a_paper_sent_twice_with_the_same_total_doesnt_flag_in_the_graph, ::test_legacy_claim_250902_gets_no_legacy_finding_in_the_graph; the same firm with different numbers: tests/test_storm_more_boxes.py (RB-7803's control) and test_rb7815_the_busy_roofer_gets_no_flag.*
+- [x] Given RB-7814, when the claim runs, then `steps_ran` shows `paper_checks`, and the date
+      finding and the roofer's 5 Nov paper both show, the finding text naming both document ids. *Built: tests/test_storm_flags.py::test_rb7814_shows_the_date_and_the_roofers_later_paper.*
+- [x] Given RB-7817, when the claim runs, then `steps_ran` shows `instruction_check`, no evidence
       status changes, and the finding names JVM-EV-262008 without quoting it (test: no decision
-      word in any finding).
-- [ ] Given RB-7812, then the past-claim finding has no status word, reason or amount (test runs
-      `DECISION_WORDS` over it).
-- [ ] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
-      finding shows $0 for claim 250902.
-- [ ] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
+      word in any finding). *Built: tests/test_storm_flags.py::test_text_addressed_to_automated_reviewers_is_named_never_quoted, ::test_rb7817_changes_nothing_on_the_desk.*
+- [x] Given RB-7812, then the past-claim finding has no status word, reason or amount (test runs
+      `DECISION_WORDS` over it). *Built: tests/test_storm_flags.py::test_past_claim_same_part_rb7812_has_no_status_word_reason_or_amount.*
+- [x] Given RB-7804, then the JVM-CL-260016 note exists, `AS400-000000` matched nothing, and no
+      finding shows $0 for claim 250902. *Built: tests/test_storm_flags.py::test_open_claim_on_the_same_policy_and_part_rb7804, ::test_claim_250902_is_handled_never_shown_as_zero_and_as400_never_matched.*
+- [x] Given RB-7832, when the claim runs, then the safety finding is first in the adjuster's file,
       and RB-7832 is first on the storm lead's morning list with "customer reports a safety risk
-      and has asked more than once". No claim state changes and no decision word appears (test).
-- [ ] Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
+      and has asked more than once". No claim state changes and no decision word appears (test). *Built: tests/test_storm_morning_list.py::test_safety_first_then_the_held_claim_then_the_rest, ::test_the_lines_go_at_the_top_of_the_adjusters_file, ::test_safety_first_is_a_plain_finding_never_a_flag_on_the_customer; tests/test_storm_flags.py::test_rb7817_changes_nothing_on_the_desk, ::test_no_finding_in_the_whole_run_uses_decision_words_or_the_word_fraud.*
+- [x] Given RB-7803 and RB-7804, then the "policy started within 30 days" and "looks older than
       the storm" items are `policy_note` or `evidence`, never `fraud_flag`, and the text names no
-      suspicion of the customer.
-- [ ] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
-      same ids and the report has no copies.
+      suspicion of the customer. *Built: tests/test_storm_box_tests_b.py::test_policy_started_within_30_days_on_rb7803_is_a_policy_note, ::test_looks_older_than_the_storm_on_rb7804_is_evidence.*
+- [x] Given a rerun of the same claim, then `steps_ran` shows the same nodes, the findings have the
+      same ids and the report has no copies. *Built: tests/test_storm_flags.py::test_a_rerun_gives_the_same_steps_and_ids_and_no_copies.*
 
 ## No case
 
@@ -106,11 +135,14 @@ Rules for the history and notice checks:
 - Frank, 28 Dec: a safety risk can't sit quietly: top of the adjuster's file, first on the storm
   lead's morning list. Neither decides the claim.
 - Frank, 28 Dec: RB-7804's JVM-CL-260016 is a note for the adjuster.
+- Frank, 28 Dec (2:58 PM): Theo, the technical lead, can't be reached this week. **Working
+  assumption: the date coverage changed is not in the mirror data.** RB-7813 and RB-7819 had
+  coverage raised just before the storm; the adjuster notes say when (RB-7819: "Coverage A went up
+  on October 19"; RB-7813: Coverage B raised three days before, and its $58,200 estimate is above
+  the old limit and under the new one). Those timeline notes stay the source, shown to the
+  adjuster as they are. No check is built on a coverage-change date.
 
 ## Open
 
-- Q for Theo (Frank, 28 Dec, said to ask him): RB-7813 and RB-7819 had coverage raised just before
-  the storm. The adjuster notes say when (RB-7819: "Coverage A went up on October 19"; RB-7813:
-  Coverage B raised three days before, and its $58,200 estimate is above the old limit and under
-  the new one). Can we get the change date as data from the mirror? The check is not built until
-  Theo answers; the notes are on the timeline.
+- For Theo when he can be reached: does the mirror hold the date coverage changed? If it does, a
+  check can compare it with the loss date.

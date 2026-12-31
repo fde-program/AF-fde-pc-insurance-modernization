@@ -11,7 +11,17 @@ adjuster can question a flagged claim" is due Tuesday 5 January. Steps, marks an
 **Status: draft, revised 27 Dec after our reviewer's pass, and 28 Dec after Dana's Week 4 email
 (T37, T38 added) and Frank's chat answers (28 Dec; each is in its ticket under "Answered").** Sent to Bea Lindqvist for sign-off on
 Monday 28 December, after Frank's first pass. Bea approved T26 to T33, T35 and T38 that day and
-sent back T34, T36 and T37; the revised T34 and T36, and T37, went back to her the same day.
+sent back T34, T36 and T37. She approved the revised T34 and T36 the same day, and sent T37 back
+on its limits (1 request a day per claim, 3 per claim in all); the revised T37 went back to her.
+
+**Changed 29 Dec, after Bea's email "Changes to your storm tickets" (3:26 PM) and Dana's rule update
+(same minute).** Bea asks for two assistants on top of the fixed checks, which all stay: a file
+assistant that gets the file complete (T29, T37) and a review assistant that follows up what doesn't
+add up (T31), kept apart. The review assistant's look-ups from T35 move to Thursday; the adjuster's
+own questions stay on 5 Jan. T36's storm morning moves to 5 Jan. The AI may now read the made-up
+claims, notes and papers with personal details taken out. Design: [two assistants](../week4/assistants.md).
+Each changed ticket has a "Changed 29 Dec" section. T27, T29, T30, T31, T34, T35, T36 and T37 go to Bea
+again on the morning of Wed 30 Dec. T26, T28, T32, T33 and T38 are unchanged.
 
 | Ticket | What it is | Hours | Bea's verdict | Status (28 Dec) |
 | --- | --- | --- | --- | --- |
@@ -19,14 +29,14 @@ sent back T34, T36 and T37; the revised T34 and T36, and T37, went back to her t
 | T27 | [A storm review that runs in the background, with every step on record](T27-storm-review-graph.md) | 3 | Approved by Bea, 28 Dec | Draft |
 | T28 | [Only masked photos reach the model; originals stay with the adjuster](T28-only-masked-photos-reach-the-model.md) | 1 | Approved by Bea, 28 Dec | Draft |
 | T29 | [Is the file complete? Say what's missing and draft the ask](T29-is-the-file-complete.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
-| T30 | [Does the photo show the reported damage? Code checks the photo, a person judges the damage](T30-does-the-photo-show-the-damage.md) | 2 | Approved by Bea, 28 Dec | Draft |
+| T30 | [Does the photo show what the customer reported? Code checks first, then the model looks, unclear to a person](T30-does-the-photo-show-the-damage.md) | 2 | Sent back 28 Dec (the gateway takes photos); revised 29 Dec, to Bea again | Draft |
 | T31 | [Flag what doesn't add up, with plain code and the source for each flag](T31-flag-what-does-not-add-up.md) | 3 | Approved by Bea, 28 Dec | Draft |
 | T32 | [A reply mid-check keeps the work done, and a restart repeats nothing](T32-reply-mid-check-and-restart.md) | 1.5 | Approved by Bea, 28 Dec | Draft |
 | T33 | [Holds only the setter lifts, and limits that send odd cases to a person](T33-holds-and-limits.md) | 2 | Approved by Bea, 28 Dec | Draft |
-| T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Sent back 28 Dec (match T30); revised, to Bea again | Draft |
-| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Sent back 28 Dec, no reason given yet; to Bea again | Draft (new, Dana 28 Dec) |
+| T34 | [What one storm claim costs, photos and reruns included](T34-what-one-storm-claim-costs.md) | 1 | Approved by Bea, 28 Dec (after the T30 fix) | Draft |
+| T37 | [Ask the customer for a missing photo or paper on its own, within limits](T37-ask-the-customer-for-a-missing-item.md) | 2.5 | Sent back 28 Dec (Bea's limits: 1 a day, 3 per claim); revised, to Bea again | Draft (new, Dana 28 Dec) |
 | T38 | [Read the policy as it stood on the day of the loss](T38-policy-as-it-stood-on-the-loss-date.md) | 1 | Approved by Bea, 28 Dec | Draft (new, Dana 28 Dec) |
-| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Sent back 28 Dec; revised (Thursday pull request, model off, morning list), to Bea again | Draft |
+| T36 | [Replay a storm morning, with one photo dropped in live](T36-replay-a-storm-morning.md) | 2 | Approved by Bea, 28 Dec (after the revision) | Draft |
 | T35 | [An adjuster can question a flagged claim](T35-question-a-flagged-claim.md) (due Tue 5 Jan) | 4 | Approved by Bea, 28 Dec | Draft, after the 31 Dec pull request |
 
 T26 to T34 and T36 to T38 come to 21 build hours. Add 1.5 hours for the pull request's Design
@@ -36,18 +46,21 @@ the deck, 0.5 hours for the one real-model run, and 1 hour for a review pass bef
 T34 is already built, so less is left than the total, but it is tight. The second look on a
 stronger model is in the backlog. If we are behind on Wednesday evening, we cut in this order and
 say so in the pull request: T36's real-model switch; T33's model and send switches as a page (an
-environment setting instead); T31's cross-claim invoice and safety rows; T37's quiet hours and
-3-in-total limits (the 48-hour rule, stop on arrival and no send on a flagged claim stay). The
-storm-morning demo is Monday 4 January. T25 (who opened which claim) lives on
-another branch.
+environment setting instead); T31's cross-claim invoice and safety rows; T37's quiet hours (Bea's
+1-a-day and 3-per-claim limits, the 48-hour rule, stop on arrival and no send on a flagged claim stay). The
+storm-morning demo is Monday 4 January. T25 (who opened which claim) is in the
+Week 3 table below, to build after Week 3.
 
 Frank's answers (28 Dec), in short. Working assumptions unless marked: a file is complete with
-an estimate or an invoice (T29, Frank holds to it); the gateway takes no images, so code checks
-photo quality and a person judges the damage (T30); a safety risk is first on the storm lead's
+an estimate or an invoice (T29, Frank holds to it); code checks photo quality first, then the
+model looks and anything unclear goes to a person (T30, revised after Bea's 28 Dec correction); a safety risk is first on the storm lead's
 morning list (T31); a hold waits for its setter, and the morning list says who (T33); limits,
 re-checks and request limits are our call (T27, T32, T33, T37); the live drop on 4 Jan is RB-7811's
-P25 (T36); the bridge stays as it is (T38). Still open: the coverage-change date (Theo, T31), the
-request channel and signer (T37), a second person checking box lists (Nadia, T28).
+P25 (T36); the bridge stays as it is (T38). The coverage-change date is a working assumption: not in
+the data, the adjuster's timeline notes stay the source (Frank, 28 Dec; Theo can't be reached, T31). Still open: the
+request channel and signer (T37). Nadia, 28 Dec: a second person checking each box list is the
+minimum before any photo goes out, and her T28 check is closed; for T37 she asked for a test that
+the send records hold no names, addresses or message text (added).
 
 What wasn't working (details in T26): nine tests in `tests/test_claims_set.py` broke when the pack
 went in (`table agent_drafts already exists`); fixed in 8164be4. Still open: the Week 2 policy search can't see the policy
@@ -67,12 +80,12 @@ storm files use submission ids.
 | A real customer channel for T37's requests (email, text or portal) | This week requests go to a local outbox; the channel waits on Frank | Who can stop the work; a record of who did what; personal data (the channel needs contact details the pipeline never holds) |
 | The v1 bridge checking the policy on the loss date, not today's mirror (RB-7804) | Frank, 28 Dec: the bridge stays as it is; RB-7804 goes to a person (T38) | |
 | Someone other than the setter lifting a hold (cover when the adjuster is away) | Frank, 28 Dec: the claim waits for the setter; the morning list says who | Who can stop the work; a record of who did what |
-| Coverage raised just before the storm (RB-7813, RB-7819) | The files don't hold when coverage changed; Frank says ask Theo; not built until he answers | |
+| Coverage raised just before the storm (RB-7813, RB-7819) | Working assumption: the date isn't in the mirror data (Frank, 28 Dec); the adjuster's timeline notes stay the source; built if Theo says the mirror holds it | |
 | More than one runner process at a time | One runner is enough for 100 claims; two need a per-claim lock | Spend limits (two runners could pass one claim's cap together) |
 | A daily spend limit across all claims, on top of the per-claim cap | Per-claim cap and the day's 1,000-call limit hold for this week | Spend limits |
 | LangSmith tracing (Day 4) | Not needed for this week's pull request; a key never goes in code | Personal data in logs (traces hold ids only) |
 | The client's report page records the name it was started with (`--adjuster`), not a sign-in | Fine for the demo; T35 takes who decided from the app's sign-in | A record of who did what |
-| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, to build after it (T25 is on another branch) | Who can stop the work; a record of who did what |
+| T24, trace a refused attempt; T25, who opened which claim | Approved in Week 3, to build after it | Who can stop the work; a record of who did what |
 | Week 5 `records/` folder | Arrives with Week 5 | |
 
 # Week 3 tickets: the next-request assistant
@@ -99,6 +112,7 @@ cost: [next-request-workflow.md](../next-request-workflow.md).
 | T22 | [Record a turned-down draft for the auditors](T22-record-a-turned-down-draft.md) | Approved (22 Dec) | Done (#53, #54, #55) |
 | T23 | [Say why a draft was turned down, in one click](T23-say-why-a-draft-was-turned-down.md) | Approved (22 Dec, changes 23 Dec) | Done (Nadia checked the note, 23 Dec) |
 | T24 | [Trace a refused attempt to turn a draft down or decide an agent change](T24-trace-a-refused-attempt.md) | Approved (23 Dec) | Approved again 24 Dec (system accounts; approval decisions); to build after Week 3; asked by Kwame |
+| T25 | [Record who opened which claim](T25-record-who-opened-which-claim.md) | Approved (23 Dec) | Approved again 24 Dec; to build after Week 3; asked by Dana |
 
 # Week 2 tickets: finding the right policy wording
 

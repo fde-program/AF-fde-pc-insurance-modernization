@@ -74,8 +74,12 @@ the CSP and security headers. Tests build a fresh app per test against a tempora
     so it can't be shown." No amount, no guess (the client's wording; same for its deductible).
 - `AS400-000000` as a legacy case reference means "unknown, pre-migration". It is not a real
   reference and must not be matched or reconciled as one.
-- Never send policyholder details (names, addresses, contact info, claim narratives) or AS400 case
-  references to any model, prompt, or log line.
+- Never send policyholder details (names, addresses, contact info) or AS400 case references to any
+  model, prompt, or log line.
+  - Since 29 Dec 2026 (Dana Whitfield, "Rule update: what the AI may read"), the AI may read the
+    made-up claims, including their notes, messages, narratives and papers, **once those personal
+    details are taken out in code first**. Photos still go only as masked copies checked by a person
+    (T28). Raw model replies never go to logs.
 - Generated summaries state facts only. Never use approve, deny, pay or similar decision wording;
   decisions are recorded by a human adjuster.
 - Secrets: the Bedrock key lives only in `.env` (git-ignored). Never read or print `.env`; use

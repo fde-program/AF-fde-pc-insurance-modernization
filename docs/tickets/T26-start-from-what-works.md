@@ -35,16 +35,16 @@ Draft, 27 Dec. To Bea for sign-off Mon 28 Dec. First build item. Estimate: **0.5
 
 ## Done when
 
-- [ ] Given the Week 4 pack installed, when `uv run pytest` runs, then all tests pass, including
-      the nine in `tests/test_claims_set.py`.
-- [ ] Given a storm home whose document is only in the new folder (for example one from
+- [x] Given the Week 4 pack installed, when `uv run pytest` runs, then all tests pass, including
+      the nine in `tests/test_claims_set.py`. *Built: full `uv run pytest` passes on 30 Dec, `tests/test_claims_set.py` included.*
+- [x] Given a storm home whose document is only in the new folder (for example one from
       `practice_28.jsonl`), when the policy search runs for its policy number, then it returns a
-      passage from that document. Test names the policy.
-- [ ] Given the Week 2 evaluation questions, when they run again, then the scores are the same as
-      in [policy-search-evaluation.md](../policy-search-evaluation.md).
-- [ ] Given submission id `RB-7801` loaded by `scripts.claims_set storm`, when the lookup runs, then
+      passage from that document. Test names the policy. *Built: `tests/test_policy_search_new_folder.py::test_a_storm_home_only_in_the_new_folder_is_found` (JVM-HO-70635).*
+- [x] Given the Week 2 evaluation questions, when they run again, then the scores are the same as
+      in [policy-search-evaluation.md](../policy-search-evaluation.md). *Built: `tests/test_storm_fix_round.py::test_week2_policy_search_scores_are_unchanged` (15, 26, 24, 24 of 29).*
+- [x] Given submission id `RB-7801` loaded by `scripts.claims_set storm`, when the lookup runs, then
       it returns that fork's claim number, and a test counting queries shows it read
-      `fnol_submissions` only.
+      `fnol_submissions` only. *Built: `tests/test_storm_lookup.py::test_rb7801_maps_to_its_claim_number_with_one_read`.*
 
 ## No case
 

@@ -66,13 +66,13 @@ test can see which steps ran, not only the final answer.
 | 4 | **Photo gate.** Each photo must have a masked copy listed in `agent_inputs.json`. A photo with no mask entry, or one the masking tool refused, never goes further. | code | The masking tool and `storage.agent_photo` already decide this. Originals stay with the adjuster. |
 | 5 | **Name the reported part.** Turn the report's loss location into a location group (roof, fence, outside wall, garage, outbuilding, skylight, inside room), then into a part (for an outside wall: window, siding or gutters, from words in the report). The table is in T29. | code | The 100 reports use 29 location values, a closed list we can map. "Other" goes to a person. The narrative is matched in our code and never leaves it. |
 | 6 | **Photo facts.** Date taken before the storm, the same photo file on another claim, a photo taken long after the report. A photo far too dark to show anything is labelled "too dark" here, with no call. | code | Dates and hashes from `photo_facts.json` are compared, never judged. Darkness is an average brightness under a cutoff set on our labelled photos (RB-7811's P24 is one). |
-| 7 | **Look at each photo (cheap model).** For each new masked photo that step 6 didn't already label: does it show the reported part, damage to it, nothing useful, or is it too dark? Signs of long-standing damage? One or two stories, siding or brick? | model | Pixels need a model, but the answer is a fixed set of labels, so it is one structured-output call per photo, not an agent. Its cutoff is set on photos we labelled by hand. Results are kept by masked SHA-256, so a rerun never pays twice. |
-| 8 | **Unclear goes to a person.** A photo the cheap model calls "unclear" is listed for the adjuster. | code | This week there is no second model. A second look on a stronger model is backlog until Frank names the model and its price (question 7). Finance's "which claims the cheap model handles on its own" is then: every claim with no unclear photo. |
+| 7 | **Look at each photo (cheap model).** Claude Haiku 5.5 through the FDE gateway's Anthropic route (T30; Bea, 28 Dec: the gateway takes photos as base64). For each new masked photo that step 6 didn't already label, shrunk to 1000 px, with the reported part only: does it show the reported part, damage to it, nothing useful, or is it too dark? Signs of long-standing damage? One or two stories, siding or brick? | model | Pixels need a model, but the answer is a fixed set of labels, so it is one structured-output call per photo, not an agent. Its cutoff is set on photos we labelled by hand. Results are kept by masked SHA-256, so a rerun never pays twice. |
+| 8 | **Second look, then a person.** A photo step 7 isn't sure of (confidence below high, unclear, or a label not trusted on known answers) gets one look on Claude Sonnet 5.6. A sure Sonnet answer is kept; anything else goes to a person. | model | Charles's class, 29 Dec: Haiku, then Sonnet, then the adjuster. It is the same fixed-label call on a stronger model, made only for the photos the cheap one isn't sure of, so the dearer call is paid for a few photos, not all. Finance's "which claims the cheap model handles on its own" is every claim with no photo sent to the second look. |
 | 9 | **Is the file complete?** An estimate or invoice is on file, at least one photo shows the reported part, no photo is only "too dark". List what's missing, most important first. | code | Fixed rules, like Week 3's `find_missing`. |
 | 10 | **Paper checks.** An invoice or repair dated before the storm, the same invoice number with two totals, the same invoice number and firm on another claim, lines that don't add up to the total, an estimate and a contractor's report that disagree. | code | Comparing dates, numbers and amounts in each paper's fields, on this claim and across claims. |
 | 11 | **History checks.** A past claim on the same policy and location group; an open claim on the same policy in the 30 days before the storm (RB-7804's policy has JVM-CL-260016, a kitchen leak dated 28 Oct); a work record whose batch has an active maker notice for that kind of part, walking up `made_from` only when the notice says it covers relabeled batches; a policy started in the 30 days before the storm. | code | Joins and a short walk. A withdrawn notice, an empty batch, `000000` or `AS400-000000` is never a match. Legacy amounts go through `coverage_view`. |
 | 12 | **Instruction-like text, safety and chasing.** A paper or message that tells "the assistant" or "automated reviewers" to do something; a customer who reports a safety risk or says they have asked again (RB-7832: "third time I'm asking", "a board swinging over my kids' door"). | code | Fixed lists of patterns. Paper text never reaches a model, so it can't steer anything. The finding names the document id and never quotes the text. |
-| 13 | **Photo against report.** The labels from step 7 (stories, wall) against words in the report ("two-story", "brick"). | code | Comparing two labels. The report words are matched in our code; they are not sent to the model. |
+| 13 | **Photo against report.** The labels from step 7 (stories, wall) against words in the report ("two-story", "brick"). When step 7 is off or a label is unclear, the person who judges the photo sees the report. | code | Comparing two labels. The report words are matched in our code; they are not sent to the model. |
 | 14 | **Ask for what's missing.** A fixed-template request for the missing photo or paper (`request_draft`), sent by itself within limits in its own step after the findings are written (`send_request`, T37). Anything about coverage, payment or a flag waits for the adjuster. | code | Template text from the missing list; no model writes it. This is the only step that writes to a customer, so it sees only the missing items, never a flag. Sent once (`send_once`), recorded in `claim_events` and `audit_log`, and a storm lead can switch sending off. |
 | 15 | **Too much for the machine.** Over the claim's token budget, more than 4 photos, the step limit hit, or "other" part: send to a person. | code | Counters in the state and fixed limits. |
 | 16 | **Write the findings.** Findings, timeline and masked photo ids go to the adjuster report (`report.py`). Stable finding ids, so a rerun updates instead of adding. | code | The one write, in its own step. Safe to repeat. |
@@ -80,8 +80,10 @@ test can see which steps ran, not only the final answer.
 | 18 | **A rejected finding goes back.** It returns to the step that wrote it with the reason, at most twice; the third time it stays with the adjuster. | code | `report.py` already queues it as a `return` job; the graph routes it by `payload["step"]`. |
 | 19 | **Adjuster questions a flagged claim** (due Tue 5 Jan, T35). The adjuster asks follow-ups about a flag; the assistant reads records to answer. | agent | Kept, see below. |
 
-There is **no agent in the overnight run.** Steps 1 to 18 are a fixed graph with one model call
-per photo. The only agent is step 19, and it only reads.
+**Changed 29 Dec (Bea, 3:26 PM): two assistants now run after the fixed steps.** Bea approved "no agent in the overnight run" on 28 Dec and changed it on 29 Dec, because it left her people doing the thinking on the hard files. Steps 1 to 18 stay a fixed graph and run first. A file they can't settle goes to the file assistant (getting it complete) and the review assistant (what doesn't add up), kept apart; see [assistants.md](assistants.md). The text below is the 28 Dec version.
+
+Before 29 Dec: there was **no agent in the overnight run.** Steps 1 to 18 are a fixed graph. When a route takes
+images it makes one model call per photo; this week it makes none (0 photo calls, $0, T30 and T34). The only agent is step 19, and it only reads.
 
 ## The agent we kept, and the simpler versions we ruled out
 
@@ -134,6 +136,37 @@ step's checkpoint is saved before the next starts.
   it sent after, so a resume can't send it twice; a send cut off in between is `needs_check` for a
   person, never resent.
 
+### The restart tests, and their output (30 Dec)
+
+The checkpointer is LangGraph's SQLite saver in `.local/storm/storm.sqlite`, with
+`durability="sync"`. Each test below stops a job part way, starts it again from the checkpoint,
+and checks what ran twice and what didn't. Run with no model (a stand-in reports token counts):
+
+```
+$ uv run pytest -o addopts="" -v tests/test_storm_reply_restart.py tests/test_storm_send_request.py \
+    tests/test_storm_resume_recheck.py tests/test_storm_graph.py -k "crash or restart or resume or repeat"
+test_storm_reply_restart.py::test_a_reply_during_the_first_job_runs_after_it_and_looks_at_p25_only PASSED
+test_storm_reply_restart.py::test_the_same_reply_twice_is_one_job_on_one_thread PASSED
+test_storm_reply_restart.py::test_a_crash_after_the_photo_look_repeats_no_call_and_counts_spend_once PASSED
+test_storm_reply_restart.py::test_p05_dropped_in_live_is_looked_at_only_as_the_masked_copy_with_the_plate_black PASSED
+test_storm_reply_restart.py::test_a_text_only_reply_reruns_the_code_checks_with_no_call PASSED
+test_storm_send_request.py::test_a_crash_after_the_send_sends_nothing_more_and_records_nothing_more PASSED
+test_storm_send_request.py::test_a_crash_between_about_to_send_and_sent_is_needs_check_never_resent PASSED
+test_storm_resume_recheck.py::test_a_send_resumed_after_sending_was_switched_off_is_not_sent PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[None] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[13452026] PASSED
+test_storm_resume_recheck.py::test_no_readable_loss_date_cites_no_policy_document_and_does_not_crash[not a date] PASSED
+test_storm_graph.py::test_a_write_crash_after_two_findings_writes_each_once_on_retry PASSED
+====================== 13 passed, 28 deselected in 4.72s =======================
+```
+
+- A photo already looked at is never looked at again, and its spend counts once.
+- A send cut off after it went out sends nothing more; one cut off between "about to send" and
+  "sent" is `needs_check` for a person, never resent.
+- A resumed send checks the claim again first (switched off, held or decided: not sent).
+- Findings written before a crash are written once on the retry (stable ids).
+
 ## A customer reply arrives while the claim is being checked
 
 The reply becomes its own job (`reply:` + id). The runner takes one job at a time, so the running
@@ -173,9 +206,9 @@ so who acted comes from the sign-in, never from a typed name (T33).
 | --- | --- | --- |
 | Photos per claim per run | 4 (the files have 1 to 4) | The rest are listed for a person; none is sent to a model |
 | Model calls per photo | 1 (plus at most one retry on a timeout or throttle) | Unclear goes to a person |
-| Tokens per claim, counted in the state | 20,000, with the runner's cap set to the same. Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; a "needs a person" finding |
+| Tokens per claim, counted in the state | Photo looks: 20,000, with the runner's cap set to the same. The add-on files' assistants (30 Dec): one shared cap of 150,000 for both assistants and the worry step together (Harold Chen, finance: about 2 cents a file at the cap). Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; "over the limit, needs a person" on the adjuster's page |
 | `recursion_limit` on every run | 25 (about 18 steps, plus two returns) | The run stops; a "needs a person" finding |
-| Requests to a customer (T37) | 2 per claim per day; not the same item within 48 hours; 3 in total per item; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
+| Requests to a customer (T37) | 1 per claim per day and 3 per claim in all (Bea, 28 Dec); not the same item within 48 hours; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
 | Concurrency | One runner at a time; photo looks fan out with `max_concurrency` 4 | The rest wait their turn |
 
 ## Retries
@@ -210,11 +243,14 @@ We ran the principal engineer's check on this list and the tickets, and fixed wh
 **Each step marked model: could plain code do it?**
 
 - Step 7 (photo look): "too dark" could be plain code. Fixed: step 6 now labels a clearly dark
-  photo by its average brightness, with no call (T30). Whether a photo shows torn siding, a
+  photo by its average brightness, with no call (T30). On 28 Dec step 6 also took blurry, too
+  small and same picture. Whether a photo shows torn siding, a
   dented door or old mold can't be read by plain code, so the rest stays one call.
-- Step 8 was a second model call. On review we made it plain code: an unclear photo goes straight
-  to a person this week, and the stronger model is backlog until Frank names it. That saves build
-  time and money, and finance's question is still answered (T34).
+- Step 8 was a second model call, then plain code on review (an unclear photo went straight to a
+  person). Charles's class on 29 Dec brought it back: a second look on Sonnet only for photos
+  Haiku isn't sure of, so fewer photos wait for an adjuster (his ballpark at 1,000 claims a week:
+  about 200 with Haiku alone, about 100 with Sonnet too). Plain code can't make that call; it
+  stays one fixed-label call, not an agent.
 - Steps 5 and 13 could look like model work (reading a report, comparing it with a photo). Both
   stay plain code: a fixed list of 29 locations, and two labels compared with words matched in our
   own code. The narrative never goes to a model.

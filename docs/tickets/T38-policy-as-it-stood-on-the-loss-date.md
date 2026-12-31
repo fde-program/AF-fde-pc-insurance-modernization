@@ -40,19 +40,19 @@ day of the loss." To Bea for sign-off. Estimate: **1 hour**. Step 2 in the
 
 ## Done when
 
-- [ ] Given RB-7802 replayed today, when `load` runs, then the state's loss date is 2026-10-29 and
-      the received date is 2026-10-30, whatever `created_at` says (test sets a different clock).
-- [ ] Given RB-7802, then the cited policy document is the one in force on 29 Oct, and `steps_ran`
-      shows `load` used the Week 2 lookup with that date.
-- [ ] Given a mirror change to RB-7802's policy after the claim was made, when a reply job runs,
+- [x] Given RB-7802 replayed today, when `load` runs, then the state's loss date is 2026-10-29 and
+      the received date is 2026-10-30, whatever `created_at` says (test sets a different clock). *Built: test_the_loss_date_comes_from_the_report_never_created_at.*
+- [x] Given RB-7802, then the cited policy document is the one in force on 29 Oct, and `steps_ran`
+      shows `load` used the Week 2 lookup with that date. *Built: test_the_cited_policy_document_is_the_one_in_force_on_the_loss_date (the state names the lookup and the date).*
+- [x] Given a mirror change to RB-7802's policy after the claim was made, when a reply job runs,
       then the coverage the job reads is the frozen snapshot, `steps_ran` shows `load`, and a
-      "mirror changed" note is written once (same id on every rerun).
-- [ ] Given RB-7804 refused with `NOPOLICY` after extract 0043, then it is listed for a person
+      "mirror changed" note is written once (same id on every rerun). *Built: test_a_later_mirror_change_keeps_the_snapshot_and_notes_it_once.*
+- [x] Given RB-7804 refused with `NOPOLICY` after extract 0043, then it is listed for a person
       with "policy cancelled after the loss date; the bridge checks today's mirror", and no
-      request is sent to the customer.
-- [ ] Given the surge replay, then its acknowledgements and the v1 bridge's replies are the same as
-      before this ticket (test compares them).
-- [ ] Given a generation-1 snapshot with a limit of 0, then it shows as not migrated, never $0.
+      request is sent to the customer. *Built: test_rb7804_refused_after_extract_0043_is_listed_for_a_person_and_nothing_is_sent.*
+- [x] Given the surge replay, then its acknowledgements and the v1 bridge's replies are the same as
+      before this ticket (test compares them). *Built: test_t38_the_surge_replay_acks_and_v1_replies_are_the_same_as_before_t38 (replies recorded from the code before T38).*
+- [x] Given a generation-1 snapshot with a limit of 0, then it shows as not migrated, never $0. *Built: test_a_generation_1_limit_of_0_reads_as_not_migrated.*
 
 ## No case
 
