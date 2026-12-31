@@ -20,8 +20,15 @@ import sys
 from pathlib import Path
 
 from app.config import PROJECT_ROOT, Settings
-from app.modernization.llm_client import ANTHROPIC_SECOND_LOOK_MODEL, model_prices
-from app.storm_pipeline.assistant_loop import AnthropicAssistantModel, AssistantModelError
+from app.modernization.llm_client import (
+    ANTHROPIC_SECOND_LOOK_MODEL,
+    model_prices,
+)
+from app.storm_pipeline.assistant_loop import (
+    CLAIM_TOKEN_CAP,
+    AnthropicAssistantModel,
+    AssistantModelError,
+)
 from app.storm_pipeline.assistants_graph import AssistantDeps, page_findings, run_claim
 from app.storm_pipeline.config import STORE_PATH
 from app.storm_pipeline.photo_look import AnthropicPhotoModel, PhotoModelError
@@ -77,6 +84,8 @@ def summary(claim: str, state: dict, calls: list[dict]) -> dict:
         "calls": len(calls),
         "tokens": (tin, tout),
         "usd": None if not calls or None in costs else sum(costs),
+        "over_cap": bool(file_result.get("over_cap") or note.get("over_cap")),
+        "models": sorted({c["model"] for c in calls if c["model"]}),
         "lines": page_findings(state),
     }
 
@@ -95,6 +104,22 @@ def table(rows: list[dict]) -> list[str]:
             f" | {r['lookups']} | {r['calls']} | {r['tokens'][0]}/{r['tokens'][1]} | {cost} |"
         )
     return out
+
+
+def totals(rows: list[dict]) -> list[str]:
+    """What finance asked to keep visible on every run (Harold Chen, 30 Dec)."""
+    priced = [r["usd"] for r in rows if r["usd"] is not None]
+    over = [r["claim"] for r in rows if r.get("over_cap")]
+    stronger = [r["claim"] for r in rows if ANTHROPIC_SECOND_LOOK_MODEL in r.get("models", [])]
+    average = f"${sum(priced) / len(priced):.4f}" if priced else "n/a"
+    return [
+        f"Average per file that used a model: {average}.",
+        f"Over the limit ({CLAIM_TOKEN_CAP:,} tokens), sent to a person: {len(over)} of"
+        f" {len(rows)}" + (f" ({', '.join(over)})." if over else "."),
+        "Needed the stronger model: "
+        + (", ".join(stronger) if stronger else "none")
+        + f" ({ANTHROPIC_SECOND_LOOK_MODEL}).",
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -145,6 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     total = [r["usd"] for r in rows if r["usd"] is not None]
     if total:
         lines.append(f"\nTotal: ${sum(total):.4f} for {len(rows)} files.")
+    lines += totals(rows)
     print("\n".join(lines))
     if args.out:
         body = ["# Storm assistants: real runs", "", *lines, "", "## What each file got", ""]

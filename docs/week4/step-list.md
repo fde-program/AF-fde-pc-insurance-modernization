@@ -206,7 +206,7 @@ so who acted comes from the sign-in, never from a typed name (T33).
 | --- | --- | --- |
 | Photos per claim per run | 4 (the files have 1 to 4) | The rest are listed for a person; none is sent to a model |
 | Model calls per photo | 1 (plus at most one retry on a timeout or throttle) | Unclear goes to a person |
-| Tokens per claim, counted in the state | Photo looks: 20,000, with the runner's cap set to the same. The add-on files' assistants (30 Dec): one shared cap of 260,000 for both assistants and the worry step together (120,000 each plus 20,000), to agree with Frank and Bea. Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; "over the limit, needs a person" on the adjuster's page |
+| Tokens per claim, counted in the state | Photo looks: 20,000, with the runner's cap set to the same. The add-on files' assistants (30 Dec): one shared cap of 150,000 for both assistants and the worry step together (Harold Chen, finance: about 2 cents a file at the cap). Before each call: if tokens used plus the largest call so far (2,000 before the first) would pass the cap, the call is not made | No more model calls for that claim; "over the limit, needs a person" on the adjuster's page |
 | `recursion_limit` on every run | 25 (about 18 steps, plus two returns) | The run stops; a "needs a person" finding |
 | Requests to a customer (T37) | 1 per claim per day and 3 per claim in all (Bea, 28 Dec); not the same item within 48 hours; none 8 PM to 8 AM; none on a decided, held or flagged claim | Held back and recorded; the adjuster sees it |
 | Concurrency | One runner at a time; photo looks fan out with `max_concurrency` 4 | The rest wait their turn |

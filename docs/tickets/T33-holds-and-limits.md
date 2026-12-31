@@ -35,9 +35,10 @@ the [step list](../week4/step-list.md).
   made. Over budget: no more calls, a "needs a person" finding.
 - The add-on files' two assistants (Bea, 29 Dec) came after these limits. They share one cap per
   claim, checked the same way before every call (both assistants and the worry step together):
-  260,000 tokens, 120,000 each plus 20,000, a working assumption (Bea, 30 Dec: no number of her
-  own; what matters is that a file at the cap goes to a person marked over the limit; Frank may
-  have a view on the money side). One
+  **150,000 tokens** (Harold Chen, finance, 30 Dec: a file at the cap costs about 2 cents at the
+  measured mix, inside Frank's "a few cents at most", and the largest file recorded, about
+  119,000, still fits). It was 260,000 earlier that day; Bea had no number of her own, and what
+  matters to her is that a file at the cap goes to a person marked over the limit. One
   review alone has used about 119,000, so 20,000 would stop almost every note before it's written.
 
 ## Done when

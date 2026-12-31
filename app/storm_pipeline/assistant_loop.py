@@ -29,9 +29,10 @@ LOG = logging.getLogger("loss_desk.storm.assistant")
 MAX_LOOKUPS = 15
 TOKEN_BUDGET = 120_000  # input + output, per assistant per claim; about 1 to 2 cents on Haiku
 # One cap for the whole claim's assistant work: both assistants and the worry step, shared (T33's
-# rule, checked before every call). Working assumption, 30 Dec, to agree with Frank and Bea: T33's
-# 20,000 was set for photo looks before the assistants existed; one review alone has used ~119,000.
-CLAIM_TOKEN_CAP = 260_000
+# rule, checked before every call). 150,000: Harold Chen (finance), 30 Dec, so a file at the cap
+# costs about 2 cents at the measured mix, inside Frank's "a few cents at most"; the largest file
+# recorded used about 119,000. T33's 20,000 was set for photo looks before the assistants existed.
+CLAIM_TOKEN_CAP = 150_000
 FIRST_CALL_ESTIMATE = 2_000  # T33: the largest call so far, 2,000 before the first
 MAX_OUTPUT_TOKENS = 1024  # the gateway's ceiling
 RETRY_WAITS = (2.0, 6.0, 20.0, 45.0)  # seconds; a throttled or busy gateway gets four more tries
