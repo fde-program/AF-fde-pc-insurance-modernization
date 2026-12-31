@@ -19,6 +19,11 @@ Rules the code enforces:
   with a fresh context: on 30 Dec the long review found the repeated estimate and the window
   billed but not fitted, yet left its own worries list empty in 12 of 12 possible-fraud runs.
   The step may cite only sources the note cites. If it stops, the note's own worries stand.
+- A source never both shows and clears the same worry (31 Dec: on RB-7916 the step listed the
+  contractor's report, one window fitted and two billed, as what *cleared* the worry, though the
+  note says the invoice "does not match" it). A clearing source the note cites where it says
+  something doesn't match gets one push-back; the same list sent again is accepted, so a paper
+  that really explains it (RB-7904's visit record) isn't blocked.
 - The model doesn't set the flag (29 Dec, after runs where the same file flagged one run and
   not the next). It lists each worry with its kind, the sources that show it doesn't match, and
   the sources that clear it, if any. Code sets the flag: some worry of a kind that matters
@@ -66,6 +71,27 @@ MIX_UP_KINDS = (
     "same loss reported twice",
 )
 WORRY_KINDS = (*FLAG_KINDS, *MIX_UP_KINDS, "price or size question", "other")
+
+# A note point that says something doesn't match: its sources show a worry, so naming one as
+# what clears it is checked once (31 Dec, RB-7916). "do not conflict" is not a mismatch.
+MISMATCH = re.compile(
+    r"\b(?:does|do|did)(?: not|n't) match\b|\bmismatch|\bcontradict|\bconflicts? with\b"
+    r"|\bdiffers? from\b|\bnot the same as\b",
+    re.I,
+)
+# "does not contradict", "doesn't conflict with", "no mismatch" say the opposite (Codex, 31 Dec).
+_NEGATED_BEFORE = re.compile(r"(?:\bnot|n't|\bno|\bnever|\bwithout)(?:\s+\w+){0,2}\s*$", re.I)
+
+
+def says_mismatch(text: str) -> bool:
+    """True when the text says something doesn't match, not that it doesn't contradict."""
+    for m in MISMATCH.finditer(text):
+        if re.match(r"(?:does|do|did)", m.group(0), re.I):  # its "not" is part of the match
+            return True
+        if not _NEGATED_BEFORE.search(text[max(0, m.start() - 30) : m.start()]):
+            return True
+    return False
+
 
 WORDS_TO_AVOID = (
     "Don't use approve, deny, decline, reject, pay, paid, payment, owed, covered, excluded,"
@@ -126,6 +152,8 @@ Your only job: list each worry the note followed up, then call list_worries once
 - If the note says what explains it (a later contractor report, a repair record after the older
   claim, the other report of the same loss, a corrected paper), put those sources in cleared_by
   and one sentence in how_cleared.
+- A paper that shows the mismatch (work not done, older damage, a repeated total) goes in
+  shown_by, never in cleared_by. cleared_by is only for a paper that explains why it is fine.
 - A paper with another job number, address or claim's work is "paper from another job or claim";
   one loss sent in twice is "same loss reported twice". Those are mix-ups.
 - kind is one of: """
@@ -405,6 +433,12 @@ class ReviewAssistant:
                 raise ToolRefused(
                     "A worry names a source you haven't opened. Use ids you were shown."
                 )
+            both = sorted(set(shown) & set(cleared))
+            if both:
+                raise ToolRefused(
+                    f"{', '.join(both)} can't both show a worry and clear it. A paper that shows"
+                    " the mismatch goes in shown_by only."
+                )
             if cleared and not how:
                 raise ToolRefused("Say in how_cleared what the clearing sources show.")
             if how and not cleared:
@@ -565,9 +599,21 @@ class ReviewAssistant:
         worked out again in code. If it stops, the note's own worries and flag stand.
         """
         allowed = {s for p in out["points"] for s in p["sources"]}  # only what the note cites
+        mismatch = {s for p in out["points"] if says_mismatch(p["text"]) for s in p["sources"]}
+        pushed_back = False
 
         def list_worries(worries: list[dict] | None = None) -> dict:
+            nonlocal pushed_back
             clean = self._check_worries(worries or [], allowed)
+            doubtful = sorted({s for w in clean for s in w["cleared_by"] if s in mismatch})
+            if doubtful and not pushed_back:
+                pushed_back = True
+                raise ToolRefused(
+                    f"In cleared_by you name {', '.join(doubtful)}, which the note cites where it"
+                    " says something doesn't match. A paper that shows the mismatch goes in"
+                    " shown_by, not cleared_by. If it really explains why it's fine, send the"
+                    " same list again."
+                )
             words = " ".join(w["worry"] + " " + w["how_cleared"] for w in clean)
             hit = NOT_ALLOWED_WORDS.search(words) or DECISION_WORDS.search(words)
             if hit:

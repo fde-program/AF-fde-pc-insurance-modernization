@@ -102,7 +102,7 @@ def test_if_the_step_stops_the_notes_own_worries_and_flag_stand(addon_db):
 
 def test_a_cleared_worry_or_a_mix_up_from_the_step_never_flags(addon_db):
     cleared = {
-        **_repeat_worry(),
+        **_repeat_worry(shown=["JVM-CL-258001"]),
         "cleared_by": ["JVM-EV-270045"],
         "how_cleared": "A later paper explains it.",
     }
