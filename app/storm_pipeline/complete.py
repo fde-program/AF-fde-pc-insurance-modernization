@@ -9,7 +9,7 @@ from app.storm_pipeline.photo_look import MISSING_NOT_LOOKED as NOT_LOOKED
 STEP = "complete"
 SHOWS_PART = ("shows_reported_damage", "shows_part_no_damage")
 REPAIR_PAPERS = ("estimate", "invoice")
-PAPER_ITEM = "an estimate or invoice for the repair"
+PAPER_ITEM = "a repair estimate or an invoice"
 
 
 def missing_items(state: dict) -> list[str]:

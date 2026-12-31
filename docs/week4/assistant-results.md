@@ -97,7 +97,8 @@ $0.136 for the 26 files, no gateway failures. Summary and misses in the [readout
 - RB-7905: 3 of 3 runs drafted one question to the partner's night crew for the adjuster and
   finished waiting. Met.
 - RB-7911: 3 of 3 runs drafted a request to the policyholder for a back bedroom photo. Not met
-  (the pack asks nobody); a side effect of RB-7905's change, with Bea.
+  (the pack asks nobody); a side effect of RB-7905's change. Bea, 30 Dec: leave it to the
+  adjuster. Code now refuses the policyholder photo request and a "ready" finish on this file.
 - RB-7914: 3 of 3 drafted one question to the glazier. Folder 7 came out the same in all three runs.
 - The flag: mix-ups and "looks wrong but fine" files not flagged in 15 of 15 runs; possible fraud
   flagged in 0 of 12, because the assistant left its list of worries empty.

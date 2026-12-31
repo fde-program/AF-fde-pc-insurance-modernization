@@ -56,8 +56,8 @@ file, $13 for 100 (see Cost below).
 - Is a flag from the review assistant shown to the adjuster as "still doesn't match" (as now), or
   held back until the flag rate is measured on more files? Rule 7 (no request on a flagged file)
   runs on the fixed checks' flag either way.
-- RB-7911: when the adjuster's note and the customer's message disagree about a photo, should the
-  file assistant ask the policyholder, or leave it to the adjuster?
+- RB-7911: answered by Bea, 30 Dec: leave it to the adjuster. Built the same evening: code
+  refuses a photo request to the policyholder and a "ready" finish on such a file.
 
 ## Cost
 
@@ -155,7 +155,7 @@ All checks: ruff, ruff format, pytest, check_docs, gitleaks.
 
 1. The review flag: the separate worry step (miss 1), and the blanked line (miss 4), measured on
    all 26 three times.
-2. RB-7911: decide with Bea (above), then change the file assistant's rule.
+2. RB-7911: done 30 Dec (Bea: leave it to the adjuster); to measure in the next live run.
 3. T36 (5 Jan): the assistants on the job runner (restart resumes mid-file); the add-on photos
    through masking and the photo look.
 4. T35 (5 Jan): the adjuster can question a flagged file and see the worries behind it.
